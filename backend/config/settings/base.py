@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     'apps.ai_marking',
     'apps.watch',
     'apps.outreach',
+    'apps.studio',
 ]
 
 MIDDLEWARE = [
@@ -578,6 +579,8 @@ SYSTEM_EMAIL_FROM_NAME = config('SYSTEM_EMAIL_FROM_NAME', default='EduIgnite Tea
 OUTREACH_FROM_EMAIL = config('OUTREACH_FROM_EMAIL', default='info@eduignite.online')
 OUTREACH_FROM_NAME = config('OUTREACH_FROM_NAME', default='EduIgnite Team')
 OUTREACH_REPLY_TO = config('OUTREACH_REPLY_TO', default='info@eduignite.online')
+# Studio (apps.studio): refuse to start a video job when free disk is below this many GB.
+STUDIO_MIN_FREE_GB = config('STUDIO_MIN_FREE_GB', default=15, cast=int)
 OUTREACH_DAILY_CAP = config('OUTREACH_DAILY_CAP', default=25, cast=int)
 # WhatsApp outreach: its own daily allowance, an approved template for first contact, and env fallbacks for the keys
 # (the founders normally enter the keys on the Integrations page).
