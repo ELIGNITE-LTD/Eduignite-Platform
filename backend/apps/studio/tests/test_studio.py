@@ -58,11 +58,21 @@ def fake_engine(write_files=True, fail=None, calls=None):
 class StudioBase(TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        patcher = override_settings(MEDIA_ROOT=self.tmp)
+        patcher = override_settings(MEDIA_ROOT=self.tmp + '/media', STUDIO_ROOT=self.tmp + '/studio_data')
         patcher.enable()
         self.addCleanup(patcher.disable)
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.topic = TutorialTopic.objects.get(slug='secondary-setup-school')
+
+    def test_studio_files_are_never_inside_media_root(self):
+        from pathlib import Path
+        from django.conf import settings
+        job = self.job()
+        media = Path(settings.MEDIA_ROOT).resolve()
+        path = services.job_dir(job.id).resolve()
+        self.assertNotIn(media, path.parents)
+        self.assertNotEqual(media, path)
+        self.assertNotIn(media, Path(settings.STUDIO_ROOT).resolve().parents)
 
     def job(self, **kw):
         kw.setdefault('topic', self.topic)

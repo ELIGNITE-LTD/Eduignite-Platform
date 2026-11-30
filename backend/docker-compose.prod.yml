@@ -44,12 +44,16 @@ services:
     environment:
       # deploy-safe.sh runs `migrate` in a one-off container before this starts.
       SKIP_MIGRATE_ON_START: "1"
+      # Studio videos: private folder outside /app/media (never served by Caddy). The studio worker mounts the same
+      # host folder /opt/eduignite/studio and sets the same STUDIO_ROOT.
+      STUDIO_ROOT: /app/studio_data
     command: ["docker/entrypoint.sh", "gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:5000", "--workers", "3", "--threads", "4", "--timeout", "300"]
     volumes:
       # Host bind-mount so Caddy can serve /media/* directly and backups can
       # pick it up. Static is served by WhiteNoise via gunicorn, so it stays
       # an internal volume.
       - /opt/eduignite/media:/app/media
+      - /opt/eduignite/studio:/app/studio_data
       - static:/app/staticfiles
     ports:
       - "127.0.0.1:5000:5000"

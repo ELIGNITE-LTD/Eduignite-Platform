@@ -1,7 +1,7 @@
 """Studio: tutorial videos produced overnight by the video engine.
 
 ``TutorialTopic`` is the catalogue (extend it by adding rows). ``VideoJob`` is one video to produce or already
-produced; its files live under ``MEDIA_ROOT/studio/<job id>/`` and are only ever served through the
+produced; its files live under ``settings.STUDIO_ROOT/<job id>/`` (outside MEDIA_ROOT) and are only ever served through the
 permission-checked endpoints in ``views``. ``StudioSettings`` is a singleton.
 """
 

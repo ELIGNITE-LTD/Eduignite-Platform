@@ -30,7 +30,7 @@ def min_free_bytes():
 
 
 def studio_root() -> Path:
-    return Path(settings.MEDIA_ROOT) / 'studio'
+    return Path(settings.STUDIO_ROOT)
 
 
 def job_dir(job_id) -> Path:
@@ -38,7 +38,7 @@ def job_dir(job_id) -> Path:
 
 
 def free_disk_bytes() -> int:
-    root = Path(settings.MEDIA_ROOT)
+    root = studio_root()
     root.mkdir(parents=True, exist_ok=True)
     return shutil.disk_usage(root).free
 
