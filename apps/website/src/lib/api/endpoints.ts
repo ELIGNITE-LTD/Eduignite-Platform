@@ -208,6 +208,7 @@ export const API = {
     MY_FEES: '/fees/fee-structures/my-fees/',
     FEE_STUDENT_STATUS: (id: string) => `/fees/fee-structures/${id}/student-status/`,
     SCHOOL_LEDGER: '/fees/fee-structures/school-ledger/',
+    PAY_LINKS: '/fees/pay-links/',
     FAPSHI_COLLECT: '/fees/fapshi/collect/',
     FAPSHI_STATUS: (transactionId: string) => `/fees/fapshi/status/${transactionId}/`,
     PAYMENTS: '/fees/payments/',

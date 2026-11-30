@@ -812,6 +812,13 @@ X_FRAME_OPTIONS = 'DENY'
 FCM_SERVER_KEY = config('FCM_SERVER_KEY', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='EduIgnite <no-reply@eduignite.online>')
 
+# --- Pay links (public "pay what you owe" page) ---------------------------
+# Base URL of the public website that serves /pay/<token>; falls back to the
+# website origin. Expiry and the smallest instalment are tunable per deployment.
+PAY_LINK_BASE_URL = config('PAY_LINK_BASE_URL', default=FRONTEND_URL)
+PAY_LINK_EXPIRY_DAYS = config('PAY_LINK_EXPIRY_DAYS', default=30, cast=int)
+PAY_LINK_MIN_AMOUNT = config('PAY_LINK_MIN_AMOUNT', default=500, cast=int)
+
 # --- Fapshi mobile money ---------------------------------------------------
 # Credentials are read from the environment and never committed. Both the live
 # and the sandbox credential sets are held at once; FAPSHI_MODE decides which is

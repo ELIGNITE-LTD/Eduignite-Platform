@@ -27,6 +27,7 @@ import { useAllSubSchools } from "@/lib/hooks/useSchools";
 import { LoadError } from "@/components/ui/load-error";
 import { cn } from "@/lib/utils";
 import { downloadFeeStatementPdf } from "@/lib/fee-statement-pdf";
+import { PayLinkActions } from "@/components/dashboard/pay-link-actions";
 import { useEducationCategory } from "@/lib/hooks/useEducationCategory";
 import { getEducationTerms } from "@/lib/education-terms";
 
@@ -317,6 +318,7 @@ export function FeeRecords() {
                     <TableHead className="text-right">Paid</TableHead>
                     <TableHead className="text-right">Balance</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Payment link</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -333,6 +335,13 @@ export function FeeRecords() {
                         <Badge className={cn("border-none text-[10px] font-black uppercase", statusTone(row.status))}>
                           {row.status}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {row.status !== "paid" && row.student_id ? (
+                          <PayLinkActions studentId={String(row.student_id)} studentName={row.student_name} />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
