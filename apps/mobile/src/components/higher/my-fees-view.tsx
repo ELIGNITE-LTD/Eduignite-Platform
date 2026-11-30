@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, FileText, Wallet } from "lucide-react";
+import { FileText, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { generateBrandedTablePdf } from "@/lib/pdf-branded";
@@ -9,7 +9,7 @@ import { useHigherMyFees } from "@/lib/hooks/useHigherEd";
 import { formatXaf } from "@/lib/api/services/higher-ed.service";
 import { LoadFailed, Loading, useHigherText } from "./higher-shared";
 import { useChildPicker } from "./child-picker";
-import { HIGHER_FEES_WEBSITE_URL, openExternalBrowser } from "@/lib/platform-capabilities";
+import { FeePayButton } from "@/components/payments/fee-pay-button";
 
 export function MyFeesView() {
   const tr = useHigherText();
@@ -68,10 +68,7 @@ export function MyFeesView() {
               </div>
             ) : null}
             {s.status !== "paid" && s.status !== "no_fees" ? (
-              // Tuition is a real-world service: it is paid on the website, in the device's own browser.
-              <Button type="button" size="sm" className="mr-2" onClick={() => { void openExternalBrowser(HIGHER_FEES_WEBSITE_URL).catch(() => undefined); }}>
-                <ExternalLink className="mr-1.5 h-4 w-4" />{tr("Pay on the website", "Payer sur le site web")}
-              </Button>
+              <FeePayButton studentId={String(child ?? user?.id ?? "")} className="mr-2" />
             ) : null}
             <Button type="button" variant="outline" size="sm" onClick={() => statementPdf(s)}><FileText className="mr-1.5 h-4 w-4" />{tr("Download statement (PDF)", "Télécharger le relevé (PDF)")}</Button>
           </CardContent>

@@ -58,6 +58,21 @@ export const feesService = {
     await apiClient.delete(API.FEES.STRUCTURE_DETAIL(id));
   },
 
+  /**
+   * Ask the backend for a one-time web pay link for a student's school fees.
+   * The payment happens on that web page, never in the app.
+   */
+  async createPayLink(studentId: string): Promise<{
+    url: string;
+    expires_at: string;
+    amount_due: number;
+    currency: string;
+    student_name: string;
+  }> {
+    const { data } = await apiClient.post('/fees/pay-links/', { student_id: studentId });
+    return data;
+  },
+
   async getPayments(params?: ListParams): Promise<PaginatedResponse<Payment>> {
     const { data } = await apiClient.get(API.FEES.PAYMENTS, { params });
     return data;

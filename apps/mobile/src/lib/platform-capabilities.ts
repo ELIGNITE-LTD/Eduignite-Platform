@@ -12,12 +12,30 @@ import { Capacitor } from "@capacitor/core";
  * instead of scattering its own checks.
  *
  * The one exception is school tuition and fees (a real-world service), which
- * may point to the website through `openExternalBrowser` (see FEES_WEBSITE_URL).
+ * may open a backend-issued pay link in the system browser (`externalFeeLinksEnabled()`).
  */
 
-/** Where parents/students pay school fees: allowed for real-world services. */
-export const FEES_WEBSITE_URL = "https://eduignite.online/dashboard/fees";
-export const HIGHER_FEES_WEBSITE_URL = "https://eduignite.online/dashboard/higher/my-fees";
+/**
+ * Two switches for sending people from the app to a payment page on the website.
+ *
+ * - externalFeeLinksEnabled(): SCHOOL FEES ONLY (a real-world service, which
+ *   Google Play allows to be paid outside Play Billing). On in the Android
+ *   build; set NEXT_PUBLIC_EXTERNAL_FEE_LINKS=0 to turn it off.
+ * - externalPaymentLinksEnabled(): DIGITAL items (AI credits, platform
+ *   subscription, donations, paid apps, upgrades). Off by default and no screen
+ *   renders anything for it; flip NEXT_PUBLIC_EXTERNAL_PAYMENT_LINKS=1 only if
+ *   Google later allows link-outs for digital goods.
+ */
+export const EXTERNAL_FEE_LINKS: boolean = process.env.NEXT_PUBLIC_EXTERNAL_FEE_LINKS !== "0";
+export const EXTERNAL_PAYMENT_LINKS: boolean = process.env.NEXT_PUBLIC_EXTERNAL_PAYMENT_LINKS === "1";
+
+export function externalFeeLinksEnabled(): boolean {
+  return EXTERNAL_FEE_LINKS;
+}
+
+export function externalPaymentLinksEnabled(): boolean {
+  return EXTERNAL_PAYMENT_LINKS;
+}
 
 export interface CapabilityInputs {
   /** Value of NEXT_PUBLIC_IN_APP_PAYMENTS at build time. */
@@ -74,10 +92,7 @@ export function isAllowedExternalUrl(url: string): boolean {
   }
 }
 
-/**
- * Open a URL in the device's system browser (never inside the app's WebView).
- * Only for real-world services such as school fees; never for digital goods.
- */
+/** Open a URL in the device's system browser (never inside the app's WebView). */
 export async function openExternalBrowser(url: string): Promise<void> {
   if (!isAllowedExternalUrl(url)) throw new Error("Blocked external URL");
   if (isNativeShell()) {
@@ -104,4 +119,23 @@ export function isBlockedPaymentRoute(pathname: string | null | undefined): bool
   if (inAppPaymentsEnabled()) return false;
   const path = (pathname || "").replace(/\/+$/, "");
   return PAYMENT_ONLY_ROUTES.some((route) => path === route || path.startsWith(`${route}/`));
+}
+
+/** A fee pay link issued by our backend: https://eduignite.online/pay/<token>. */
+export function isFeePayUrl(url: unknown): url is string {
+  if (typeof url !== "string" || !isAllowedExternalUrl(url)) return false;
+  return new URL(url).pathname.startsWith("/pay/");
+}
+
+/** Open a school-fee pay page in the system browser. Refuses unless fee link-outs are on. */
+export async function openFeePaymentLink(url: string): Promise<void> {
+  if (!externalFeeLinksEnabled()) throw new InAppPaymentsDisabledError();
+  if (!isFeePayUrl(url)) throw new Error("Blocked external URL");
+  await openExternalBrowser(url);
+}
+
+/** Open a payment page for a DIGITAL item. Refuses unless that switch is on (it is not). */
+export async function openPaymentLink(url: string): Promise<void> {
+  if (!externalPaymentLinksEnabled()) throw new InAppPaymentsDisabledError();
+  await openExternalBrowser(url);
 }

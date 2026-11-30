@@ -40,7 +40,7 @@ backend, so web, desktop and mobile always show the same data.
 
 ## Payments (Google Play policy)
 
-This app has **no in-app payment experience**: no buy/upgrade/renew/donate action, no prices, no payment instructions and no link telling people to pay elsewhere for digital goods (AI credits, platform subscription, paid apps, donations). School tuition and fees are a real-world service: parents and students get a "Pay on the website" button that opens https://eduignite.online in the system browser. Staff "record payment" is bookkeeping and never calls a gateway.
+This app has **no in-app payment experience**: no buy/upgrade/renew/donate action, no prices, no payment instructions and no link telling people to pay elsewhere for digital goods (AI credits, platform subscription, paid apps, donations). School tuition and fees are a real-world service: parents and students get a "Pay" button (fees only) that asks the backend for a one-time pay link and opens it in the system browser. Staff "record payment" is bookkeeping and never calls a gateway.
 
 - `src/lib/platform-capabilities.ts`: `inAppPaymentsEnabled()` (always false here), `openExternalBrowser()`, route guard.
 - `npm run test:unit` runs the unit tests; `npm run build && npm run check:payments` fails if the exported app contains a forbidden purchase string or payment endpoint.

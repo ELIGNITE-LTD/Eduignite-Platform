@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  FEES_WEBSITE_URL,
-  HIGHER_FEES_WEBSITE_URL,
   InAppPaymentsDisabledError,
   assertInAppPaymentsEnabled,
+  EXTERNAL_FEE_LINKS,
+  EXTERNAL_PAYMENT_LINKS,
+  externalFeeLinksEnabled,
+  isFeePayUrl,
+  openFeePaymentLink,
   computeInAppPaymentsEnabled,
+  externalPaymentLinksEnabled,
+  openPaymentLink,
   inAppPaymentsEnabled,
   isAllowedExternalUrl,
   isBlockedPaymentRoute,
@@ -64,8 +69,7 @@ test("purchase-only routes are blocked while payments are disabled, other routes
 });
 
 test("external URLs are limited to https eduignite.online", () => {
-  assert.equal(isAllowedExternalUrl(FEES_WEBSITE_URL), true);
-  assert.equal(isAllowedExternalUrl(HIGHER_FEES_WEBSITE_URL), true);
+  assert.equal(isAllowedExternalUrl("https://eduignite.online/dashboard/fees"), true);
   assert.equal(isAllowedExternalUrl("https://www.eduignite.online/x"), true);
   assert.equal(isAllowedExternalUrl("http://eduignite.online/dashboard/fees"), false);
   assert.equal(isAllowedExternalUrl("https://eduignite.online.evil.com/"), false);
@@ -78,6 +82,26 @@ test("openExternalBrowser rejects a URL outside the allow-list", async () => {
   await assert.rejects(() => openExternalBrowser("https://evil.example.com/pay"), /Blocked external URL/);
 });
 
-test("the fees page the app opens is the website fee page", () => {
-  assert.equal(FEES_WEBSITE_URL, "https://eduignite.online/dashboard/fees");
+test("digital-item payment links are OFF by default and the link-out path refuses to run", async () => {
+  assert.equal(EXTERNAL_PAYMENT_LINKS, false);
+  assert.equal(externalPaymentLinksEnabled(), false);
+  await assert.rejects(() => openPaymentLink("https://eduignite.online/pay/abc"), InAppPaymentsDisabledError);
+});
+
+test("school-fee links are ON by default (fees only)", () => {
+  assert.equal(EXTERNAL_FEE_LINKS, true);
+  assert.equal(externalFeeLinksEnabled(), true);
+});
+
+test("only a backend-issued https://eduignite.online/pay/<token> URL counts as a fee pay link", () => {
+  assert.equal(isFeePayUrl("https://eduignite.online/pay/abc123"), true);
+  assert.equal(isFeePayUrl("https://eduignite.online/dashboard/subscription"), false);
+  assert.equal(isFeePayUrl("http://eduignite.online/pay/abc"), false);
+  assert.equal(isFeePayUrl("https://evil.com/pay/abc"), false);
+  assert.equal(isFeePayUrl(undefined), false);
+});
+
+test("openFeePaymentLink refuses non-pay URLs before touching the browser", async () => {
+  await assert.rejects(() => openFeePaymentLink("https://eduignite.online/ai-credits"), /Blocked external URL/);
+  await assert.rejects(() => openFeePaymentLink("https://evil.com/pay/x"), /Blocked external URL/);
 });

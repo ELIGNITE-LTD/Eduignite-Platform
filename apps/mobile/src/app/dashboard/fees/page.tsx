@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, Coins, Download, ExternalLink, GraduationCap, Loader2, ShieldAlert, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, Coins, Download, GraduationCap, Loader2, ShieldAlert, Wallet } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,7 @@ import { downloadReceiptPdf, receiptFromFeeItem, money } from "./fee-receipt";
 import { useEducationCategory } from "@/lib/hooks/useEducationCategory";
 import { useI18n } from "@/lib/i18n-context";
 import { getEducationTerms } from "@/lib/education-terms";
-import { FEES_WEBSITE_URL, openExternalBrowser } from "@/lib/platform-capabilities";
-import { useToast } from "@/hooks/use-toast";
+import { FeePayButton } from "@/components/payments/fee-pay-button";
 
 function humanizeStatus(status: string) {
   if (status === "paid") return "Paid";
@@ -51,15 +50,6 @@ export default function FeesPage() {
   const isParent = user?.role === "PARENT";
   const schoolName = (typeof (user as any)?.school === "object" && (user as any)?.school?.name) || "EduIgnite School";
 
-  const { toast } = useToast();
-  // School fees are a real-world service: paying happens on the website, in
-  // the device's own browser. Nothing in this app takes the payment.
-  const payOnWebsite = () => {
-    openExternalBrowser(FEES_WEBSITE_URL).catch(() =>
-      toast({ variant: "destructive", title: fr ? "Impossible d'ouvrir le navigateur." : "Could not open the browser." }),
-    );
-  };
-
   const myFeesQuery = useQuery({
     queryKey: ["my-fees", user?.id],
     queryFn: () => feesService.getMyFees(),
@@ -73,6 +63,15 @@ export default function FeesPage() {
     const amountPaid = paid.reduce((sum, i) => sum + Number(i.amount_paid || i.amount || 0), 0);
     const rate = totalFees > 0 ? Math.round((amountPaid / totalFees) * 100) : 0;
     return { totalFees, amountPaid, paidCount: paid.length, unpaidCount: feeItems.length - paid.length, rate };
+  }, [feeItems]);
+
+  // Students with at least one unpaid fee: one Pay button each (a parent may have several children).
+  const owingStudents = useMemo(() => {
+    const map = new Map<string, string>();
+    feeItems.forEach((i) => {
+      if (i.status !== "paid" && i.student_id) map.set(String(i.student_id), String(i.student_name || ""));
+    });
+    return Array.from(map, ([id, name]) => ({ id, name }));
   }, [feeItems]);
 
   const downloadReceipt = (item: any) => {
@@ -136,11 +135,17 @@ export default function FeesPage() {
           ))}
         </div>
 
-        {totals.unpaidCount > 0 ? (
-          <Button onClick={payOnWebsite} className="h-12 w-full rounded-2xl font-black sm:w-auto">
-            <ExternalLink className="mr-2 h-4 w-4" />
-            {fr ? "Payer sur le site web" : "Pay on the website"}
-          </Button>
+        {owingStudents.length > 0 ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {owingStudents.map((st) => (
+              <FeePayButton
+                key={st.id}
+                studentId={st.id}
+                label={isParent ? `${fr ? "Payer" : "Pay"} · ${st.name}` : undefined}
+                className="h-12 w-full rounded-2xl font-black sm:w-auto"
+              />
+            ))}
+          </div>
         ) : null}
 
         <Card className="border-none shadow-sm">

@@ -5,7 +5,6 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// @ts-expect-error plain .mjs script without types
 import { scanText } from "../../scripts/check-no-payments.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,7 +31,6 @@ test("the scanner leaves ordinary code and neutral messages alone", () => {
   const ok = [
     "obs.subscribe(handler)",
     "This feature is not available right now. Please contact your school administrator.",
-    "Pay on the website",
     "unsubscribed",
   ];
   for (const text of ok) {
@@ -78,11 +76,38 @@ test("the recording of staff-received payments never reaches the gateway", () =>
   assert.doesNotMatch(record, /fapshi|collect/i);
 });
 
-test("tuition screens open the website through the helper, not a payment form", () => {
+test("tuition screens offer Pay through the fee button, with no payment form", () => {
   for (const file of ["app/dashboard/fees/page.tsx", "components/higher/my-fees-view.tsx"]) {
     const text = src(file);
-    assert.match(text, /openExternalBrowser/);
-    assert.doesNotMatch(text, /mobile money|MoMo/i);
+    assert.match(text, /FeePayButton/);
+    assert.doesNotMatch(text, /mobile money|MoMo|<Input|fapshi/i);
+  }
+});
+
+test("the fee Pay button asks the backend for a pay link and opens it only in the system browser", () => {
+  const btn = src("components/payments/fee-pay-button.tsx");
+  assert.match(btn, /feesService\.createPayLink/);
+  assert.match(btn, /amount_due/);
+  assert.match(btn, /openFeePaymentLink/);
+  assert.doesNotMatch(btn, /window\.open|iframe|InAppBrowser|fapshi/i);
+  const svc = src("lib/api/services/fees.service.ts");
+  assert.match(svc, /\/fees\/pay-links\//);
+  assert.match(svc, /student_id/);
+});
+
+test("digital-item screens never render the fee Pay button or any link-out", () => {
+  for (const file of [
+    "app/dashboard/ai-credits/page.tsx",
+    "components/ai-credits/credit-summary.tsx",
+    "components/ai-credits/credit-prompts.tsx",
+    "app/dashboard/subscription/page.tsx",
+    "app/dashboard/app-market/page.tsx",
+    "app/dashboard/layout.tsx",
+    "app/dashboard/support/page.tsx",
+    "app/dashboard/workspace/page.tsx",
+  ]) {
+    const text = src(file);
+    assert.doesNotMatch(text, /FeePayButton|openFeePaymentLink|openPaymentLink|openExternalBrowser|createPayLink/, file);
   }
 });
 
