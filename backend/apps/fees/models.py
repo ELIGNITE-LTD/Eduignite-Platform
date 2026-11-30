@@ -96,6 +96,10 @@ class Payment(TimeStampedModel):
     confirmed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, null=True)
     receipt_number = models.CharField(max_length=100, null=True, blank=True, unique=True)
+    SOURCE_PAY_LINK = 'pay_link'
+    source = models.CharField(
+        max_length=20, blank=True, default='', db_index=True,
+        help_text="Where the payment came from. 'pay_link' = paid through a public pay link; blank = the usual paths.")
 
     class Meta:
         ordering = ['-payment_date', '-created']
@@ -274,11 +278,13 @@ class GatewayTransaction(TimeStampedModel):
     PURPOSE_APP = 'app_purchase'
     PURPOSE_SCHOOL = 'school_subscription'
     PURPOSE_AI_CREDITS = 'ai_credits'
+    PURPOSE_SCHOOL_FEES = 'school_fees'
     PURPOSE_CHOICES = [
         (PURPOSE_PLATFORM, 'Platform Charge'),
         (PURPOSE_APP, 'App Purchase'),
         (PURPOSE_SCHOOL, 'School Subscription'),
         (PURPOSE_AI_CREDITS, 'AI Credits'),
+        (PURPOSE_SCHOOL_FEES, 'School Fees'),
     ]
 
     STATUS_PENDING = 'PENDING'
@@ -326,6 +332,15 @@ class GatewayTransaction(TimeStampedModel):
         related_name='gateway_transactions',
         help_text='For a school subscription paid against a per-student platform bill.')
 
+    pay_link = models.ForeignKey('fees.PayLink', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='gateway_transactions',
+                                 help_text='Set when the payment was started from a public pay link.')
+    student = models.ForeignKey('students.Student', on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='gateway_transactions',
+                                help_text='The pupil a pay-link payment is for (works for pupils without a login).')
+    payer_name = models.CharField(max_length=80, blank=True, default='',
+                                  help_text='Optional name typed by whoever paid through a pay link.')
+
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0'))])
     currency = models.CharField(max_length=3, default='XAF')
     phone_number = models.CharField(max_length=20)
@@ -361,3 +376,44 @@ class GatewayTransaction(TimeStampedModel):
         if not self.transaction_id:
             self.transaction_id = self._generate_transaction_id()
         super().save(*args, **kwargs)
+
+
+def _new_pay_link_token():
+    # 24 random bytes = 192 bits, URL-safe (32 characters).
+    return secrets.token_urlsafe(24)
+
+
+class PayLink(TimeStampedModel):
+    """A small personal link a person opens in any browser to pay what a pupil owes.
+
+    The link carries no data of its own: the amount, name and class are read
+    live from the fee records every time it is opened, so it stays correct as
+    balances change. The token is the only credential and is unguessable
+    (192 bits). It can expire, be revoked, and a new one can be issued.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    token = models.CharField(max_length=64, unique=True, default=_new_pay_link_token, editable=False)
+    school = models.ForeignKey('schools.School', on_delete=models.CASCADE, related_name='pay_links')
+    student = models.ForeignKey('students.Student', on_delete=models.CASCADE, related_name='pay_links')
+    created_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='created_pay_links')
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created']
+        indexes = [
+            models.Index(fields=['student', 'revoked_at', 'expires_at'], name='fees_paylink_active_idx'),
+        ]
+
+    def __str__(self):
+        return f'PayLink {self.token[:4]}... ({self.student_id})'
+
+    def is_expired(self, now=None):
+        from django.utils import timezone
+
+        return self.expires_at <= (now or timezone.now())
+
+    def is_active(self, now=None):
+        return self.revoked_at is None and not self.is_expired(now)

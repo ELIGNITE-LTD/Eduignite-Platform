@@ -147,8 +147,12 @@ def credit_payment_to_school_fees(payment, actor=None):
 
     from .models import StudentSchoolFeeRecord
 
-    # A platform subscription is not a school fee and has no ledger row.
-    if not payment.fee_structure_id or not (payment.payer_id or payment.student_id):
+    # A platform subscription is not a school fee and has no ledger row. A
+    # payment made through a pay link is a school fee even without a fee type.
+    from .models import Payment
+
+    is_pay_link = payment.source == Payment.SOURCE_PAY_LINK
+    if not (payment.fee_structure_id or is_pay_link) or not (payment.payer_id or payment.student_id):
         return []
 
     # A pupil without a login is reached through ``student``; everyone else
