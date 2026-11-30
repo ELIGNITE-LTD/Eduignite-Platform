@@ -170,6 +170,8 @@ export function RecordPayment() {
     if (isMobile) setRecordDialogOpen(true);
   };
 
+  // Bookkeeping only: the bursar records money already received (cash, bank
+  // deposit). This writes a ledger entry; it never contacts a payment gateway.
   const recordFee = useMutation({
     mutationFn: async () => {
       if (!selectedStudent) throw new Error("Select a student first.");
@@ -219,7 +221,7 @@ export function RecordPayment() {
       return (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-          <span>{selectedStudent.name}'s subscription is due and unpaid past the deadline. Settle it in the <b>Subscription</b> tab before recording any fee.</span>
+          <span>Recording is not available for {selectedStudent.name} right now. Please contact your school administrator.</span>
         </div>
       );
     }
@@ -325,7 +327,7 @@ export function RecordPayment() {
           <div className="overflow-hidden rounded-xl border">
             <table className="w-full text-left text-sm">
               <thead className="bg-primary text-[10px] font-black uppercase tracking-widest text-white">
-                <tr><th className="px-3 py-2">{isBasic ? "Pupil" : "Student"}</th>{!isBasic ? <th className="px-3 py-2 text-right">Subscription</th> : null}</tr>
+                <tr><th className="px-3 py-2">{isBasic ? "Pupil" : "Student"}</th>{!isBasic ? <th className="px-3 py-2 text-right">Status</th> : null}</tr>
               </thead>
               <tbody>
                 {studentsQuery.isLoading ? (
@@ -345,7 +347,7 @@ export function RecordPayment() {
                       {(() => {
                         const blocked = studentSubscriptionBlocks(student, platformFeesQuery.data, platformSettings);
                         return (
-                          <Badge className={cn("text-[8px] font-black uppercase", blocked ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700")}>{blocked ? "Unpaid" : "Active"}</Badge>
+                          <Badge className={cn("text-[8px] font-black uppercase", blocked ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700")}>{blocked ? "On hold" : "Active"}</Badge>
                         );
                       })()}
                     </td>) : null}

@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
   // builds fall back to package.json's version.
   env: {
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || pkg.version,
+    // Google Play payments policy: both default to "0" so the bundler folds the
+    // purchase / link-out code away. See src/lib/platform-capabilities.ts.
+    NEXT_PUBLIC_IN_APP_PAYMENTS: process.env.NEXT_PUBLIC_IN_APP_PAYMENTS || '0',
+    NEXT_PUBLIC_EXTERNAL_PAYMENT_LINKS: process.env.NEXT_PUBLIC_EXTERNAL_PAYMENT_LINKS || '0',
+    NEXT_PUBLIC_EXTERNAL_FEE_LINKS: process.env.NEXT_PUBLIC_EXTERNAL_FEE_LINKS || '1',
   },
 
   // Map routes to folder/index.html so the WebView resolves them offline.

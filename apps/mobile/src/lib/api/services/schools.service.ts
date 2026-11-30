@@ -148,17 +148,6 @@ export const schoolsService = {
     const { data } = await apiClient.get(`/schools/schools/${id}/details/`);
     return data;
   },
-  // The school admin pays the one-time subscription for the whole school.
-  // `amount` is optional: a part of the platform bill (the server caps it at the balance).
-  async paySchoolSubscription(phone: string, operator?: string, amount?: number): Promise<any> {
-    const { data } = await apiClient.post("/fees/fapshi/school-subscription/", {
-      phone,
-      operator,
-      ...(amount ? { amount } : {}),
-    });
-    return data;
-  },
-
   async getSchoolStats(params?: Record<string, string>): Promise<PlatformStats> {
     const { data } = await apiClient.get(API.SCHOOLS.STATS, { params });
     return data;

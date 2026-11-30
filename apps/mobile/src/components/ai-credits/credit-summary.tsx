@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, Coins, CreditCard, Gift, History, Infinity as InfinityIcon, Sparkles, Zap } from "lucide-react";
+import { Clock, CreditCard, Gift, History, Infinity as InfinityIcon, Sparkles, Zap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,7 @@ export function CreditBalanceCard({
   className,
 }: {
   balance?: CreditBalance | null;
-  onSelect?: (tab: "buy" | "usage" | "history") => void;
+  onSelect?: (tab: "usage" | "history") => void;
   className?: string;
 }) {
   const query = useAiCreditBalance();
@@ -87,7 +87,7 @@ export function CreditBalanceCard({
     ? Math.min(100, Math.round((data.daily_free_remaining / data.daily_free_limit) * 100))
     : 0;
 
-  const action = (tab: "buy" | "usage" | "history", label: string, Icon: typeof Coins, primary = false) =>
+  const action = (tab: "usage" | "history", label: string, Icon: typeof Zap, primary = false) =>
     onSelect ? (
       <Button
         key={tab}
@@ -171,7 +171,6 @@ export function CreditBalanceCard({
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-white/10 bg-black/10 px-4 py-3">
-        {data.unlimited ? null : action("buy", "Buy credits", Coins, true)}
         {action("usage", "Usage", Zap)}
         {action("history", "History", History)}
       </div>
@@ -193,11 +192,6 @@ export function LowCreditNotice({ balance, className }: { balance?: CreditBalanc
         <Zap className="mr-1 inline h-3.5 w-3.5" />
         You&apos;re running low on AI credits. {formatCredits(balance.total_available)} credits remaining.
       </span>
-      {balance.purchases_enabled ? (
-        <Link href="/dashboard/ai-credits?tab=buy" className="font-black underline underline-offset-2">
-          Buy credits
-        </Link>
-      ) : null}
     </div>
   );
 }
@@ -214,18 +208,8 @@ export function OutOfCreditsPanel({ balance, className }: { balance?: CreditBala
       <p className="mx-auto mt-1 max-w-sm text-xs font-medium leading-relaxed text-amber-800">
         You&apos;ve used today&apos;s {formatCredits(balance.daily_free_limit)} free AI credits. Your free credits will
         refresh {resetsIn(balance.next_reset_at)}.
-        {balance.purchases_enabled ? " You can also purchase additional credits and continue learning now." : ""}
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {balance.purchases_enabled ? (
-          <Link
-            href="/dashboard/ai-credits?tab=buy"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-black uppercase tracking-widest text-white transition-transform hover:-translate-y-0.5"
-          >
-            <Coins className="h-3.5 w-3.5" />
-            Buy AI credits
-          </Link>
-        ) : null}
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 rounded-xl border border-amber-300 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-amber-900 hover:bg-amber-100"

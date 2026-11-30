@@ -93,14 +93,6 @@ export const registryService = {
     return data;
   },
 
-  /** Start a Fapshi mobile-money collection to buy a paid app for the school. */
-  async buyApp(appKey: string, phone: string, roles: string[] = [], operator?: string): Promise<any> {
-    const { data } = await apiClient.post("/fees/fapshi/app-purchase/", {
-      app_key: appKey, phone, roles, operator,
-    });
-    return data;
-  },
-
   /** Read/set which schools may see and install an app (founders). */
   async getAudience(appKey: string): Promise<{ visible_to_all: boolean; school_ids: string[] }> {
     const { data } = await apiClient.get(`/registry/apps/${encodeURIComponent(appKey)}/audience/`);
@@ -130,12 +122,6 @@ export const registryService = {
   },
   async setDetails(appKey: string, description: string): Promise<any> {
     const { data } = await apiClient.post(`/registry/apps/${encodeURIComponent(appKey)}/details/`, { description });
-    return data;
-  },
-
-  /** Poll a mobile-money transaction until it resolves. */
-  async paymentStatus(transactionId: string): Promise<any> {
-    const { data } = await apiClient.get(`/fees/fapshi/status/${encodeURIComponent(transactionId)}/`);
     return data;
   },
 

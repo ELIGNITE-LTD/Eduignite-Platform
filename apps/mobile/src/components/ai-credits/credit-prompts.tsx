@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Coins, Sparkles, Zap } from "lucide-react";
+import { Sparkles, Zap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -104,21 +103,12 @@ export function CreditPromptHost() {
           </DialogDescription>
         </DialogHeader>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Your 100 free credits refresh every day. You can also buy exactly the number of credits you need and carry on
-          now.
+          Your free credits refresh every day. Please try again tomorrow, or contact your school administrator.
         </p>
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" className="rounded-xl" onClick={() => close(false)}>
             Cancel
           </Button>
-          {prompt.balance?.purchases_enabled === false ? null : (
-            <Button asChild className="rounded-xl font-bold" onClick={() => close(false)}>
-              <Link href="/dashboard/ai-credits?tab=buy">
-                <Coins className="mr-2 h-4 w-4" />
-                Buy credits
-              </Link>
-            </Button>
-          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

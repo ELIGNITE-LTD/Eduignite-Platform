@@ -256,9 +256,6 @@ function BuildRow({
           <p className="text-xs text-muted-foreground">Note: {build.review_note}</p>
         )}
 
-        {/* Pricing — a founder decision, editable without a rebuild. */}
-        <PricingEditor appKey={build.app_key} pricing={build.pricing} />
-
         {/* Icon and full description — how the app presents in the store. */}
         <IconDetailsEditor appKey={build.app_key} appName={build.app_name} />
 
@@ -290,92 +287,6 @@ function BuildRow({
   );
 }
 
-function PricingEditor({ appKey, pricing }: { appKey: string; pricing?: AppPricing }) {
-  const { toast } = useToast();
-  const setPricing = useSetPricing();
-  const [open, setOpen] = useState(false);
-  const [model, setModel] = useState<PricingModel>(pricing?.model || "free");
-  const [interval, setInterval] = useState(pricing?.interval || "termly");
-  const [price, setPrice] = useState(String(pricing?.price || 0));
-  const [currency, setCurrency] = useState(pricing?.currency || "XAF");
-
-  const summary =
-    !pricing || pricing.model === "free"
-      ? "Free"
-      : pricing.model === "one_time"
-        ? `${pricing.price.toLocaleString()} ${pricing.currency} — one-time`
-        : `${pricing.price.toLocaleString()} ${pricing.currency} / ${pricing.interval}`;
-
-  async function save() {
-    try {
-      await setPricing.mutateAsync({
-        appKey,
-        pricing: {
-          model,
-          interval: model === "subscription" ? (interval as any) : "",
-          price: model === "free" ? 0 : Number(price) || 0,
-          currency,
-        },
-      });
-      toast({ title: "Pricing saved", description: "It takes effect for new installs immediately." });
-      setOpen(false);
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Could not save pricing", description: error?.response?.data?.detail || "Check the values." });
-    }
-  }
-
-  if (!open) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
-        <span className="font-bold text-muted-foreground uppercase tracking-widest">Pricing</span>
-        <span className="font-semibold">{summary}</span>
-        <button onClick={() => setOpen(true)} className="ml-auto font-semibold text-primary hover:underline">
-          Change
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap gap-2">
-        {(["free", "one_time", "subscription"] as PricingModel[]).map((m) => (
-          <button
-            key={m}
-            onClick={() => setModel(m)}
-            className={`rounded-full border px-3 py-1 text-xs font-bold ${
-              model === m ? "border-primary bg-primary text-white" : "border-slate-200 text-slate-600"
-            }`}
-          >
-            {m === "free" ? "Free" : m === "one_time" ? "One-time" : "Subscription"}
-          </button>
-        ))}
-      </div>
-
-      {model !== "free" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" placeholder="10000" className="w-28" />
-          <Input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} className="w-20" />
-          {model === "subscription" && (
-            <select value={interval} onChange={(e) => setInterval(e.target.value as any)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-              <option value="monthly">per month</option>
-              <option value="termly">per term</option>
-              <option value="yearly">per year</option>
-            </select>
-          )}
-        </div>
-      )}
-
-      <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-        <Button size="sm" onClick={save} disabled={setPricing.isPending}>
-          {setPricing.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save pricing
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 /**
  * The app's real icon and its full description.

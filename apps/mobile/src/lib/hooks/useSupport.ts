@@ -34,24 +34,6 @@ export function useSupportContributions(params?: PaginationParams) {
 }
 
 /**
- * Hook for creating a support contribution
- */
-export function useCreateSupport() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (data: CreateSupportRequest) =>
-      supportService.createSupport(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: supportKeys.contributionsList(),
-      });
-      queryClient.invalidateQueries({ queryKey: supportKeys.stats() });
-    },
-  });
-}
-
-/**
  * Hook for verifying a support contribution
  */
 export function useVerifySupport() {
