@@ -43,6 +43,7 @@ export const EXECUTIVE_MODULES: ExecutiveModule[] = [
   { key: "draft", label: "Drafts", description: "Recover drafted schools and accounts." },
   { key: "customer_care", label: "Customer Care", description: "Handle customer conversations assigned by the CEO.", separate: true },
   { key: "outreach", label: "Outreach", description: "Find schools by region and level and email them about EduIgnite." },
+  { key: "studio", label: "Studio", description: "Request and watch tutorial videos produced overnight, and manage the daily video schedule." },
 ];
 
 /** The modules offered in the "Activity Access" checklist (Customer Care has its own checkbox). */
@@ -95,6 +96,7 @@ export const MODULES_BY_HREF: Record<string, string[]> = {
   "/dashboard/ai-economics": ["ai_economics"],
   "/dashboard/customer-care": ["customer_care"],
   "/dashboard/outreach": ["outreach"],
+  "/dashboard/studio": ["studio"],
 };
 
 /** Where each module's work happens (used for the "your assigned activities" list). */
@@ -119,6 +121,7 @@ export const HREF_BY_MODULE: Record<string, string> = {
   draft: "/dashboard/draft",
   customer_care: "/dashboard/customer-care",
   outreach: "/dashboard/outreach",
+  studio: "/dashboard/studio",
 };
 
 const cleanPath = (path: string) => (path.split(/[?#]/)[0].replace(/\/+$/, "") || "/");

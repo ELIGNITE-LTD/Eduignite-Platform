@@ -30,6 +30,7 @@ EXECUTIVE_MODULES = [
     ('school_websites', 'School websites - publication status, force-unpublish and unlock'),
     ('customer_care', 'Customer Care - handle customer conversations assigned by the CEO'),
     ('outreach', 'Outreach - email schools about EduIgnite'),
+    ('studio', 'Studio - tutorial videos generated overnight'),
 ]
 
 EXECUTIVE_MODULE_KEYS = {key for key, _ in EXECUTIVE_MODULES}
@@ -58,6 +59,7 @@ MODULE_INFO = {
     'draft': ('Drafts', 'Recover drafted schools and accounts.'),
     'customer_care': ('Customer Care', 'Handle customer conversations assigned by the CEO.'),
     'outreach': ('Outreach', 'Find schools by region and level and email them about EduIgnite.'),
+    'studio': ('Studio', 'Request and watch tutorial videos produced overnight, and manage the daily video schedule.'),
 }
 
 
@@ -94,6 +96,7 @@ MODULES_BY_HREF = {
     '/dashboard/support': ['support'],
     '/dashboard/customer-care': ['customer_care'],
     '/dashboard/outreach': ['outreach'],
+    '/dashboard/studio': ['studio'],
     '/dashboard/flyer-qr': ['flyer_qr'],
     '/dashboard/testimonials': ['testimonials'],
     '/dashboard/platform-settings': ['portfolio_policy', 'platform_billing'],
