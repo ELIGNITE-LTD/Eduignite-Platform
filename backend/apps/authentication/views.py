@@ -143,6 +143,7 @@ class MatriculeLoginView(APIView):
     Returns access token, refresh token, and user profile.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
 
@@ -246,6 +247,7 @@ class FirebaseLoginView(APIView):
     Returns access token, refresh token, and user profile.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
 
@@ -327,6 +329,7 @@ class RefreshTokenView(APIView):
     Refresh access token using refresh token.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'refresh'
 
@@ -402,6 +405,7 @@ class ActivateAccountView(APIView):
     First-time account activation and password setting.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'activation'
 
@@ -578,6 +582,7 @@ class PasswordResetRequestView(APIView):
     Request password reset with email verification.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'password_reset'
 
@@ -687,6 +692,7 @@ class PasswordResetConfirmView(APIView):
     Confirm password reset with token.
     """
     permission_classes = [AllowAny]
+    authentication_classes = []  # public: a stale or expired token in the browser must not block signing in
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'password_reset'
 
