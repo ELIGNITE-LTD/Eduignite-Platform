@@ -1,0 +1,79 @@
+name: Studio server (install / start / stop)
+
+# Hand-started only. Installs and runs the Studio tutorial-video stack on the live server as its OWN compose project
+# (eduignite-studio): demo database/backend/frontend on a private no-internet network, plus one capped worker
+# (2 CPUs, 3 GB, lowest priority). Nothing runs on push. Read docs/STUDIO.md first.
+# The repository is public, so this log is public: the scripts print only short status lines.
+#
+# Repo config (same as migrate-server.yml): secret NEW_VPS_SSH_KEY, variables NEW_VPS_HOST, NEW_VPS_USER.
+#
+#   install   copies the studio files to /opt/eduignite/studio-src, builds the images (starts nothing)
+#   start     starts the stack (refuses when the server is busy or short on disk/memory)
+#   stop      stops it and frees the memory
+#   reset     resets the DEMO data and prunes outputs older than 7 days
+#   status    shows container state and free resources
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: What to do
+        type: choice
+        required: true
+        options: [install, start, stop, reset, status]
+
+concurrency:
+  group: studio-server
+  cancel-in-progress: false
+
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEW_HOST: ${{ vars.NEW_VPS_HOST }}
+      NEW_USER: ${{ vars.NEW_VPS_USER }}
+      STAGE: ${{ inputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        env:
+          NEW_KEY: ${{ secrets.NEW_VPS_SSH_KEY }}
+        run: |
+          [ -n "$NEW_HOST" ] && [ -n "$NEW_KEY" ] || { echo "Set NEW_VPS_HOST, NEW_VPS_USER and the NEW_VPS_SSH_KEY secret first."; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$NEW_KEY" > ~/.ssh/id_new && chmod 600 ~/.ssh/id_new
+          ssh-keyscan -H "$NEW_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run stage
+        run: |
+          set -euo pipefail
+          SSH_OPTS="-o IdentitiesOnly=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o BatchMode=yes"
+          new() { ssh -i ~/.ssh/id_new $SSH_OPTS "$NEW_USER@$NEW_HOST" "$@"; }
+          SRC=/opt/eduignite/studio-src
+          ENVS="EDUIGNITE_APP_DIR=$SRC/backend"
+
+          case "$STAGE" in
+            install)
+              new "mkdir -p $SRC/backend $SRC/apps/website $SRC/infra/studio /opt/eduignite/studio"
+              rsync -az --delete -e "ssh -i ~/.ssh/id_new $SSH_OPTS" \
+                --exclude '.env' --exclude '__pycache__' --exclude 'media' --exclude 'staticfiles' --exclude '*.pyc' \
+                backend/ "$NEW_USER@$NEW_HOST:$SRC/backend/"
+              rsync -az --delete -e "ssh -i ~/.ssh/id_new $SSH_OPTS" \
+                --exclude 'node_modules' --exclude '.next' --exclude '.env*' \
+                apps/website/ "$NEW_USER@$NEW_HOST:$SRC/apps/website/"
+              rsync -az -e "ssh -i ~/.ssh/id_new $SSH_OPTS" infra/studio/ "$NEW_USER@$NEW_HOST:$SRC/infra/studio/"
+              # The worker needs the live database/redis settings for its job rows; copy them, never print them.
+              new "test -f /opt/eduignite/backend/.env && cp /opt/eduignite/backend/.env $SRC/backend/.env && chmod 600 $SRC/backend/.env"
+              echo "ok: files copied"
+              new "$ENVS bash $SRC/infra/studio/install.sh"
+              ;;
+            start)  new "$ENVS bash $SRC/infra/studio/start.sh" ;;
+            stop)   new "$ENVS bash $SRC/infra/studio/stop.sh" ;;
+            reset)  new "$ENVS bash $SRC/infra/studio/reset.sh" ;;
+            status)
+              new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
+              new "df -h --output=avail /opt/eduignite | tail -1 | xargs echo 'free disk:'; free -m | awk '/Mem:/ {print \"available MB:\", \$7}'"
+              ;;
+          esac

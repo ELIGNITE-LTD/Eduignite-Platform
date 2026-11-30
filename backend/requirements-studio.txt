@@ -1,0 +1,10 @@
+# Extras for the Studio tutorial-video engine (backend/studio_engine). Installed only in the studio image
+# (backend/Dockerfile.studio); the live web/worker images do not need them.
+#
+# playwright   drives Chromium against the isolated demo stack (browsers are installed by Dockerfile.studio)
+# piper-tts    free local neural text-to-speech (voices are downloaded once from huggingface.co/rhasspy/piper-voices)
+# numpy        music / sound-effect synthesis and audio placement
+# ffmpeg, Inter and Noto fonts are system packages (see Dockerfile.studio), not pip packages.
+playwright==1.65.2
+piper-tts==1.8.0
+numpy>=1.26,<3

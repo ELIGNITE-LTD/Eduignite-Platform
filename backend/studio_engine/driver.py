@@ -189,7 +189,10 @@ class Driver:
     async def op_goto(self, op):
         async def go():
             await self.page.goto(self.base + op['path'], wait_until='domcontentloaded')
-            await self.page.wait_for_load_state('networkidle', timeout=self.timeout)
+            try:   # the French UI keeps asking the (offline) translator, so the network may never go idle
+                await self.page.wait_for_load_state('networkidle', timeout=8000)
+            except Exception:
+                pass
             await self.page.evaluate('([x,y]) => window.__studioPlace && window.__studioPlace(x,y)', list(self.pos))
         await self._dead(go())
 
@@ -294,7 +297,10 @@ class Driver:
 
         async def landed():
             await self.page.wait_for_url(lambda u: '/dashboard' in u or '/welcome' in u, timeout=30000)
-            await self.page.wait_for_load_state('networkidle', timeout=30000)
+            try:
+                await self.page.wait_for_load_state('networkidle', timeout=8000)
+            except Exception:
+                pass
         await self._dead(landed())
         if '/welcome' in self.page.url:
             await self.op_goto({'path': '/dashboard'})

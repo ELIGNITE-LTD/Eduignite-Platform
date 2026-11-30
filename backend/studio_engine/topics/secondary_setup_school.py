@@ -66,7 +66,7 @@ CHAPTERS = [
 STEPS = [
     # ---------------------------------------------------------------- 1. request
     Step('request-open', 'request', [
-        {'op': 'clear_session'}, goto('/school-account-request'), expect('text:Request a .*account|Demande'),
+        {'op': 'clear_session'}, goto('/school-account-request'), expect('css:#division'),
     ], T(
         "Everything starts on a public page. A school that wants to join EduIgnite opens the page called Request a school account. "
         "No login is needed here, so anyone from the school can do this.",
@@ -294,8 +294,8 @@ STEPS = [
 
     # ---------------------------------------------------------------- 6. people
     Step('staff-open', 'people', [
-        goto('/dashboard/staff'), expect('role:button:CREATE STAFF ACCOUNT|Create staff account|Créer'),
-        click('text:CREATE STAFF ACCOUNT|Create staff account|Créer.*personnel|Créer.*compte'),
+        goto('/dashboard/staff'), expect('role:button:CREATE STAFF ACCOUNT|CREATE PERSONNEL|Créer'),
+        click('text:CREATE STAFF ACCOUNT|CREATE PERSONNEL|Créer.*personnel|Créer.*compte'),
         expect('dlg>css:input@0'),
     ], T(
         "Teachers need accounts. Open Staff, and press Create staff account.",
@@ -325,8 +325,8 @@ STEPS = [
         notes={'result': 'The teacher appears in the staff list with a generated matricule.'}),
 
     Step('stud-open', 'people', [
-        goto('/dashboard/students'), expect('text:REGISTER STUDENT|Register student|Inscrire|Enregistrer'),
-        click('text:REGISTER STUDENT|Register student|Inscrire|Enregistrer'),
+        goto('/dashboard/students'), expect('role:button:REGISTER STUDENT|INSCRIRE|Register student'),
+        click('role:button:REGISTER STUDENT|INSCRIRE|Register student'),
         expect('dlg>css:input@0'),
     ], T(
         "Now the learners. Open Students, and press Register student.",
