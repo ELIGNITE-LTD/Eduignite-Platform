@@ -25,6 +25,22 @@ app.conf.beat_schedule = {
         'task': 'apps.outreach.tasks.send_queued_whatsapp',
         'schedule': crontab(minute=37),
     },
+    # Studio (apps.studio): everything runs on the dedicated 'studio' queue, never the site's normal worker.
+    'studio-plan-daily': {
+        'task': 'apps.studio.tasks.plan_daily_video',
+        'schedule': crontab(hour=22, minute=5),
+        'options': {'queue': 'studio'},
+    },
+    'studio-run-next': {
+        'task': 'apps.studio.tasks.run_next_video',
+        'schedule': crontab(minute='*/10'),
+        'options': {'queue': 'studio'},
+    },
+    'studio-cleanup': {
+        'task': 'apps.studio.tasks.cleanup_studio',
+        'schedule': crontab(minute=25),
+        'options': {'queue': 'studio'},
+    },
     'reset-daily-ai-requests': {
         'task': 'apps.users.tasks.reset_daily_ai_requests',
         'schedule': crontab(hour=0, minute=0),

@@ -30,6 +30,7 @@ import {
   Globe,
   MessageSquare,
   Megaphone,
+  Clapperboard,
   ClipboardList,
   CalendarDays,
   MessageCircle,
@@ -103,6 +104,7 @@ const MODULE_BY_HREF: Record<string, string> = {
   "/dashboard/ai-economics": "ai_economics",
   "/dashboard/customer-care": "customer_care",
   "/dashboard/outreach": "outreach",
+  "/dashboard/studio": "studio",
 };
 
 /**
@@ -744,12 +746,6 @@ export function useDashboardRoutes() {
       roles: ["SCHOOL_ADMIN", "SUB_ADMIN", "TEACHER", "STUDENT", "PARENT", "BURSAR", "LIBRARIAN"],
     },
     {
-      label: language === "en" ? "AI Economics" : "Economie IA",
-      icon: TrendingUp,
-      href: "/dashboard/ai-economics",
-      roles: [...EXECUTIVE_ROLES],
-    },
-    {
       label: "Feedback",
       icon: Sparkles,
       href: "/dashboard/ai-feedback",
@@ -792,6 +788,13 @@ export function useDashboardRoutes() {
       label: language === "en" ? "Outreach" : "Prospection",
       icon: Megaphone,
       href: "/dashboard/outreach",
+      roles: EXECUTIVE_ROLES,
+    },
+    {
+      // Founders always; other executives only when granted the Studio module.
+      label: "Studio",
+      icon: Clapperboard,
+      href: "/dashboard/studio",
       roles: EXECUTIVE_ROLES,
     },
     {

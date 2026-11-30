@@ -37,6 +37,7 @@ import {
   Globe,
   MessageSquare,
   Megaphone,
+  Clapperboard,
   MessageCircle,
   User,
   X,
@@ -168,6 +169,7 @@ const MODULE_BY_HREF: Record<string, string> = {
   "/dashboard/ai-economics": "ai_economics",
   "/dashboard/customer-care": "customer_care",
   "/dashboard/outreach": "outreach",
+  "/dashboard/studio": "studio",
 };
 
 export function DashboardSidebar({ onClose }: SidebarProps) {
@@ -392,6 +394,13 @@ export function DashboardSidebar({ onClose }: SidebarProps) {
       label: language === "en" ? "Outreach" : "Prospection",
       icon: Megaphone,
       href: "/dashboard/outreach",
+      roles: EXECUTIVE_ROLES,
+    },
+    {
+      // Founders always; other executives only when granted the Studio module.
+      label: "Studio",
+      icon: Clapperboard,
+      href: "/dashboard/studio",
       roles: EXECUTIVE_ROLES,
     },
     {

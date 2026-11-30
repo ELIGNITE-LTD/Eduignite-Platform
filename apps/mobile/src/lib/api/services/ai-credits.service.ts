@@ -3,8 +3,6 @@ import { API } from '../endpoints';
 import type {
   CreditBalance,
   CreditEstimate,
-  CreditPurchase,
-  CreditQuote,
   CreditTransaction,
   CreditUsageSummary,
 } from '@/lib/ai-credits';
@@ -37,26 +35,6 @@ export const aiCreditsService = {
   },
 
   /** The price of a number of credits. The server's figure is the only one. */
-  async getQuote(credits?: number): Promise<CreditQuote> {
-    const { data } = await apiClient.get(API.AI_CREDITS.PRICING, {
-      params: credits ? { credits } : undefined,
-      // A price that fails validation comes back as a 400 with a message;
-      // the page shows the message rather than treating it as an error.
-      validateStatus: (status) => status === 200 || status === 400,
-    });
-    return data;
-  },
-
-  async startPurchase(payload: { credits: number; phone: string; operator?: string }): Promise<CreditPurchase> {
-    const { data } = await apiClient.post(API.AI_CREDITS.PURCHASE, payload);
-    return data;
-  },
-
-  async getPurchase(transactionId: string): Promise<CreditPurchase> {
-    const { data } = await apiClient.get(API.AI_CREDITS.PURCHASE_STATUS(transactionId));
-    return data;
-  },
-
   // ---- EduIgnite AI on Telegram -------------------------------------------
 
   async getTelegram(): Promise<{

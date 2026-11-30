@@ -155,7 +155,6 @@ async function handleAiCredits(error: AxiosError): Promise<unknown | undefined> 
  */
 function mustNotBeQueued(url: string): boolean {
   return (
-    url.includes('/fapshi/') ||
     url.includes('/auth/') ||
     url.includes('/otp') ||
     url.includes('/ai/') ||

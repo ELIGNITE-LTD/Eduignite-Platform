@@ -14,13 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/lib/auth-context";
 import { feesService } from "@/lib/api/services/fees.service";
 import { RecordPayment } from "./record-payment";
-import { Subscription } from "./subscription";
 import { FeeActivity } from "./fee-activity";
 import { FeeTypes } from "./fee-types";
 import { downloadReceiptPdf, receiptFromFeeItem, money } from "./fee-receipt";
 import { useEducationCategory } from "@/lib/hooks/useEducationCategory";
 import { useI18n } from "@/lib/i18n-context";
 import { getEducationTerms } from "@/lib/education-terms";
+import { FeePayButton } from "@/components/payments/fee-pay-button";
 
 function humanizeStatus(status: string) {
   if (status === "paid") return "Paid";
@@ -42,7 +42,6 @@ export default function FeesPage() {
   const terms = getEducationTerms(educationCategory);
   // Nursery/primary and higher education do not use the per-student platform
   // subscription tab.
-  const hideSubscriptionTab = isBasic || isHigher;
   const { language } = useI18n();
   const fr = language === "fr";
 
@@ -64,6 +63,15 @@ export default function FeesPage() {
     const amountPaid = paid.reduce((sum, i) => sum + Number(i.amount_paid || i.amount || 0), 0);
     const rate = totalFees > 0 ? Math.round((amountPaid / totalFees) * 100) : 0;
     return { totalFees, amountPaid, paidCount: paid.length, unpaidCount: feeItems.length - paid.length, rate };
+  }, [feeItems]);
+
+  // Students with at least one unpaid fee: one Pay button each (a parent may have several children).
+  const owingStudents = useMemo(() => {
+    const map = new Map<string, string>();
+    feeItems.forEach((i) => {
+      if (i.status !== "paid" && i.student_id) map.set(String(i.student_id), String(i.student_name || ""));
+    });
+    return Array.from(map, ([id, name]) => ({ id, name }));
   }, [feeItems]);
 
   const downloadReceipt = (item: any) => {
@@ -126,6 +134,19 @@ export default function FeesPage() {
             </Card>
           ))}
         </div>
+
+        {owingStudents.length > 0 ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {owingStudents.map((st) => (
+              <FeePayButton
+                key={st.id}
+                studentId={st.id}
+                label={isParent ? `${fr ? "Payer" : "Pay"} · ${st.name}` : undefined}
+                className="h-12 w-full rounded-2xl font-black sm:w-auto"
+              />
+            ))}
+          </div>
+        ) : null}
 
         <Card className="border-none shadow-sm">
           <CardHeader>
@@ -215,23 +236,21 @@ export default function FeesPage() {
                 : "Set fees per class, record payments, print receipts and follow unpaid balances."
               : isHigher
                 ? "Record fee payments, see who has paid and who still owes, and set the fees for each programme."
-                : "Record fee payments, review the fee ledger, collect the platform subscription, and manage fee types."}
+                : "Record fee payments, review the fee ledger, and manage fee types."}
           </p>
         </div>
       </div>
 
       <Tabs defaultValue="record" className="w-full">
-        <TabsList className={`grid h-auto w-full grid-cols-2 rounded-2xl border bg-white p-1.5 shadow-sm sm:w-auto ${hideSubscriptionTab ? "sm:grid-cols-4" : "sm:grid-cols-5"}`}>
+        <TabsList className={`grid h-auto w-full grid-cols-2 rounded-2xl border bg-white p-1.5 shadow-sm sm:w-auto sm:grid-cols-4`}>
           <TabsTrigger value="record" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Enregistrer un paiement" : "Record Payment") : "Record Payment"}</TabsTrigger>
           <TabsTrigger value="records" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Soldes et impayes" : "Balances & unpaid") : isHigher ? "Balances & unpaid" : "Fee Records"}</TabsTrigger>
-          {!hideSubscriptionTab ? <TabsTrigger value="subscription" className="rounded-xl py-3 text-xs font-bold sm:text-sm">Subscription</TabsTrigger> : null}
           <TabsTrigger value="fee-types" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Frais par classe" : "Fees per class") : isHigher ? `Fees per ${terms.programmeLower}` : "Fee Type"}</TabsTrigger>
           <TabsTrigger value="activity" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Historique" : "History") : "Activity"}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="record" className="mt-6 space-y-6"><RecordPayment /></TabsContent>
         <TabsContent value="records" className="mt-6 space-y-6"><FeeRecords /></TabsContent>
-        {!hideSubscriptionTab ? <TabsContent value="subscription" className="mt-6 space-y-6"><Subscription /></TabsContent> : null}
         <TabsContent value="fee-types" className="mt-6 space-y-6"><FeeTypes /></TabsContent>
         <TabsContent value="activity" className="mt-6 space-y-6"><FeeActivity /></TabsContent>
       </Tabs>

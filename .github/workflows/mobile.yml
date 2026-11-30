@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '0 2 * * 1'   # Mondays 02:00 UTC
   workflow_dispatch:
+    inputs:
+      play_bundle:
+        description: "Google Play: build a signed Android App Bundle (.aab) and keep it as a downloadable file. Nothing is published to the website, the download host or the backend."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -176,6 +181,7 @@ jobs:
         run: node ../../scripts/release/patch-android-version.mjs android/app/build.gradle
 
       - name: Build signed release APK
+        if: ${{ !inputs.play_bundle }}
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/apps/mobile/android/app/eduignite-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -186,10 +192,53 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Build signed release bundle (AAB) for Google Play
+        if: ${{ inputs.play_bundle }}
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/apps/mobile/android/app/eduignite-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew bundleRelease --no-daemon
+      - name: Check what is inside the bundle
+        if: ${{ inputs.play_bundle }}
+        run: |
+          set -e
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB" || { echo "FAILED: no bundle was produced"; exit 1; }
+          OUT="eduignite-play-$APP_VERSION.aab"
+          cp "$AAB" "$OUT"
+          echo "bundle: $OUT  ($(du -h "$OUT" | cut -f1))"
+          echo "sha256: $(sha256sum "$OUT" | cut -d' ' -f1)"
+          echo "--- version and SDK levels (Google Play rejects uploads below its current target level)"
+          grep -hE "versionCode|versionName|applicationId|minSdkVersion|targetSdkVersion|compileSdkVersion" android/app/build.gradle android/variables.gradle 2>/dev/null | sed 's/^ *//' | sort -u
+          echo "--- required parts present in the bundle"
+          LIST=$(unzip -l "$OUT")
+          missing=0
+          for part in "base/manifest/AndroidManifest.xml" "base/assets/public/index.html" "base/assets/capacitor.config.json" "base/res/" "base/dex/classes.dex" "BundleConfig.pb"; do
+            if echo "$LIST" | grep -q "$part"; then echo "  ok       $part"; else echo "  MISSING  $part"; missing=1; fi
+          done
+          echo "files in bundle: $(echo "$LIST" | tail -1 | awk '{print $2}')"
+          [ "$missing" = 0 ] || { echo "FAILED: the bundle is missing required parts"; exit 1; }
+          echo "--- signature"
+          jarsigner -verify "$OUT" 2>&1 | head -2
+      - name: Keep the bundle as a downloadable file
+        if: ${{ inputs.play_bundle }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eduignite-play-bundle-${{ env.APP_VERSION }}
+          path: apps/mobile/eduignite-play-${{ env.APP_VERSION }}.aab
+          retention-days: 14
+          if-no-files-found: error
       - name: Collect APK
+        if: ${{ !inputs.play_bundle }}
         run: cp android/app/build/outputs/apk/release/app-release.apk "eduignite-mobile-$APP_VERSION.apk"
 
       - name: Publish to GitHub Release
+        if: ${{ !inputs.play_bundle }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mobile-v${{ env.APP_VERSION }}
@@ -204,6 +253,7 @@ jobs:
       # uploaded to a temp name and renamed into place. Only reached when every
       # step above (tests, build, signing) succeeded.
       - name: Publish APK to the download host (VPS)
+        if: ${{ !inputs.play_bundle }}
         working-directory: ${{ github.workspace }}
         env:
           RELEASE_NOTES_OUT: ${{ runner.temp }}/release-notes.txt
@@ -216,6 +266,7 @@ jobs:
             bash scripts/release/publish.sh mobile "apps/mobile/eduignite-mobile-$APP_VERSION.apk"
 
       - name: Notify backend of new mobile app version
+        if: ${{ !inputs.play_bundle }}
         shell: bash
         # Non-fatal: a hiccup here should never fail an otherwise-successful
         # release. Auth is a shared-secret bearer token — CI has no logged-in

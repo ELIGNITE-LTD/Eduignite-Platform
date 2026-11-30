@@ -265,7 +265,6 @@ interface AuthContextType {
   addSchool: (school: Omit<SchoolInfo, "status">) => Promise<void>;
   toggleSchoolStatus: (id: string) => Promise<void>;
   deleteSchool: (id: string) => Promise<void>;
-  addSupport: (contribution: Omit<SupportContribution, "id" | "status" | "createdAt">) => Promise<void>;
   verifySupport: (id: string) => Promise<void>;
   deleteSupport: (id: string) => Promise<void>;
   addPublicEvent: (event: Omit<PublicEvent, "id">) => Promise<void>;
@@ -1009,16 +1008,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSchools((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const addSupport = async (c: Omit<SupportContribution, "id" | "status" | "createdAt">) => {
-    const created = await supportService.createSupport({
-      amount: c.amount,
-      payment_method: c.method,
-      phone: c.phone,
-      message: c.message,
-    });
-    setSupportContributions((prev) => [mapSupportRecord(created), ...prev]);
-  };
-
   const verifySupport = async (id: string) => {
     const verified = await supportService.verifySupport(id);
     const mappedSupport = mapSupportRecord(verified);
@@ -1100,7 +1089,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addSchool,
         toggleSchoolStatus,
         deleteSchool,
-        addSupport,
         verifySupport,
         deleteSupport,
         addPublicEvent,
