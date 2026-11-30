@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     'apps.ai_marking',
     'apps.watch',
     'apps.outreach',
+    'apps.studio_demo',
 ]
 
 MIDDLEWARE = [
