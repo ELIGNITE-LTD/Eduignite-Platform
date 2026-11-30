@@ -186,7 +186,6 @@ export {
 // Support hooks
 export {
   useSupportContributions,
-  useCreateSupport,
   useVerifySupport,
   useRejectSupport,
   useSupportStats,

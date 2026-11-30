@@ -58,26 +58,6 @@ export const feesService = {
     await apiClient.delete(API.FEES.STRUCTURE_DETAIL(id));
   },
 
-  // Initiate a Fapshi mobile-money collection for the platform subscription.
-  /**
-   * Start a mobile money collection. Named for the old gateway so every
-   * caller moved at once when EduIgnite switched to Fapshi; the server
-   * decides the amount, never this payload.
-   */
-  async fapshiCollect(payload: {
-    phone: string;
-    operator?: string;
-    student_id?: string;
-  }): Promise<any> {
-    const { data } = await apiClient.post(API.FEES.FAPSHI_COLLECT, payload);
-    return data;
-  },
-
-  async fapshiStatus(transactionId: string): Promise<any> {
-    const { data } = await apiClient.get(API.FEES.FAPSHI_STATUS(transactionId));
-    return data;
-  },
-
   async getPayments(params?: ListParams): Promise<PaginatedResponse<Payment>> {
     const { data } = await apiClient.get(API.FEES.PAYMENTS, { params });
     return data;

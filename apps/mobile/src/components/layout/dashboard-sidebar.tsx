@@ -744,12 +744,6 @@ export function useDashboardRoutes() {
       roles: ["SCHOOL_ADMIN", "SUB_ADMIN", "TEACHER", "STUDENT", "PARENT", "BURSAR", "LIBRARIAN"],
     },
     {
-      label: language === "en" ? "AI Economics" : "Economie IA",
-      icon: TrendingUp,
-      href: "/dashboard/ai-economics",
-      roles: [...EXECUTIVE_ROLES],
-    },
-    {
       label: "Feedback",
       icon: Sparkles,
       href: "/dashboard/ai-feedback",

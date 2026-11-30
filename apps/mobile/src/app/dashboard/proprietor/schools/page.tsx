@@ -354,7 +354,6 @@ function Finance({ d }: { d: SchoolDetail }) {
           <span className="text-sm text-muted-foreground">
             {b.expires_on ? tr(`Valid until ${formatDate(b.expires_on, locale)}`, `Valable jusqu'au ${formatDate(b.expires_on, locale)}`) : null}
             {b.free_until ? tr(`Free until ${formatDate(b.free_until, locale)}`, `Gratuit jusqu'au ${formatDate(b.free_until, locale)}`) : null}
-            {b.amount ? ` - ${formatMoney(b.amount, b.currency || "XAF", locale)}` : null}
           </span>
         </div>
       </Panel>

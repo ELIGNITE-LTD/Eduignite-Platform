@@ -20,11 +20,6 @@ export const supportService = {
     return data;
   },
 
-  async createSupport(supportData: Partial<SupportContribution>): Promise<SupportContribution> {
-    const { data } = await apiClient.post(API.SUPPORT.BASE, supportData);
-    return data;
-  },
-
   async verifySupport(idOrPayload: string | { id: string }): Promise<SupportContribution> {
     const id = typeof idOrPayload === 'string' ? idOrPayload : idOrPayload.id;
     const { data } = await apiClient.post(API.SUPPORT.VERIFY(id), {});
@@ -43,17 +38,6 @@ export const supportService = {
 
   async getSupportStats(): Promise<PlatformStats> {
     const { data } = await apiClient.get(API.SUPPORT.STATS);
-    return data;
-  },
-
-  // Charge a support contribution via Fapshi mobile money, then poll its status.
-  async collectSupport(payload: { amount: number | string; phone: string; operator?: string; message?: string }): Promise<any> {
-    const { data } = await apiClient.post(API.SUPPORT.COLLECT, payload);
-    return data;
-  },
-
-  async supportPaymentStatus(transactionId: string): Promise<any> {
-    const { data } = await apiClient.get(API.SUPPORT.PAYMENT_STATUS(transactionId));
     return data;
   },
 };

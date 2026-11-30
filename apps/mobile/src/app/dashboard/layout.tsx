@@ -11,10 +11,8 @@ import { MobileTopBar } from "@/components/mobile/mobile-top-bar";
 import { TeacherTwinBanner } from "@/components/layout/teacher-twin-banner";
 import { MaintenanceBanner } from "@/components/layout/maintenance-banner";
 import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
-import { Loader2, Info, Lock, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2, Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import Link from "next/link";
 import { getLicenseAccessState } from "@/lib/license";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { FeatureUnavailable } from "@/components/layout/feature-unavailable";
@@ -24,6 +22,7 @@ import { NativeDownloadBridge } from "@/components/native-download-bridge";
 import { SurveyPrompt } from "@/components/surveys/survey-prompt";
 import { CreditPromptHost } from "@/components/ai-credits/credit-prompts";
 import { useRouteAccess } from "@/lib/hooks/useRegistry";
+import { isBlockedPaymentRoute } from "@/lib/platform-capabilities";
 
 const EXECUTIVE_ROLES: UserRole[] = ["SUPER_ADMIN", "CEO", "CTO", "COO", "INV", "DESIGNER", "SYSTEM_DEV"];
 
@@ -75,25 +74,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Lock className="w-12 h-12 text-secondary" />
                 </div>
               </div>
-              <CardTitle className="text-2xl font-black uppercase">Dashboard Locked</CardTitle>
-              <CardDescription className="text-white/60">Annual Institutional License Required</CardDescription>
+              <CardTitle className="text-2xl font-black">Not available</CardTitle>
             </CardHeader>
             <CardContent className="p-6 sm:p-8 text-center space-y-6">
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Your account dashboard is locked because the founder-configured annual license fee for your role is still unpaid and the payment deadline has passed.
+                This feature is not available right now. Please contact your school administrator.
               </p>
-              <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 flex gap-3 text-left">
-                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-amber-800 font-medium">
-                  Amount due: {licenseState.feeAmount.toLocaleString()} XAF.
-                  {licenseState.deadline ? ` Deadline: ${licenseState.deadline.toLocaleDateString()}.` : ""}
-                </p>
-              </div>
-              <Button asChild className="w-full h-14 rounded-2xl shadow-lg font-black uppercase tracking-widest text-xs gap-2">
-                <Link href="/dashboard/subscription">
-                  <Wallet className="w-5 h-5" /> Activate License Now
-                </Link>
-              </Button>
             </CardContent>
           </Card>
         </div>
@@ -127,7 +113,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="px-3 py-4 sm:px-4 min-h-full flex flex-col">
             <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-500 w-full flex-1">
               <ErrorBoundary fallbackTitle="Something went wrong on our end.">
-                {!canOpenExecutiveRoute(user.role, (user as any).allowed_modules, pathname) ? (
+                {isBlockedPaymentRoute(pathname) ? (
+                  <FeatureUnavailable homeHref="/dashboard/home" neutral />
+                ) : !canOpenExecutiveRoute(user.role, (user as any).allowed_modules, pathname) ? (
                   <ExecutiveNotAssigned />
                 ) : canOpen(pathname) ? (
                   <HigherRouteGuard>{children}</HigherRouteGuard>

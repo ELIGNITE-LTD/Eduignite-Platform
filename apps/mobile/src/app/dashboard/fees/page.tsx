@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, Coins, Download, GraduationCap, Loader2, ShieldAlert, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, Coins, Download, ExternalLink, GraduationCap, Loader2, ShieldAlert, Wallet } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/lib/auth-context";
 import { feesService } from "@/lib/api/services/fees.service";
 import { RecordPayment } from "./record-payment";
-import { Subscription } from "./subscription";
 import { FeeActivity } from "./fee-activity";
 import { FeeTypes } from "./fee-types";
 import { downloadReceiptPdf, receiptFromFeeItem, money } from "./fee-receipt";
 import { useEducationCategory } from "@/lib/hooks/useEducationCategory";
 import { useI18n } from "@/lib/i18n-context";
 import { getEducationTerms } from "@/lib/education-terms";
+import { FEES_WEBSITE_URL, openExternalBrowser } from "@/lib/platform-capabilities";
+import { useToast } from "@/hooks/use-toast";
 
 function humanizeStatus(status: string) {
   if (status === "paid") return "Paid";
@@ -42,7 +43,6 @@ export default function FeesPage() {
   const terms = getEducationTerms(educationCategory);
   // Nursery/primary and higher education do not use the per-student platform
   // subscription tab.
-  const hideSubscriptionTab = isBasic || isHigher;
   const { language } = useI18n();
   const fr = language === "fr";
 
@@ -50,6 +50,15 @@ export default function FeesPage() {
   const canViewOwnFees = user?.role === "STUDENT" || user?.role === "PARENT";
   const isParent = user?.role === "PARENT";
   const schoolName = (typeof (user as any)?.school === "object" && (user as any)?.school?.name) || "EduIgnite School";
+
+  const { toast } = useToast();
+  // School fees are a real-world service: paying happens on the website, in
+  // the device's own browser. Nothing in this app takes the payment.
+  const payOnWebsite = () => {
+    openExternalBrowser(FEES_WEBSITE_URL).catch(() =>
+      toast({ variant: "destructive", title: fr ? "Impossible d'ouvrir le navigateur." : "Could not open the browser." }),
+    );
+  };
 
   const myFeesQuery = useQuery({
     queryKey: ["my-fees", user?.id],
@@ -126,6 +135,13 @@ export default function FeesPage() {
             </Card>
           ))}
         </div>
+
+        {totals.unpaidCount > 0 ? (
+          <Button onClick={payOnWebsite} className="h-12 w-full rounded-2xl font-black sm:w-auto">
+            <ExternalLink className="mr-2 h-4 w-4" />
+            {fr ? "Payer sur le site web" : "Pay on the website"}
+          </Button>
+        ) : null}
 
         <Card className="border-none shadow-sm">
           <CardHeader>
@@ -215,23 +231,21 @@ export default function FeesPage() {
                 : "Set fees per class, record payments, print receipts and follow unpaid balances."
               : isHigher
                 ? "Record fee payments, see who has paid and who still owes, and set the fees for each programme."
-                : "Record fee payments, review the fee ledger, collect the platform subscription, and manage fee types."}
+                : "Record fee payments, review the fee ledger, and manage fee types."}
           </p>
         </div>
       </div>
 
       <Tabs defaultValue="record" className="w-full">
-        <TabsList className={`grid h-auto w-full grid-cols-2 rounded-2xl border bg-white p-1.5 shadow-sm sm:w-auto ${hideSubscriptionTab ? "sm:grid-cols-4" : "sm:grid-cols-5"}`}>
+        <TabsList className={`grid h-auto w-full grid-cols-2 rounded-2xl border bg-white p-1.5 shadow-sm sm:w-auto sm:grid-cols-4`}>
           <TabsTrigger value="record" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Enregistrer un paiement" : "Record Payment") : "Record Payment"}</TabsTrigger>
           <TabsTrigger value="records" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Soldes et impayes" : "Balances & unpaid") : isHigher ? "Balances & unpaid" : "Fee Records"}</TabsTrigger>
-          {!hideSubscriptionTab ? <TabsTrigger value="subscription" className="rounded-xl py-3 text-xs font-bold sm:text-sm">Subscription</TabsTrigger> : null}
           <TabsTrigger value="fee-types" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Frais par classe" : "Fees per class") : isHigher ? `Fees per ${terms.programmeLower}` : "Fee Type"}</TabsTrigger>
           <TabsTrigger value="activity" className="rounded-xl py-3 text-xs font-bold sm:text-sm">{isBasic ? (fr ? "Historique" : "History") : "Activity"}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="record" className="mt-6 space-y-6"><RecordPayment /></TabsContent>
         <TabsContent value="records" className="mt-6 space-y-6"><FeeRecords /></TabsContent>
-        {!hideSubscriptionTab ? <TabsContent value="subscription" className="mt-6 space-y-6"><Subscription /></TabsContent> : null}
         <TabsContent value="fee-types" className="mt-6 space-y-6"><FeeTypes /></TabsContent>
         <TabsContent value="activity" className="mt-6 space-y-6"><FeeActivity /></TabsContent>
       </Tabs>
