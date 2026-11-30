@@ -1,7 +1,7 @@
 """Studio: tutorial videos produced overnight by the video engine.
 
 ``TutorialTopic`` is the catalogue (extend it by adding rows). ``VideoJob`` is one video to produce or already
-produced; its files live under ``MEDIA_ROOT/studio/<job id>/`` and are only ever served through the
+produced; its files live under ``settings.STUDIO_ROOT/<job id>/`` (outside MEDIA_ROOT) and are only ever served through the
 permission-checked endpoints in ``views``. ``StudioSettings`` is a singleton.
 """
 
@@ -93,6 +93,8 @@ class VideoJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    #: One-time daytime override (founders only): eligible for the runner outside the night window.
+    run_now = models.BooleanField(default=False)
     error = models.TextField(blank=True)
     #: kind -> path relative to the job folder: laptop, phone, thumbnail, captions, study_notes.
     outputs = models.JSONField(default=dict, blank=True)

@@ -39,6 +39,7 @@ export interface StudioJob {
   progress: number;
   stage: string;
   source: "auto" | "requested";
+  run_now: boolean;
   requested_by_name: string;
   created_at: string;
   started_at: string | null;
@@ -68,6 +69,8 @@ export interface StudioRequest {
   topic: string;
   language?: StudioLanguage;
   formats?: StudioFormat[];
+  /** CEO and CTO only: start immediately instead of waiting for the night window. */
+  run_now?: boolean;
 }
 
 export const studioService = {
