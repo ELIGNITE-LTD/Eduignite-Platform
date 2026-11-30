@@ -129,7 +129,8 @@ def run_next(now=None):
     now = now or timezone.now()
     fail_stuck_jobs(now)
     cfg = StudioSettings.load()
-    if not in_night_window(now, cfg):
+    night = in_night_window(now, cfg)
+    if not night and not VideoJob.objects.filter(status=JobStatus.QUEUED, run_now=True).exists():
         return 'outside-window'
     if free_disk_bytes() < min_free_bytes():
         logger.warning('Studio: not enough free disk, job not started')
@@ -139,7 +140,10 @@ def run_next(now=None):
         StudioSettings.objects.select_for_update().get(pk=cfg.pk)
         if VideoJob.objects.filter(status__in=RUNNING_STATUSES).exists():
             return 'busy'
-        job = VideoJob.objects.filter(status=JobStatus.QUEUED).order_by('created_at').first()
+        queued = VideoJob.objects.filter(status=JobStatus.QUEUED)
+        if not night:  # only an explicit "run now" job may start in the daytime
+            queued = queued.filter(run_now=True)
+        job = queued.order_by('created_at').first()
         if job is None:
             return 'idle'
         job.status = JobStatus.STUDYING

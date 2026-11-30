@@ -93,6 +93,8 @@ class VideoJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    #: One-time daytime override (founders only): eligible for the runner outside the night window.
+    run_now = models.BooleanField(default=False)
     error = models.TextField(blank=True)
     #: kind -> path relative to the job folder: laptop, phone, thumbnail, captions, study_notes.
     outputs = models.JSONField(default=dict, blank=True)

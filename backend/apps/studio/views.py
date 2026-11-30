@@ -20,6 +20,7 @@ from .models import (
 )
 from .permissions import CanUseStudio
 
+FOUNDER_ROLES = ('CEO', 'CTO')
 PERMS = [IsAuthenticated, CanUseStudio]
 #: Waiting + running jobs one account may have at a time.
 MAX_ACTIVE_JOBS = 20
@@ -47,7 +48,7 @@ class JobSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'kind', 'topic', 'topic_slug', 'title_en', 'title_fr', 'level', 'language', 'formats', 'status',
             'progress', 'stage', 'source', 'requested_by_name', 'created_at', 'started_at', 'finished_at',
-            'expires_at', 'days_left', 'error', 'files', 'sizes', 'duration_seconds',
+            'expires_at', 'days_left', 'run_now', 'error', 'files', 'sizes', 'duration_seconds',
         ]
 
     def get_requested_by_name(self, obj):
@@ -68,6 +69,7 @@ class RequestSerializer(serializers.Serializer):
     language = serializers.ChoiceField(choices=Language.choices, required=False)
     formats = serializers.ListField(
         child=serializers.ChoiceField(choices=FORMATS), required=False, allow_empty=False)
+    run_now = serializers.BooleanField(required=False, default=False)
 
     def validate_topic(self, topic):
         if topic.status != TopicStatus.READY:
@@ -109,6 +111,10 @@ class JobListCreateView(APIView):
     def post(self, request):
         ser = RequestSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
+        run_now = ser.validated_data.get('run_now', False)
+        if run_now and getattr(request.user, 'role', None) not in FOUNDER_ROLES:
+            return Response({'detail': 'Only the CEO and CTO can start a video immediately.'},
+                            status=status.HTTP_403_FORBIDDEN)
         if VideoJob.objects.filter(status=JobStatus.QUEUED).count() >= MAX_ACTIVE_JOBS:
             return Response({'detail': 'Too many videos are already waiting. Try again tomorrow.'},
                             status=status.HTTP_429_TOO_MANY_REQUESTS)
@@ -117,7 +123,7 @@ class JobListCreateView(APIView):
             kind=Kind.TUTORIAL, topic=topic, level=topic.level,
             language=ser.validated_data.get('language') or StudioSettings.load().default_language,
             formats=ser.validated_data.get('formats') or list(FORMATS),
-            source=Source.REQUESTED, requested_by=request.user, stage='Waiting for the night window')
+            source=Source.REQUESTED, requested_by=request.user, run_now=run_now, stage='Starting within 10 minutes' if run_now else 'Waiting for the night window')
         return Response(JobSerializer(job).data, status=status.HTTP_201_CREATED)
 
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, Download, Loader2, Moon, Play, Trash2, Video, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   studioService, type StudioFormat, type StudioJob, type StudioLanguage, type StudioTopic,
@@ -162,6 +163,9 @@ export function StudioManager() {
   const tr = useTr();
   const fr = tr("en", "fr") === "fr";
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isFounder = (user as any)?.role === "CEO" || (user as any)?.role === "CTO";
+  const [runNow, setRunNow] = useState(false);
   const qc = useQueryClient();
   const [lang, setLang] = useState<StudioLanguage | null>(null);
   const [formats, setFormats] = useState<StudioFormat[]>(["laptop", "phone"]);
@@ -180,9 +184,9 @@ export function StudioManager() {
   const fail = (title: string) => (e: unknown) => toast({ variant: "destructive", title, description: getApiErrorMessage(e) });
 
   const request = useMutation({
-    mutationFn: (topic: StudioTopic) => studioService.request({ topic: topic.slug, language, formats }),
+    mutationFn: (topic: StudioTopic) => studioService.request({ topic: topic.slug, language, formats, ...(isFounder && runNow ? { run_now: true } : {}) }),
     onSuccess: () => {
-      toast({ title: tr("Video requested", "Video demandee"), description: tr("It will be produced tonight.", "Elle sera produite cette nuit.") });
+      toast({ title: tr("Video requested", "Video demandee"), description: isFounder && runNow ? tr("It will start within 10 minutes.", "Elle demarrera dans les 10 minutes.") : tr("It will be produced tonight.", "Elle sera produite cette nuit.") });
       refresh();
     },
     onError: fail(tr("Could not request the video", "Impossible de demander la video")),
@@ -239,6 +243,18 @@ export function StudioManager() {
             </div>
           </div>
         </div>
+        {isFounder && (
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <input type="checkbox" className="mt-1" checked={runNow} onChange={(e) => setRunNow(e.target.checked)} />
+            <span>
+              <span className="font-semibold">{tr("Run now (daytime test)", "Lancer maintenant (test de jour)")}</span>
+              <span className="block text-xs">
+                {tr("This starts immediately and uses up to two processor cores for the next hour or more. The site may be slightly slower while it runs.",
+                  "Cela demarre immediatement et utilise jusqu'a deux coeurs de processeur pendant une heure ou plus. Le site peut etre legerement plus lent pendant ce temps.")}
+              </span>
+            </span>
+          </label>
+        )}
         {topics.isLoading && <Loader2 className="h-5 w-5 animate-spin" />}
         {groups.map((g) => (
           <div key={g.level} className="space-y-2">

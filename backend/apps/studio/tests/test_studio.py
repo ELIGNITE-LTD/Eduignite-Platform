@@ -127,6 +127,19 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
             self.assertEqual(self.client.post(BASE + 'jobs/', bad, format='json').status_code, 400, bad)
         self.assertEqual(len(self.client.get(BASE + 'jobs/').json()['results']), 2)
 
+    def test_run_now_only_for_ceo_and_cto(self):
+        body = {'topic': 'secondary-setup-school', 'run_now': True}
+        for matricule, role in (('CEO009', 'CEO'), ('CTO009', 'CTO')):
+            self.client.force_authenticate(make_user(matricule, role))
+            r = self.client.post(BASE + 'jobs/', body, format='json')
+            self.assertEqual((r.status_code, r.json()['run_now']), (201, True))
+        self.client.force_authenticate(make_user('COO009', 'COO', ['studio']))
+        r = self.client.post(BASE + 'jobs/', body, format='json')
+        self.assertEqual(r.status_code, 403)
+        self.assertIn('CEO and CTO', r.json()['detail'])
+        r = self.client.post(BASE + 'jobs/', {'topic': 'secondary-setup-school'}, format='json')
+        self.assertEqual((r.status_code, r.json()['run_now']), (201, False))
+
     def test_default_language_comes_from_settings(self):
         self.client.patch(BASE + 'settings/', {'default_language': 'fr'}, format='json')
         r = self.client.post(BASE + 'jobs/', {'topic': 'secondary-setup-school'}, format='json')
@@ -199,6 +212,29 @@ class RunnerTests(StudioBase):
         self.assertEqual(calls, [])
         job.refresh_from_db()
         self.assertEqual(job.status, JobStatus.QUEUED)
+
+    def test_run_now_job_starts_in_the_daytime_but_a_normal_one_does_not(self):
+        normal = self.job()
+        calls = []
+        self.assertEqual(self.run_with(fake_engine(calls=calls), DAY), 'outside-window')
+        urgent = self.job(run_now=True)
+        self.assertEqual(self.run_with(fake_engine(calls=calls), DAY), 'ran')
+        self.assertEqual([c['job_id'] for c in calls], [str(urgent.id)])
+        urgent.refresh_from_db()
+        normal.refresh_from_db()
+        self.assertEqual((urgent.status, normal.status), (JobStatus.READY, JobStatus.QUEUED))
+
+    def test_run_now_still_obeys_the_lock_and_disk_guard(self):
+        self.job(status=JobStatus.RECORDING, started_at=DAY - datetime.timedelta(minutes=5))
+        urgent = self.job(run_now=True)
+        calls = []
+        self.assertEqual(self.run_with(fake_engine(calls=calls), DAY), 'busy')
+        VideoJob.objects.exclude(pk=urgent.pk).update(status=JobStatus.READY)
+        self.disk.return_value = 1024 ** 3
+        self.assertEqual(self.run_with(fake_engine(calls=calls), DAY), 'low-disk')
+        self.assertEqual(calls, [])
+        urgent.refresh_from_db()
+        self.assertEqual(urgent.status, JobStatus.QUEUED)
 
     def test_window_edges(self):
         cfg = StudioSettings.load()
