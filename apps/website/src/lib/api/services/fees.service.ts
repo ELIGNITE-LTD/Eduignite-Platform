@@ -109,6 +109,18 @@ export const feesService = {
     return data;
   },
 
+  /** Create or reuse the personal pay link of a student (bursar, admin, parent, or the student). */
+  async createPayLink(studentId: string, renew = false): Promise<{
+    url: string;
+    expires_at: string;
+    amount_due: number;
+    currency: string;
+    student_name: string;
+  }> {
+    const { data } = await apiClient.post(API.FEES.PAY_LINKS, { student_id: studentId, ...(renew ? { renew: true } : {}) });
+    return data;
+  },
+
   /** Who recorded what on this school's fees, and when. */
   async getFeeActivity(): Promise<FeeActivityResponse> {
     const { data } = await apiClient.get(API.FEES.FEE_ACTIVITY);
