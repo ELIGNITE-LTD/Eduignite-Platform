@@ -147,7 +147,9 @@ const nextConfig: NextConfig = {
       // as a blob: URL (platform-favicon.tsx); without this the browser blocks it
       // through the default-src fallback and logs a CSP error on every page.
       "manifest-src 'self' blob:",
-      'upgrade-insecure-requests',
+      // Only when the site itself is served over https. The Studio's private demo copy runs on plain http inside a
+      // closed network; upgrading its own scripts to https would break them and the page would never come alive.
+      ...((process.env.NEXT_PUBLIC_APP_URL || 'https://eduignite.online').startsWith('http://') ? [] : ['upgrade-insecure-requests']),
     ].join('; ');
 
     return [
