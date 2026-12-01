@@ -32,12 +32,25 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 | Architecture plan | done (`docs/OFFLINE_ARCHITECTURE.md`) |
 | Registry declares offline support per module | done, merged (PR 269) |
 | Online apps offline layer (account-bound outbox, sign-in pause, offline pack, longer cache, status, settings card) | merged (PR 270), website build verified |
-| Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | not started |
-| Local Engine (same REST contract over encrypted SQLite), secondary and primary | not started |
+| Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | merged (PR 272); test package build running; owner steps in `docs/MICROSOFT_STORE.md` |
+| Local Engine (same REST contract over encrypted SQLite), secondary and primary | started: `apps/local-engine` serves login, me, refresh, students, school, classes with 11 contract tests; schema generated from the cloud models |
 | School server mode (many computers on the school network) | not started |
 | Unified first-run setup (online or offline, level, Companion activation) | not started |
 | Companion narrowed to licence and update bridge | not started |
 | Desktop and mobile build from the website source (retire copies) | not started |
+
+## Local Engine design (decided while building it)
+
+- The engine's database is **cloud-shaped**: `python manage.py export_local_schema` generates SQLite DDL and column metadata from the Django models
+  listed in `LOCAL_MODELS` (`backend/apps/offline_licensing/management/commands/export_local_schema.py`) into
+  `apps/local-engine/src/db/schema/`. A backend test fails when the committed schema is out of date. Add a model to `LOCAL_MODELS` when the engine
+  starts to support it, then regenerate. The old `apps/offline-desktop` schema is retired (that app never shipped).
+- Cloud response shapes are recorded by `backend/apps/studio_demo/tests/test_dump_contract.py` into `apps/local-engine/contract/shapes.json`
+  (`DUMP_API_CONTRACT=... pytest ...`; add endpoints to `ENDPOINTS` first). Engine tests compare their answers to those shapes, so the shared UI
+  cannot tell the engine from the cloud. Handlers are written until their shape test passes.
+- Passwords use Django's `pbkdf2_sha256` format so a school moved to the cloud keeps working accounts. IDs are 32-hex UUIDs in storage, dashed in JSON.
+- Transport swap happens in the desktop shell: in offline mode Electron redirects requests for `https://api.eduignite.online/api/v1/*` to the engine
+  (`http://127.0.0.1:34614/api/v1/*`, or the school server's address for other computers), so the web UI needs no change.
 
 ## Next steps, in order
 
@@ -47,8 +60,8 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
    Store logo set; disable electron-updater in the Store build; a Partner Center submission workflow that reads
    `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_STORE_APP_ID` secrets and is manual-dispatch only. Write `docs/MICROSOFT_STORE.md`
    telling the owner exactly what to create and which secrets to set.
-3. Runtime API base switch in the UI client (so the same UI can talk to a local engine), then the Local Engine for the first modules
-   (schools, users, students, attendance, grades, fees, announcements), with parity test vectors generated from the cloud.
+3. Grow the Local Engine endpoint by endpoint (users, attendance, grades/sequences, fees, announcements, hierarchy setup, writes) following the contract
+   workflow above; wire it into `apps/desktop` (child process plus request redirect) and run the real UI against it in a headless browser.
 4. School server mode, unified setup wizard, Companion bridge, then consolidation of the copies.
 
 ## Other threads that are still open

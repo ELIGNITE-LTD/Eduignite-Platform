@@ -1,0 +1,3066 @@
+{
+ "announcements_announcement": {
+  "columns": {
+   "attachment": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "attachment",
+    "null": true,
+    "pk": false,
+    "type": "FileField"
+   },
+   "content": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "content",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "expires_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "expires_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "BigAutoField"
+   },
+   "is_pinned": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_pinned",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "legacy_target": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "legacy_target",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "sender_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sender",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "target": {
+    "choices": [
+     "EXECUTIVE",
+     "ALL_SCHOOL_USERS",
+     "ALL_EDUIGNITE_USERS",
+     "PRINCIPAL",
+     "ALL",
+     "SCHOOL_ALL",
+     "STUDENT",
+     "TEACHER",
+     "PARENT",
+     "BURSAR",
+     "LIBRARIAN",
+     "PERSONAL",
+     "EXECUTIVE_BOARD",
+     "STAFF",
+     "PARTNER"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "target",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "target_school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "target_school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "target_user_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "target_user",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "title": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "title",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "view_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "view_count",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   }
+  },
+  "model": "announcements.Announcement"
+ },
+ "attendance_attendancerecord": {
+  "columns": {
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "excuse_note": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "excuse_note",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "notified_parent": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "notified_parent",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "session_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "session",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "status": {
+    "choices": [
+     "present",
+     "absent",
+     "late",
+     "excused"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "status",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "attendance.AttendanceRecord"
+ },
+ "attendance_attendancesession": {
+  "columns": {
+   "client_ref": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "client_ref",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "date",
+    "null": false,
+    "pk": false,
+    "type": "DateField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "notes": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "notes",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "period": {
+    "choices": [
+     "morning",
+     "afternoon",
+     "full_day",
+     "daily"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "period",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_class_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school_class",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "session_type": {
+    "choices": [
+     "period",
+     "daily"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "period"
+    },
+    "field": "session_type",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_class": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student_class",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "subject_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subject",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "teacher_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "teacher",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "attendance.AttendanceSession"
+ },
+ "fees_feestructure": {
+  "columns": {
+   "academic_year": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "academic_year",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "amount": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "amount",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "currency": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "XAF"
+    },
+    "field": "currency",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "description": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "description",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "due_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "due_date",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_mandatory": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "is_mandatory",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "role": {
+    "choices": [
+     "STUDENT",
+     "PARENT",
+     "TEACHER",
+     "STAFF"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "STUDENT"
+    },
+    "field": "role",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_class_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school_class",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "sub_school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sub_school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "fees.FeeStructure"
+ },
+ "fees_payment": {
+  "columns": {
+   "amount": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "amount",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "bursar_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "bursar",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "confirmed_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "confirmed_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "currency": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "XAF"
+    },
+    "field": "currency",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "fee_structure_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "fee_structure",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "notes": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "notes",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "payer_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "payer",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "payment_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "payment_date",
+    "null": false,
+    "pk": false,
+    "type": "DateField"
+   },
+   "payment_method": {
+    "choices": [
+     "mtn_momo",
+     "orange_money",
+     "mobile_money",
+     "cash",
+     "bank_transfer"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "payment_method",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "receipt_number": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "receipt_number",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "reference_number": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "reference_number",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "source": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "source",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "status": {
+    "choices": [
+     "pending",
+     "confirmed",
+     "rejected",
+     "refunded"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "pending"
+    },
+    "field": "status",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "fees.Payment"
+ },
+ "grades_classsubject": {
+  "columns": {
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "school_class_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school_class",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "subject_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subject",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "teacher_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "teacher",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "type": {
+    "choices": [
+     "mandatory",
+     "optional"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "mandatory"
+    },
+    "field": "type",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   }
+  },
+  "model": "grades.ClassSubject"
+ },
+ "grades_grade": {
+  "columns": {
+   "class_name_snapshot": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "class_name_snapshot",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "comment": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "comment",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "school_class_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school_class",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "score": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "score",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "sequence_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sequence",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "student_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "subject_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subject",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "teacher_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "teacher",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "grades.Grade"
+ },
+ "grades_sequence": {
+  "columns": {
+   "academic_year": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "academic_year",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "end_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "end_date",
+    "null": false,
+    "pk": false,
+    "type": "DateField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_active": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_active",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "marks_deadline": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "marks_deadline",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "start_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "start_date",
+    "null": false,
+    "pk": false,
+    "type": "DateField"
+   },
+   "term": {
+    "choices": [
+     1,
+     2,
+     3
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "term",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   }
+  },
+  "model": "grades.Sequence"
+ },
+ "grades_subject": {
+  "columns": {
+   "code": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "code",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "coefficient": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "1.00"
+    },
+    "field": "coefficient",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_active": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "is_active",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "level": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "level",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "teacher_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "teacher",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "grades.Subject"
+ },
+ "school_class_levels": {
+  "columns": {
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "cycle": {
+    "choices": [
+     "nursery",
+     "primary"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "primary"
+    },
+    "field": "cycle",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_final": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_final",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "language": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "language",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "order": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "order",
+    "null": false,
+    "pk": false,
+    "type": "PositiveIntegerField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   }
+  },
+  "model": "schools.ClassLevel"
+ },
+ "school_classes": {
+  "columns": {
+   "class_master_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "class_master",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "cycle": {
+    "choices": [
+     "first",
+     "second",
+     "nursery",
+     "primary"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "first"
+    },
+    "field": "cycle",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "level_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "level",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "stream": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "stream",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "sub_school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sub_school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   }
+  },
+  "model": "schools.SchoolClass"
+ },
+ "school_settings": {
+  "columns": {
+   "academic_year": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "2024-2025"
+    },
+    "field": "academic_year",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "ai_request_limit": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 1000
+    },
+    "field": "ai_request_limit",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "allow_ai_features": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "allow_ai_features",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "assessment_config": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": {}
+    },
+    "field": "assessment_config",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "class_levels": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": []
+    },
+    "field": "class_levels",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "class_masters_can_edit_students": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "class_masters_can_edit_students",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "departments": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": []
+    },
+    "field": "departments",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "dismissal_average": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "0.00"
+    },
+    "field": "dismissal_average",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "honour_roll_threshold": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "12.00"
+    },
+    "field": "honour_roll_threshold",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "BigAutoField"
+   },
+   "licence_expiry": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "licence_expiry",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "max_students": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 500
+    },
+    "field": "max_students",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "max_teachers": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 50
+    },
+    "field": "max_teachers",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "promotion_average": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "10.00"
+    },
+    "field": "promotion_average",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "OneToOneField"
+   },
+   "sections": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": []
+    },
+    "field": "sections",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "streams": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": []
+    },
+    "field": "streams",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "term": {
+    "choices": [
+     "First",
+     "Second",
+     "Third"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "First"
+    },
+    "field": "term",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   }
+  },
+  "model": "schools.SchoolSettings"
+ },
+ "schools": {
+  "columns": {
+   "address": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "address",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "banner": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "banner",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "city_village": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "city_village",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "description": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "description",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "division": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "division",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "draft_delete_after": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_delete_after",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "draft_last_reminder_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_last_reminder_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "draft_reason": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_reason",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "draft_reminder_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "draft_reminder_count",
+    "null": false,
+    "pk": false,
+    "type": "PositiveSmallIntegerField"
+   },
+   "drafted_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "drafted_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "drafted_by_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "drafted_by",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "education_category": {
+    "choices": [
+     "basic",
+     "secondary",
+     "higher"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "secondary"
+    },
+    "field": "education_category",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "email": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "email",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "founded_year": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "founded_year",
+    "null": true,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "CharField"
+   },
+   "is_drafted": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_drafted",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "location": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "location",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "logo": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "logo",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "matricule": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "matricule",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "motto": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "motto",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "phone": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "phone",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "postal_code": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "postal_code",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "principal": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "principal",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "principal_user_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "principal_user",
+    "null": true,
+    "pk": false,
+    "type": "OneToOneField"
+   },
+   "public_profile_enabled": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "public_profile_enabled",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "public_slug": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "public_slug",
+    "null": true,
+    "pk": false,
+    "type": "SlugField"
+   },
+   "public_staff_directory_enabled": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "public_staff_directory_enabled",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "region": {
+    "choices": [
+     "Adamaoua",
+     "Centre",
+     "Est",
+     "Extrême-Nord",
+     "Littoral",
+     "Nord",
+     "Nord-Ouest",
+     "Ouest",
+     "Sud",
+     "Sud-Ouest"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "region",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_type": {
+    "choices": [
+     "general",
+     "technical",
+     "mixed"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "general"
+    },
+    "field": "school_type",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "short_name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "short_name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "status": {
+    "choices": [
+     "Active",
+     "Suspended",
+     "Pending"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "Pending"
+    },
+    "field": "status",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "student_count",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "sub_division": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sub_division",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "subscription_amount": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "subscription_amount",
+    "null": false,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "subscription_currency": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "XAF"
+    },
+    "field": "subscription_currency",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "subscription_expires_on": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subscription_expires_on",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "subscription_free_until": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subscription_free_until",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "subscription_note": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "subscription_note",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "subscription_paid_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subscription_paid_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "subscription_status": {
+    "choices": [
+     "free",
+     "paid",
+     "unpaid"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "free"
+    },
+    "field": "subscription_status",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "subscription_updated_by_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "subscription_updated_by",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "subsystem": {
+    "choices": [
+     "francophone",
+     "anglophone",
+     "bilingual"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "francophone"
+    },
+    "field": "subsystem",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "teacher_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "teacher_count",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   }
+  },
+  "model": "schools.School"
+ },
+ "students_parentstudentlink": {
+  "columns": {
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_primary": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_primary",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "parent_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "parent",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "relationship": {
+    "choices": [
+     "father",
+     "mother",
+     "guardian",
+     "uncle",
+     "aunt",
+     "elder_sibling",
+     "legal_guardian",
+     "other"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "relationship",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "students.ParentStudentLink"
+ },
+ "students_student": {
+  "columns": {
+   "admission_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "admission_date",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "admission_number": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "admission_number",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "annual_average": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "annual_average",
+    "null": true,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "class_level": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "Form 1"
+    },
+    "field": "class_level",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "date_of_birth": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "date_of_birth",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "gender": {
+    "choices": [
+     "male",
+     "female",
+     "other"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "other"
+    },
+    "field": "gender",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "guardian_name": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "guardian_name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "guardian_phone": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "guardian_phone",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "guardian_whatsapp": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "guardian_whatsapp",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_on_honour_roll": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_on_honour_roll",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "matricule": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "matricule",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "place_of_birth": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "place_of_birth",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "qr_code": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "qr_code",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_class_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school_class",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "section": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "General"
+    },
+    "field": "section",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "self_activated_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "self_activated_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "self_activation_used": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "self_activation_used",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "student_class": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student_class",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "user_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "user",
+    "null": true,
+    "pk": false,
+    "type": "OneToOneField"
+   }
+  },
+  "model": "students.Student"
+ },
+ "sub_schools": {
+  "columns": {
+   "created_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_system_managed": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_system_managed",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "updated_at": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "updated_at",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "vice_principal_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "vice_principal",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "schools.SubSchool"
+ },
+ "users": {
+  "columns": {
+   "admin_owner_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "admin_owner",
+    "null": true,
+    "pk": false,
+    "type": "OneToOneField"
+   },
+   "ai_plan": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": "free"
+    },
+    "field": "ai_plan",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "ai_request_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "ai_request_count",
+    "null": false,
+    "pk": false,
+    "type": "IntegerField"
+   },
+   "allowed_modules": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": []
+    },
+    "field": "allowed_modules",
+    "null": false,
+    "pk": false,
+    "type": "JSONField"
+   },
+   "annual_avg": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "annual_avg",
+    "null": true,
+    "pk": false,
+    "type": "DecimalField"
+   },
+   "avatar": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "avatar",
+    "null": true,
+    "pk": false,
+    "type": "TextField"
+   },
+   "date_joined": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "date_joined",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "draft_delete_after": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_delete_after",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "draft_last_reminder_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_last_reminder_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "draft_reason": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "draft_reason",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "draft_reminder_count": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": 0
+    },
+    "field": "draft_reminder_count",
+    "null": false,
+    "pk": false,
+    "type": "PositiveSmallIntegerField"
+   },
+   "drafted_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "drafted_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "drafted_by_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "drafted_by",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "email": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "email",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "employment_type": {
+    "choices": [
+     "civil_servant",
+     "pta"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "employment_type",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "gender": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "gender",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "hire_date": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "hire_date",
+    "null": true,
+    "pk": false,
+    "type": "DateField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_active": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "is_active",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_drafted": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_drafted",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_license_paid": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_license_paid",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_staff": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_staff",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_superuser": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_superuser",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_suspended": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_suspended",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "is_teacher_twin": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_teacher_twin",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "job_title": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "job_title",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "last_login": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "last_login",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "matricule": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "matricule",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "must_change_password": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "must_change_password",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "password": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "password",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "phone": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "phone",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "previous_role": {
+    "choices": [
+     "SUPER_ADMIN",
+     "CEO",
+     "CTO",
+     "COO",
+     "INV",
+     "DESIGNER",
+     "SYSTEM_DEV",
+     "SCHOOL_ADMIN",
+     "SUB_ADMIN",
+     "TEACHER",
+     "STUDENT",
+     "PARENT",
+     "BURSAR",
+     "LIBRARIAN",
+     "ACADEMY_LEARNER",
+     "AI_GUEST",
+     "PARTNER",
+     "PROPRIETOR"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "previous_role",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "public_title": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": ""
+    },
+    "field": "public_title",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "referral_code": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "referral_code",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "role": {
+    "choices": [
+     "SUPER_ADMIN",
+     "CEO",
+     "CTO",
+     "COO",
+     "INV",
+     "DESIGNER",
+     "SYSTEM_DEV",
+     "SCHOOL_ADMIN",
+     "SUB_ADMIN",
+     "TEACHER",
+     "STUDENT",
+     "PARENT",
+     "BURSAR",
+     "LIBRARIAN",
+     "ACADEMY_LEARNER",
+     "AI_GUEST",
+     "PARTNER",
+     "PROPRIETOR"
+    ],
+    "default": {
+     "kind": "literal",
+     "value": "STUDENT"
+    },
+    "field": "role",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "sessions_valid_after": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sessions_valid_after",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "show_in_staff_directory": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "show_in_staff_directory",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "sub_school_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "sub_school",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "suspended_at": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "suspended_at",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "suspended_by_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "suspended_by",
+    "null": true,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "suspended_until": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "suspended_until",
+    "null": true,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "suspension_reason": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "suspension_reason",
+    "null": false,
+    "pk": false,
+    "type": "TextField"
+   },
+   "uid": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "uid",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   },
+   "whatsapp": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "whatsapp",
+    "null": true,
+    "pk": false,
+    "type": "CharField"
+   }
+  },
+  "model": "users.User"
+ }
+}

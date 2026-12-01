@@ -1,0 +1,609 @@
+{
+ "announcements": {
+  "method": "GET",
+  "path": "/announcements/announcements/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "can_manage": "boolean",
+     "content": "string",
+     "created_at": "string",
+     "id": "number",
+     "is_pinned": "boolean",
+     "is_read": "boolean",
+     "scope": "string",
+     "sender": "string",
+     "sender_avatar": "null",
+     "sender_name": "string",
+     "sender_role": "string",
+     "target": "string",
+     "target_display": "string",
+     "target_school": "null",
+     "target_school_name": "null",
+     "title": "string",
+     "view_count": "number"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "attendance_sessions": {
+  "method": "GET",
+  "path": "/attendance/sessions/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "client_ref": "null",
+     "created": "string",
+     "date": "string",
+     "id": "string",
+     "modified": "string",
+     "notes": "null",
+     "period": "string",
+     "records": [
+      {
+       "created": "string",
+       "excuse_note": "null",
+       "id": "string",
+       "modified": "string",
+       "notified_parent": "boolean",
+       "session": "string",
+       "session_date": "string",
+       "session_period": "string",
+       "session_student_class": "string",
+       "session_teacher_name": "string",
+       "session_type": "string",
+       "status": "string",
+       "student": "string",
+       "student_admission": "string",
+       "student_name": "string"
+      }
+     ],
+     "school": "string",
+     "school_class": "string",
+     "school_class_name": "string",
+     "session_type": "string",
+     "student_class": "string",
+     "subject": "null",
+     "teacher": "string",
+     "teacher_name": "string",
+     "total_absent": "number",
+     "total_present": "number"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "auth_login": {
+  "method": "POST",
+  "path": "/auth/login/",
+  "shape": {
+   "access_token": "string",
+   "refresh_token": "string",
+   "user": {
+    "ai_request_count": "number",
+    "allowed_modules": [],
+    "avatar": "null",
+    "date_joined": "string",
+    "email": "string",
+    "id": "string",
+    "is_active": "boolean",
+    "is_founder": "boolean",
+    "is_license_paid": "boolean",
+    "is_platform_executive": "boolean",
+    "is_school_admin": "boolean",
+    "matricule": "string",
+    "must_change_password": "boolean",
+    "name": "string",
+    "phone": "string",
+    "role": "string",
+    "school": {
+     "address": "string",
+     "banner": "null",
+     "city_village": "string",
+     "description": "string",
+     "division": "string",
+     "education_category": "string",
+     "email": "string",
+     "id": "string",
+     "location": "string",
+     "logo": "null",
+     "matricule": "string",
+     "motto": "string",
+     "name": "string",
+     "phone": "string",
+     "postal_code": "null",
+     "principal": "string",
+     "region": "string",
+     "school_kind": "null",
+     "short_name": "string",
+     "status": "string",
+     "student_count": "number",
+     "sub_division": "string",
+     "teacher_count": "number"
+    },
+    "uid": "null",
+    "whatsapp": "string"
+   }
+  },
+  "status": 200
+ },
+ "auth_me": {
+  "method": "GET",
+  "path": "/auth/me/",
+  "shape": {
+   "ai_request_count": "number",
+   "allowed_modules": [],
+   "avatar": "null",
+   "date_joined": "string",
+   "email": "string",
+   "id": "string",
+   "is_active": "boolean",
+   "is_founder": "boolean",
+   "is_license_paid": "boolean",
+   "is_platform_executive": "boolean",
+   "is_school_admin": "boolean",
+   "matricule": "string",
+   "must_change_password": "boolean",
+   "name": "string",
+   "phone": "string",
+   "role": "string",
+   "school": {
+    "address": "string",
+    "banner": "null",
+    "city_village": "string",
+    "description": "string",
+    "division": "string",
+    "education_category": "string",
+    "email": "string",
+    "id": "string",
+    "location": "string",
+    "logo": "null",
+    "matricule": "string",
+    "motto": "string",
+    "name": "string",
+    "phone": "string",
+    "postal_code": "null",
+    "principal": "string",
+    "region": "string",
+    "school_kind": "null",
+    "short_name": "string",
+    "status": "string",
+    "student_count": "number",
+    "sub_division": "string",
+    "teacher_count": "number"
+   },
+   "uid": "null",
+   "whatsapp": "string"
+  },
+  "status": 200
+ },
+ "fees_payments": {
+  "method": "GET",
+  "path": "/fees/payments/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "amount": "string",
+     "bursar_name": "string",
+     "created": "string",
+     "currency": "string",
+     "fee_name": "string",
+     "id": "string",
+     "payer": "string",
+     "payer_name": "string",
+     "payment_date": "string",
+     "payment_method": "string",
+     "reference_number": "string",
+     "status": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "fees_structures": {
+  "method": "GET",
+  "path": "/fees/fee-structures/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "academic_year": "string",
+     "amount": "string",
+     "created": "string",
+     "currency": "string",
+     "description": "null",
+     "due_date": "string",
+     "id": "string",
+     "is_mandatory": "boolean",
+     "name": "string",
+     "role": "string",
+     "school": "string",
+     "school_class": "string",
+     "school_class_name": "string",
+     "sub_school": "null",
+     "sub_school_name": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "grades_grades": {
+  "method": "GET",
+  "path": "/grades/grades/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "class_name_snapshot": "string",
+     "coefficient": "string",
+     "comment": "null",
+     "created": "string",
+     "grade_letter": "string",
+     "id": "string",
+     "modified": "string",
+     "school_class": "string",
+     "school_class_name": "string",
+     "score": "string",
+     "sequence": "string",
+     "sequence_name": "string",
+     "sequence_term": "number",
+     "student": "string",
+     "student_admission": "string",
+     "student_name": "string",
+     "subject": "string",
+     "subject_code": "string",
+     "subject_name": "string",
+     "teacher": "string",
+     "teacher_name": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "grades_subjects": {
+  "method": "GET",
+  "path": "/grades/subjects/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "code": "string",
+     "coefficient": "string",
+     "id": "string",
+     "is_active": "boolean",
+     "level": "string",
+     "name": "string",
+     "school": "string",
+     "teacher": "null"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "hierarchy_classes": {
+  "method": "GET",
+  "path": "/schools/hierarchy/classes/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "class_master": "null",
+     "created_at": "string",
+     "cycle": "string",
+     "id": "string",
+     "level": "null",
+     "level_name": "string",
+     "level_order": "null",
+     "name": "string",
+     "school": "string",
+     "stream": "string",
+     "sub_school": "string",
+     "sub_school_name": "string",
+     "total_students": "number",
+     "total_subjects": "number",
+     "total_teachers": "number",
+     "updated_at": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "hierarchy_staff": {
+  "method": "GET",
+  "path": "/schools/hierarchy/staff/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "email": "string",
+     "id": "string",
+     "matricule": "string",
+     "name": "string",
+     "profile_image": "null",
+     "role": "string",
+     "sub_school": "null"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "hierarchy_sub_schools": {
+  "method": "GET",
+  "path": "/schools/hierarchy/sub-schools/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "classes": [
+      {
+       "class_master": "null",
+       "class_master_name": "string",
+       "id": "string",
+       "name": "string",
+       "total_students": "number"
+      }
+     ],
+     "created_at": "string",
+     "id": "string",
+     "is_system_managed": "boolean",
+     "name": "string",
+     "school": "string",
+     "total_classes": "number",
+     "total_staff": "number",
+     "total_subjects": "number",
+     "updated_at": "string",
+     "vice_principal": "null",
+     "vice_principal_user": "null"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "school_classes": {
+  "method": "GET",
+  "path": "/schools/{school}/classes/",
+  "shape": [
+   {
+    "class_master": "null",
+    "created_at": "string",
+    "cycle": "string",
+    "id": "string",
+    "level": "null",
+    "level_name": "string",
+    "level_order": "null",
+    "name": "string",
+    "school": "string",
+    "stream": "string",
+    "sub_school": "string",
+    "sub_school_name": "string",
+    "total_students": "number",
+    "total_subjects": "number",
+    "total_teachers": "number",
+    "updated_at": "string"
+   }
+  ],
+  "status": 200
+ },
+ "school_detail": {
+  "method": "GET",
+  "path": "/schools/schools/{school}/",
+  "shape": {
+   "address": "string",
+   "banner": "null",
+   "city_village": "string",
+   "created_at": "string",
+   "description": "string",
+   "division": "string",
+   "draft_delete_after": "null",
+   "draft_reason": "string",
+   "draft_reminder_count": "number",
+   "drafted_at": "null",
+   "education_category": "string",
+   "email": "string",
+   "founded_year": "number",
+   "id": "string",
+   "is_drafted": "boolean",
+   "location": "string",
+   "logo": "null",
+   "matricule": "string",
+   "motto": "string",
+   "name": "string",
+   "phone": "string",
+   "postal_code": "null",
+   "principal": "string",
+   "public_profile_enabled": "boolean",
+   "public_slug": "string",
+   "public_staff_directory_enabled": "boolean",
+   "region": "string",
+   "school_kind": "null",
+   "settings": {
+    "academic_year": "string",
+    "ai_request_limit": "number",
+    "allow_ai_features": "boolean",
+    "assessment_config": {},
+    "class_levels": [],
+    "class_masters_can_edit_students": "boolean",
+    "departments": [],
+    "dismissal_average": "string",
+    "honour_roll_threshold": "string",
+    "licence_expiry": "null",
+    "max_students": "number",
+    "max_teachers": "number",
+    "promotion_average": "string",
+    "school": "string",
+    "sections": [],
+    "streams": [],
+    "term": "string"
+   },
+   "short_name": "string",
+   "status": "string",
+   "student_count": "number",
+   "sub_division": "string",
+   "teacher_count": "number",
+   "updated_at": "string"
+  },
+  "status": 200
+ },
+ "school_settings": {
+  "method": "GET",
+  "path": "/schools/settings/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "academic_year": "string",
+     "ai_request_limit": "number",
+     "allow_ai_features": "boolean",
+     "assessment_config": {},
+     "class_levels": [],
+     "class_masters_can_edit_students": "boolean",
+     "departments": [],
+     "dismissal_average": "string",
+     "honour_roll_threshold": "string",
+     "licence_expiry": "null",
+     "max_students": "number",
+     "max_teachers": "number",
+     "promotion_average": "string",
+     "school": "string",
+     "sections": [],
+     "streams": [],
+     "term": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "students_list": {
+  "method": "GET",
+  "path": "/students/students/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "admission_date": "null",
+     "admission_number": "string",
+     "annual_average": "null",
+     "class_level": "string",
+     "date_of_birth": "string",
+     "display_avatar": "null",
+     "display_matricule": "string",
+     "full_name": "string",
+     "gender": "string",
+     "guardian_links": [],
+     "guardian_name": "string",
+     "guardian_phone": "string",
+     "guardian_whatsapp": "null",
+     "guardians_count": "number",
+     "id": "string",
+     "is_graduated": "boolean",
+     "is_on_honour_roll": "boolean",
+     "parent_count": "number",
+     "parent_links": [],
+     "place_of_birth": "string",
+     "qr_code": "null",
+     "school": "string",
+     "school_class_id": "string",
+     "school_class_name": "string",
+     "section": "string",
+     "student_class": "string",
+     "sub_school_name": "string",
+     "user": {
+      "avatar": "null",
+      "date_joined": "string",
+      "draft_delete_after": "null",
+      "draft_reason": "string",
+      "draft_reminder_count": "number",
+      "drafted_at": "null",
+      "email": "string",
+      "employment_type": "string",
+      "id": "string",
+      "is_active": "boolean",
+      "is_drafted": "boolean",
+      "is_license_paid": "boolean",
+      "is_platform_executive": "boolean",
+      "is_school_admin": "boolean",
+      "is_suspended": "boolean",
+      "matricule": "string",
+      "name": "string",
+      "phone": "null",
+      "role": "string",
+      "school_id": "string",
+      "school_name": "string",
+      "student_class": "string",
+      "subjects_taught": [],
+      "suspended_until": "null",
+      "suspension_reason": "string",
+      "whatsapp": "null"
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "users_list": {
+  "method": "GET",
+  "path": "/users/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "avatar": "null",
+     "date_joined": "string",
+     "draft_delete_after": "null",
+     "draft_reason": "string",
+     "draft_reminder_count": "number",
+     "drafted_at": "null",
+     "email": "string",
+     "employment_type": "string",
+     "id": "string",
+     "is_active": "boolean",
+     "is_drafted": "boolean",
+     "is_license_paid": "boolean",
+     "is_platform_executive": "boolean",
+     "is_school_admin": "boolean",
+     "is_suspended": "boolean",
+     "matricule": "string",
+     "name": "string",
+     "phone": "null",
+     "role": "string",
+     "school_id": "string",
+     "school_name": "string",
+     "student_class": "string",
+     "subjects_taught": [],
+     "suspended_until": "null",
+     "suspension_reason": "string",
+     "whatsapp": "null"
+    }
+   ]
+  },
+  "status": 200
+ }
+}
