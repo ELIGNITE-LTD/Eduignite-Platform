@@ -37,7 +37,7 @@ CHAPTERS = [
 ]
 
 STEPS = [
-    Step('login', 'marks', [{'op': 'login', 'user': 'DEMO-ADMIN', 'password': '{demo_password}'}, hold(1.5)], T(
+    Step('login', 'marks', [goto('/login'), {'op': 'expect', 'sel': 'css:button[type=submit]'}, {'op': 'login', 'user': 'DEMO-ADMIN', 'password': '{demo_password}'}, hold(1.5)], T(
         "Every school knows these problems. Here is how EduIgnite solves them. ",
         "Toutes les écoles connaissent ces problèmes. Voici comment EduIgnite les résout. ")),
     Step('marks', 'marks', [goto('/dashboard/report-cards'), {'op': 'click', 'sel': 'role:button:^Form 1$'}, hold(4.5)], T(

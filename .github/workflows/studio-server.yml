@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, peek, tick, clear-failed]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, peek, tick, clear-failed, clear-superseded]
 
 concurrency:
   group: studio-server
@@ -95,6 +95,10 @@ jobs:
             tick)
               # Ask the runner to look for a waiting job now instead of at the next 10-minute tick.
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker celery -A config call apps.studio.tasks.run_next_video --queue studio 2>&1 | tail -1 | cut -c1-120"
+              ;;
+            clear-superseded)
+              # Keep only the newest finished commercial; remove the earlier drafts.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; from apps.studio import services; js=list(VideoJob.objects.filter(status='ready', topic__slug__startswith='commercial-').order_by('-created_at')[1:]); [(services.remove_job_files(j.id), j.delete()) for j in js]; print('older commercials removed:', len(js))\""
               ;;
             clear-failed)
               # Owner request: remove every failed job (they hold no video; files are removed the same way the Delete button does).
