@@ -157,7 +157,8 @@ def seed() -> dict:
         defaults=dict(start_date=datetime.date(2026, 9, 7), end_date=datetime.date(2026, 10, 30), is_active=True),
     )
 
-    roster = [('DEMO-STUDENT', ACCOUNTS['STUDENT'][1], 'male', 'Form 1')] + STUDENTS
+    from apps.studio_demo import rich_data
+    roster = [('DEMO-STUDENT', ACCOUNTS['STUDENT'][1], 'male', 'Form 1')] + STUDENTS + rich_data.generated_students(sorted(by_name))
     made = []
     for i, (matricule, name, gender, class_name) in enumerate(roster):
         klass = by_name.get(class_name)
@@ -170,7 +171,7 @@ def seed() -> dict:
                 school=school, school_class=klass, student_class=klass.name, class_level=klass.name,
                 section=klass.sub_school.name if klass.sub_school_id else 'General', name=name,
                 matricule=matricule, gender=gender, admission_number=f'LBM/26/{i + 1:03d}',
-                date_of_birth=datetime.date(2012 + (i % 3), 1 + i, 10 + i),
+                date_of_birth=datetime.date(2012 + (i % 3), 1 + i % 12, 10 + i % 18),
                 place_of_birth='Yaoundé', guardian_name=ACCOUNTS['PARENT'][1], guardian_phone='+237680000000',
             ),
         )
@@ -185,6 +186,12 @@ def seed() -> dict:
         ParentStudentLink.objects.get_or_create(
             parent=people['PARENT'], student=made[0], defaults={'relationship': 'father', 'is_primary': True},
         )
+    kids_by_class = {}
+    for st in made:
+        kids_by_class.setdefault(st.school_class_id, []).append(st)
+    rich_data.seed_fees(school, made, ACADEMIC_YEAR, people)
+    rich_data.seed_attendance(school, classes, kids_by_class, people['TEACHER'])
+    rich_data.seed_announcements(school, people['SCHOOL_ADMIN'])
     school.student_count = Student.objects.filter(school=school).count()
     school.teacher_count = len(teachers)
     school.save(update_fields=['student_count', 'teacher_count'])

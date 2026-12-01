@@ -55,10 +55,11 @@ def _ass_time(t: float) -> str:
     return f'{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}'
 
 
-def to_ass(blocks: list, *, width: int, height: int, form: str, lower_thirds: list = (), font: str = 'Inter') -> str:
+def to_ass(blocks: list, *, width: int, height: int, form: str, lower_thirds: list = (), font: str = 'Inter',
+           margin_v: int | None = None, boxed: bool = True, size: int | None = None) -> str:
     phone = form == 'phone'
-    size = 50 if phone else 48
-    margin_v = 60 if phone else 64
+    size = size or (50 if phone else 48)
+    margin_v = margin_v if margin_v is not None else (60 if phone else 64)
     margin_lr = 90 if phone else 260
     lt_size = 40 if phone else 32
     header = f"""[Script Info]
@@ -71,7 +72,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Box,{font},{size},&HFF000000,&HFF000000,&HB0140A06,&HB0140A06,-1,0,0,0,100,100,0,0,3,16,0,2,{margin_lr},{margin_lr},{margin_v},1
-Style: Cap,{font},{size},&H00F0D067,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,2,2,{margin_lr},{margin_lr},{margin_v},1
+Style: Cap,{font},{size},&H00F0D067,&H00FFFFFF,{'&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,2' if boxed else '&H00200E06,&H80000000,-1,0,0,0,100,100,0,0,1,6,3'},2,{margin_lr},{margin_lr},{margin_v},1
 Style: LT,{font},{lt_size},&H00FFFFFF,&H00FFFFFF,&H307A5026,&H307A5026,-1,0,0,0,100,100,0,0,3,16,0,7,{70 if phone else 80},60,{90 if phone else 56},1
 
 [Events]
@@ -85,7 +86,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         plain = ' '.join(w[0] for w in b['words']).replace('{', '(').replace('}', ')')
         span = f"{_ass_time(b['start'])},{_ass_time(max(b['end'], b['start'] + 0.3))}"
         # layer 0 draws only the dark box (its text is transparent); layer 1 draws the highlighted words on top
-        rows.append(f"Dialogue: 0,{span},Box,,0,0,0,,{{\\fad(120,120)}}{plain}")
+        if boxed:
+            rows.append(f"Dialogue: 0,{span},Box,,0,0,0,,{{\\fad(120,120)}}{plain}")
         rows.append(f"Dialogue: 1,{span},Cap,,0,0,0,,{{\\fad(120,120)}}{' '.join(parts)}")
     for start, end, number, title in lower_thirds:
         rows.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},LT,,0,0,0,,{{\\fad(350,350)}}{number:02d}   {title}")

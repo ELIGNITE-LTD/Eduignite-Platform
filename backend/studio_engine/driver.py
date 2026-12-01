@@ -242,6 +242,26 @@ class Driver:
         await self._dead(wait())
         await self._pause(0.3)
 
+    async def op_scroll_by(self, op):
+        """Scroll the main content smoothly by `px` pixels over `s` seconds (what a person scrolling a page looks like)."""
+        px, secs = float(op['px']), max(0.2, float(op['s']))
+        steps = max(2, int(secs * 30))
+        prev = 0.0
+        for i in range(1, steps + 1):
+            target = px * ease(i / steps)
+            delta, prev = target - prev, target
+            await self.page.evaluate("""d => {
+              const cx = innerWidth / 2, cy = innerHeight / 2;
+              let e = document.elementFromPoint(cx, cy);
+              while (e && e !== document.body) {
+                const o = getComputedStyle(e).overflowY;
+                if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) { e.scrollBy(0, d); return; }
+                e = e.parentElement;
+              }
+              window.scrollBy(0, d);
+            }""", delta)
+            await asyncio.sleep(secs / steps)
+
     async def op_hold(self, op):
         await self._pause(float(op['s']))
 
