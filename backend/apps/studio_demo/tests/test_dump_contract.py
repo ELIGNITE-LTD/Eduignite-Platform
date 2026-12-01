@@ -57,6 +57,9 @@ ENDPOINTS = [
     ('my_announcements', 'GET', '/announcements/announcements/my_announcements/', None),
     ('platform_fees', 'GET', '/platform/fees/', None),
     ('schools_list', 'GET', '/schools/schools/', None),
+    ('student_detail', 'GET', '/students/students/{student}/', None),
+    ('students_create', 'POST', '/students/students/', {'name': 'Contract Pupil', 'student_class': 'Form 1', 'gender': 'female', 'guardian_name': 'Guardian One', 'guardian_phone': '+237690000001', 'create_parent_account': True, 'parent_name': 'Parent One'}),
+    ('student_update', 'PATCH', '/students/students/{student}/', {'guardian_name': 'Guardian Two'}),
     ('school_my_school', 'GET', '/schools/schools/my_school/', None),
     ('students_registry_summary', 'GET', '/students/students/registry_summary/', None),
     ('students_honour_roll', 'GET', '/students/students/honour_roll/', None),
@@ -98,6 +101,8 @@ class DumpApiContract(TestCase):
             call_command('seed_demo_school')
         from apps.schools.models import School
         school = School.objects.get().id
+        from apps.students.models import Student
+        student = str(Student.objects.filter(school_id=school).order_by('name').first().id)
         client = APIClient()
         login = client.post('/api/v1/auth/login/', ENDPOINTS[0][3], format='json')
         self.assertEqual(login.status_code, 200, login.content[:300])
@@ -107,8 +112,13 @@ class DumpApiContract(TestCase):
         client.credentials(HTTP_AUTHORIZATION='Bearer ' + token)
         out = {}
         for name, method, path, body in ENDPOINTS:
-            url = '/api/v1' + path.format(school=school)
-            r = client.post(url, body, format='json') if method == 'POST' else client.get(url)
+            url = '/api/v1' + path.format(school=school, student=student)
+            if method == 'POST':
+                r = client.post(url, body, format='json')
+            elif method == 'PATCH':
+                r = client.patch(url, body, format='json')
+            else:
+                r = client.get(url)
             entry = {'method': method, 'path': path, 'status': r.status_code}
             try:
                 entry['shape'] = shape(r.json())

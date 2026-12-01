@@ -1192,6 +1192,111 @@
   },
   "model": "grades.Subject"
  },
+ "guardians": {
+  "columns": {
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "email": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "email",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "name": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "name",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "national_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "national_id",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "occupation": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "occupation",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "phone": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "phone",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "user_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "user",
+    "null": true,
+    "pk": false,
+    "type": "OneToOneField"
+   },
+   "whatsapp": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "whatsapp",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   }
+  },
+  "model": "students.Guardian"
+ },
  "school_class_levels": {
   "columns": {
    "created_at": {
@@ -2119,6 +2224,112 @@
    }
   },
   "model": "schools.School"
+ },
+ "student_guardians": {
+  "columns": {
+   "can_pickup": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": true
+    },
+    "field": "can_pickup",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "created": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "created",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "emergency_contact": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "emergency_contact",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "guardian_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "guardian",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   },
+   "id": {
+    "choices": null,
+    "default": {
+     "kind": "uuid"
+    },
+    "field": "id",
+    "null": false,
+    "pk": true,
+    "type": "UUIDField"
+   },
+   "is_primary": {
+    "choices": null,
+    "default": {
+     "kind": "literal",
+     "value": false
+    },
+    "field": "is_primary",
+    "null": false,
+    "pk": false,
+    "type": "BooleanField"
+   },
+   "modified": {
+    "choices": null,
+    "default": {
+     "kind": "now"
+    },
+    "field": "modified",
+    "null": false,
+    "pk": false,
+    "type": "DateTimeField"
+   },
+   "relationship": {
+    "choices": [
+     "father",
+     "mother",
+     "uncle",
+     "aunt",
+     "elder_sibling",
+     "legal_guardian",
+     "other"
+    ],
+    "default": {
+     "kind": "none"
+    },
+    "field": "relationship",
+    "null": false,
+    "pk": false,
+    "type": "CharField"
+   },
+   "student_id": {
+    "choices": null,
+    "default": {
+     "kind": "none"
+    },
+    "field": "student",
+    "null": false,
+    "pk": false,
+    "type": "ForeignKey"
+   }
+  },
+  "model": "students.StudentGuardian"
  },
  "students_parentstudentlink": {
   "columns": {
