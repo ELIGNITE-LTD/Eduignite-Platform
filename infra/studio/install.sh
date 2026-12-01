@@ -23,7 +23,7 @@ docker image inspect eduignite-backend:current >/dev/null 2>&1 || { echo "FAIL: 
 
 # Build at the lowest priority so a build never slows the live site.
 LOG=/tmp/studio-build.log
-nice -n 19 ionice -c 3 $DC build --progress=plain >"$LOG" 2>&1 && echo "ok: images built" || {
+nice -n 19 ionice -c 3 $DC --progress plain build >"$LOG" 2>&1 && echo "ok: images built" || {
   echo "FAIL: image build failed. Last lines of the build log (no secrets are printed by a build):"
   tail -n 40 "$LOG" | cut -c1-220
   exit 1
