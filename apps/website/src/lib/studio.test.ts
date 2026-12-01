@@ -33,5 +33,9 @@ test("status helpers and the Cameroon night window", () => {
   assert.equal(isActive("recording"), true);
   assert.equal(isActive("ready"), false);
   assert.equal(statusLabel("queued", true), "En attente de cette nuit");
+  for (const phase of ["studying", "recording", "editing"] as const) {
+    assert.equal(statusLabel(phase, false), "Generating");
+    assert.equal(statusLabel(phase, true), "Génération en cours");
+  }
   assert.equal(windowLabel(22, 4), "23:00 - 05:00");
 });
