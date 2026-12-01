@@ -28,6 +28,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import Enum
 from typing import Iterable
@@ -357,6 +358,11 @@ def _watch_email_failed(event, reason: str) -> None:
         pass
 
 
+# While set, send_transactional_email hands each message to this list instead of sending it (used by the outbox catch-up to rebuild
+# emails without sending). A context variable, so it only affects the code that set it, never another request.
+CAPTURE: ContextVar = ContextVar("email_capture", default=None)
+
+
 def send_transactional_email(
     *,
     event: EmailEvent,
@@ -396,60 +402,89 @@ def send_transactional_email(
         logger.info("Skipped transactional email to non-deliverable address: %s", to_email)
         return False
 
-    provider = getattr(settings, "EMAIL_PROVIDER", "brevo").lower()
-    # Dashboard-editable (runtime_config), env as fallback.
-    try:
-        from apps.platform import runtime_config
-        api_key = runtime_config.brevo_api_key()
-    except Exception:
-        api_key = getattr(settings, "BREVO_API_KEY", "")
-    if provider != "brevo" or not api_key:
-        logger.warning(
-            "Transactional email not sent because Brevo is not configured. subject=%s to=%s",
-            subject,
-            to_email,
-        )
+    captured = CAPTURE.get()
+    if captured is not None:
+        captured.append(dict(event=event, to_email=to_email, to_name=to_name, subject=subject, html=html, text=text, sender_name=sender_name,
+                             reply_to_email=reply_to_email, attachments=attachment_list, sender_email=sender_email, headers=headers))
         return False
 
+    from apps.platform import runtime_config
+
+    try:
+        provider = runtime_config.email_provider()
+    except Exception:  # noqa: BLE001
+        provider = str(getattr(settings, "EMAIL_PROVIDER", "brevo")).lower()
+    return _deliver(
+        provider, event=event, to_email=to_email, to_name=to_name, subject=subject, html=html, text=text, sender_name=sender_name,
+        reply_to_email=reply_to_email, attachments=attachment_list, sender_email=sender_email, headers=headers,
+    )
+
+
+def _deliver(provider, *, event, to_email, to_name, subject, html, text, sender_name, reply_to_email, attachments, sender_email, headers,
+             record: bool = True) -> bool:
+    """One attempt through the chosen route. A failure is kept in the outbox (record=True) so it is sent once a route works."""
+    from apps.platform import email_outbox, runtime_config
+
+    def failed(reason: str) -> bool:
+        if record:
+            email_outbox.keep(
+                event=event, to_email=to_email, to_name=to_name, subject=subject, html=html, text=text, sender_name=sender_name,
+                reply_to_email=reply_to_email, sender_email=sender_email, headers=headers, attachments=attachments, reason=reason,
+            )
+        return False
+
+    if provider == "smtp":
+        account = runtime_config.smtp_account()
+        if not account["email"] or not account["password"]:
+            logger.warning("SMTP is chosen but no mailbox is set. subject=%s to=%s", subject, to_email)
+            return failed("The mailbox is not set up.")
+        from core import email_transport
+
+        host, port = email_transport.resolve_server(account["email"], account["host"], account["port"])
+        try:
+            email_transport.send(
+                email=account["email"], password=account["password"], host=host, port=port, to_email=to_email, to_name=to_name,
+                subject=subject, html=html, text=text, sender_name=_safe_sender_name(sender_name, getattr(settings, "EMAIL_FROM_NAME", "EduIgnite")),
+                reply_to_email=reply_to_email or sender_email,
+                attachments=[{"name": a.filename, "content": base64.b64encode(a.content).decode("ascii")} for a in attachments],
+                headers=headers,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("SMTP email failed: %s", exc)
+            _watch_email_failed(event, "The mailbox could not send.")
+            return failed(email_transport.explain(exc, host, port))
+        logger.info("SMTP email accepted. subject=%s to=%s attachments=%s", subject, to_email, len(attachments))
+        return True
+
+    try:
+        api_key = runtime_config.brevo_api_key()
+    except Exception:  # noqa: BLE001
+        api_key = getattr(settings, "BREVO_API_KEY", "")
+    if provider != "brevo" or not api_key:
+        logger.warning("Transactional email not sent because Brevo is not configured. subject=%s to=%s", subject, to_email)
+        return failed("Brevo is not configured.")
+
     payload = _brevo_payload(
-        to_email=to_email,
-        to_name=to_name,
-        subject=subject,
-        html=html,
-        text=text,
-        sender_name=sender_name,
-        reply_to_email=reply_to_email,
-        attachments=attachment_list,
-        sender_email=sender_email,
-        headers=headers,
+        to_email=to_email, to_name=to_name, subject=subject, html=html, text=text, sender_name=sender_name,
+        reply_to_email=reply_to_email, attachments=attachments, sender_email=sender_email, headers=headers,
     )
     endpoint = getattr(settings, "BREVO_API_URL", "https://api.brevo.com/v3/smtp/email")
     try:
         response = requests.post(
-            endpoint,
-            json=payload,
-            headers={
-                "api-key": api_key,
-                "accept": "application/json",
-                "content-type": "application/json",
-            },
+            endpoint, json=payload,
+            headers={"api-key": api_key, "accept": "application/json", "content-type": "application/json"},
             timeout=getattr(settings, "EMAIL_PROVIDER_TIMEOUT_SECONDS", 12),
         )
         if response.status_code >= 400:
             logger.warning("Brevo email failed: %s %s", response.status_code, response.text[:800])
             _watch_email_failed(event, f"The email provider answered {response.status_code}.")
-            return False
-        logger.info(
-            "Brevo email accepted by provider. subject=%s to=%s attachments=%s",
-            subject,
-            to_email,
-            len(attachment_list),
-        )
+            return failed(f"Brevo answered {response.status_code}.")
+        logger.info("Brevo email accepted by provider. subject=%s to=%s attachments=%s", subject, to_email, len(attachments))
         return True
     except requests.RequestException as exc:
         logger.warning("Brevo email request failed: %s", exc)
         _watch_email_failed(event, "The email provider could not be reached.")
-        return False
+        return failed("Brevo could not be reached.")
 
 
 def _layout(title: str, preheader: str, body: str, brand_name: str, primary: str = "#0b3a73") -> str:
@@ -494,45 +529,53 @@ def _button(label: str, url: str, color: str = "#0b3a73") -> str:
     )
 
 
-def _school_info_rows(school) -> list[tuple[str, str | None]]:
+def _school_info_rows(school, lang: str = "en") -> list[tuple[str, str | None]]:
+    fr = lang == "fr"
     return [
-        ("School Name", school.name),
+        ("Nom de l'école" if fr else "School Name", school.name),
         ("Matricule", school.matricule),
-        ("Principal / School Admin", school.principal),
-        ("Official Email", school.email),
-        ("Phone", school.phone),
+        ("Chef d'établissement / administrateur" if fr else "Principal / School Admin", school.principal),
+        ("E-mail officiel" if fr else "Official Email", school.email),
+        ("Téléphone" if fr else "Phone", school.phone),
         ("Type", school.school_type),
-        ("Subsystem", school.subsystem),
-        ("Region", school.region),
-        ("Division", school.division),
-        ("Sub-Division", school.sub_division),
-        ("City / Village", school.city_village),
-        ("Address", school.address),
-        ("Motto", school.motto),
-        ("Status", school.status),
+        ("Sous-système" if fr else "Subsystem", school.subsystem),
+        ("Région" if fr else "Region", school.region),
+        ("Département" if fr else "Division", school.division),
+        ("Arrondissement" if fr else "Sub-Division", school.sub_division),
+        ("Ville / Village" if fr else "City / Village", school.city_village),
+        ("Adresse" if fr else "Address", school.address),
+        ("Devise" if fr else "Motto", school.motto),
+        ("Statut" if fr else "Status", school.status),
     ]
 
 
-def _school_info_pdf_html(school) -> str:
-    rows = _school_info_rows(school)
-    return _document_html(
-        title="EduIgnite School Onboarding Dossier",
-        subtitle="Official institution information entered by the EduIgnite founder office",
-        rows=rows,
-        issuer="EduIgnite Platform Registry",
-    )
+_DOSSIER_TITLE = {
+    "en": ("EduIgnite School Onboarding Dossier", "Official institution information entered by the EduIgnite founder office"),
+    "fr": ("Dossier d'accueil de l'école EduIgnite", "Informations officielles de l'établissement saisies par le bureau des fondateurs d'EduIgnite"),
+}
 
 
-def _school_info_pdf(school) -> bytes:
-    return _render_document_pdf(
-        title="EduIgnite School Onboarding Dossier",
-        subtitle="Official institution information entered by the EduIgnite founder office",
-        rows=_school_info_rows(school),
-        issuer="EduIgnite Platform Registry",
-    )
+def _school_info_pdf_html(school, lang: str = "en") -> str:
+    title, subtitle = _DOSSIER_TITLE[lang]
+    return _document_html(title=title, subtitle=subtitle, rows=_school_info_rows(school, lang), issuer="EduIgnite Platform Registry")
 
 
-def _activation_guide_rows(school) -> list[tuple[str, str | None]]:
+def _school_info_pdf(school, lang: str = "en") -> bytes:
+    title, subtitle = _DOSSIER_TITLE[lang]
+    return _render_document_pdf(title=title, subtitle=subtitle, rows=_school_info_rows(school, lang), issuer="EduIgnite Platform Registry")
+
+
+def _activation_guide_rows(school, lang: str = "en") -> list[tuple[str, str | None]]:
+    if lang == "fr":
+        return [
+            ("1. Connexion", f"Ouvrez {_front_end_url('/login')} et utilisez l'e-mail officiel de l'école."),
+            ("2. Activer le compte", f"Utilisez le matricule {school.matricule} lorsqu'il est demandé, puis définissez un mot de passe sûr."),
+            ("3. Vérifier le profil", "Ajoutez le logo, la bannière, la devise, l'adresse et les contacts de l'école."),
+            ("4. Configurer les études", "Ouvrez Académique > Années et trimestres, générez le calendrier camerounais, puis vérifiez les séquences."),
+            ("5. Construire la structure", "Vérifiez les sections, classes, matières, enseignants, professeurs principaux et l'emploi du temps."),
+            ("6. Regarder la vidéo de formation", "Ouvrez le Portail de formation dans votre tableau de bord pour la vidéo de prise en main."),
+            ("7. Démarrer", "Enregistrez le personnel, les élèves, les tuteurs, les frais, les présences, les notes, les bulletins et les canaux de communication."),
+        ]
     return [
         ("1. Sign in", f"Open {_front_end_url('/login')} and use the official school email."),
         ("2. Activate account", f"Use matricule {school.matricule} when prompted, then set a secure password."),
@@ -544,30 +587,31 @@ def _activation_guide_rows(school) -> list[tuple[str, str | None]]:
     ]
 
 
-def _activation_guide_pdf_html(school) -> str:
-    rows = _activation_guide_rows(school)
-    return _document_html(
-        title="EduIgnite Account Activation & Setup Guide",
-        subtitle=f"Operational setup guide for {school.name}",
-        rows=rows,
-        issuer="EduIgnite Implementation Desk",
-    )
+_GUIDE_TITLE = {
+    "en": ("EduIgnite Account Activation & Setup Guide", "Operational setup guide for {name}"),
+    "fr": ("Guide d'activation et de configuration EduIgnite", "Guide de configuration opérationnelle pour {name}"),
+}
 
 
-def _activation_guide_pdf(school) -> bytes:
-    return _render_document_pdf(
-        title="EduIgnite Account Activation & Setup Guide",
-        subtitle=f"Operational setup guide for {school.name}",
-        rows=_activation_guide_rows(school),
-        issuer="EduIgnite Implementation Desk",
-    )
+def _activation_guide_pdf_html(school, lang: str = "en") -> str:
+    title, subtitle = _GUIDE_TITLE[lang]
+    return _document_html(title=title, subtitle=subtitle.format(name=school.name), rows=_activation_guide_rows(school, lang), issuer="EduIgnite Implementation Desk")
 
 
-def build_school_onboarding_attachments(school) -> list[EmailAttachment]:
-    attachments = [
-        EmailAttachment("eduignite-school-onboarding-dossier.pdf", _school_info_pdf(school)),
-        EmailAttachment("eduignite-account-activation-guide.pdf", _activation_guide_pdf(school)),
-    ]
+def _activation_guide_pdf(school, lang: str = "en") -> bytes:
+    title, subtitle = _GUIDE_TITLE[lang]
+    return _render_document_pdf(title=title, subtitle=subtitle.format(name=school.name), rows=_activation_guide_rows(school, lang), issuer="EduIgnite Implementation Desk")
+
+
+def build_school_onboarding_attachments(school, languages=None) -> list[EmailAttachment]:
+    from core import email_i18n as i18n
+
+    langs = list(languages or i18n.languages_for(school))
+    attachments = []
+    for lang in langs:
+        suffix = "" if len(langs) == 1 and lang == "en" else f"-{lang}"
+        attachments.append(EmailAttachment(f"eduignite-school-onboarding-dossier{suffix}.pdf", _school_info_pdf(school, lang)))
+        attachments.append(EmailAttachment(f"eduignite-account-activation-guide{suffix}.pdf", _activation_guide_pdf(school, lang)))
     logger.info("Prepared %s school onboarding PDF attachments for school=%s", len(attachments), school.id)
     return attachments
 
@@ -638,83 +682,117 @@ def _role_label(user) -> str:
 
 
 def send_school_onboarding_email(school, principal_user=None) -> bool:
-    """SCHOOL_CREATED: the one welcome email a new school receives, at its official address."""
+    """SCHOOL_CREATED: the one welcome email a new school receives, at its official address, in the school's language(s)."""
+    from core import email_i18n as i18n
+
     principal_name = getattr(principal_user, "name", None) or school.principal
-    details = _details_table([
-        ("School", school.name),
-        ("Principal", principal_name),
-        ("School admin matricule", school.matricule),
-    ])
-    body = f"""
-      <p style="font-size:16px;line-height:1.7;margin-top:0;">Dear {escape(principal_name or school.name)},</p>
+
+    def build(lang: str) -> dict:
+        t = lambda en, fr: i18n.pick(lang, en, fr)  # noqa: E731
+        details = _details_table([
+            (t("School", "École"), school.name),
+            (t("Principal", "Chef d'établissement"), principal_name),
+            (t("School admin matricule", "Matricule de l'administrateur"), school.matricule),
+        ])
+        body = f"""
+      <p style="font-size:16px;line-height:1.7;margin-top:0;">{t("Dear", "Madame, Monsieur")} {escape(principal_name or school.name)},</p>
       <p style="font-size:15px;line-height:1.7;">
-        Welcome to EduIgnite. <strong>{escape(school.name)}</strong> has been created on the platform.
+        {t("Welcome to EduIgnite.", "Bienvenue sur EduIgnite.")} <strong>{escape(school.name)}</strong> {t("has been created on the platform.", "a été créée sur la plateforme.")}
       </p>
       {details}
       <p style="font-size:15px;line-height:1.7;">
-        The attached onboarding dossier and activation guide contain the school information on record
-        and the steps to activate and configure your account.
+        {t("The attached onboarding dossier and activation guide contain the school information on record and the steps to activate and configure your account.",
+           "Le dossier d'accueil et le guide d'activation joints contiennent les informations enregistrées sur l'école et les étapes pour activer et configurer votre compte.")}
       </p>
-      {_button("Open EduIgnite Login", _front_end_url("/login"))}
+      {_button(t("Open EduIgnite Login", "Ouvrir la connexion EduIgnite"), _front_end_url("/login"))}
       <p style="font-size:13px;line-height:1.7;color:#64748b;">
-        After login, open the Training Portal in your dashboard and watch the onboarding video before
-        configuring classes, staff, fees, timetable, attendance, and report cards.
+        {t("After login, open the Training Portal in your dashboard and watch the onboarding video before configuring classes, staff, fees, timetable, attendance, and report cards.",
+           "Après la connexion, ouvrez le Portail de formation dans votre tableau de bord et regardez la vidéo de prise en main avant de configurer les classes, le personnel, les frais, l'emploi du temps, les présences et les bulletins.")}
       </p>
     """
+        return {
+            "subject": t(f"Welcome to EduIgnite - {school.name} is ready", f"Bienvenue sur EduIgnite - {school.name} est prête"),
+            "title": t("Welcome to EduIgnite", "Bienvenue sur EduIgnite"),
+            "preheader": t(f"{school.name} has been created.", f"{school.name} a été créée."),
+            "body": body,
+            "text": t(
+                f"Welcome to EduIgnite. {school.name} has been created. Principal: {principal_name}. "
+                f"School admin matricule: {school.matricule}. Login: {_front_end_url('/login')}",
+                f"Bienvenue sur EduIgnite. {school.name} a été créée. Chef d'établissement : {principal_name}. "
+                f"Matricule de l'administrateur : {school.matricule}. Connexion : {_front_end_url('/login')}",
+            ),
+        }
+
+    langs = i18n.languages_for(school)
+    m = i18n.combine([build(lang) for lang in langs])
     return send_transactional_email(
         event=EmailEvent.SCHOOL_CREATED,
         to_email=school.email,
         to_name=principal_name or school.name,
-        subject=f"Welcome to EduIgnite - {school.name} is ready",
-        html=_layout("Welcome to EduIgnite", f"{school.name} has been created.", body, CEO_OFFICE_SENDER),
-        text=(
-            f"Welcome to EduIgnite. {school.name} has been created. Principal: {principal_name}. "
-            f"School admin matricule: {school.matricule}. Login: {_front_end_url('/login')}"
-        ),
+        subject=m["subject"],
+        html=_layout(m["title"], m["preheader"], m["body"], CEO_OFFICE_SENDER),
+        text=m["text"],
         sender_name=CEO_OFFICE_SENDER,
-        attachments=build_school_onboarding_attachments(school),
+        attachments=build_school_onboarding_attachments(school, langs),
     )
 
 
 def send_staff_account_email(user, actor=None) -> bool:
-    """STAFF_ACCOUNT_CREATED: welcome a new member of a school's staff.
+    """STAFF_ACCOUNT_CREATED: welcome a new member of a school's staff, in the school's language(s).
 
     Students, parents and academy learners never get this email. The password
     is never emailed: the school shares it, or the staff member sets their own
     through Forgot password, which emails a short-lived, single-use link.
     """
+    from core import email_i18n as i18n
+
     school = getattr(user, "school", None)
     if not school or (getattr(user, "role", "") or "").upper() in NON_STAFF_ROLES:
         return False
     sender = f"Principal's Office - {school.name}"
-    details = _details_table([
-        ("Name", user.name),
-        ("Matricule", user.matricule),
-        ("Role", _role_label(user)),
-        ("School", school.name),
-    ])
-    body = f"""
-      <p style="font-size:16px;line-height:1.7;margin-top:0;">Dear {escape(user.name)},</p>
+
+    def build(lang: str) -> dict:
+        t = lambda en, fr: i18n.pick(lang, en, fr)  # noqa: E731
+        details = _details_table([
+            (t("Name", "Nom"), user.name),
+            (t("Matricule", "Matricule"), user.matricule),
+            (t("Role", "Fonction"), _role_label(user)),
+            (t("School", "École"), school.name),
+        ])
+        body = f"""
+      <p style="font-size:16px;line-height:1.7;margin-top:0;">{t("Dear", "Bonjour")} {escape(user.name)},</p>
       <p style="font-size:15px;line-height:1.7;">
-        Welcome to <strong>{escape(school.name)}</strong> on EduIgnite. Your staff account has been created.
+        {t("Welcome to", "Bienvenue à")} <strong>{escape(school.name)}</strong> {t("on EduIgnite. Your staff account has been created.", "sur EduIgnite. Votre compte du personnel a été créé.")}
       </p>
       {details}
-      {_button("Open EduIgnite Login", _front_end_url("/login"))}
+      {_button(t("Open EduIgnite Login", "Ouvrir la connexion EduIgnite"), _front_end_url("/login"))}
       <p style="font-size:13px;line-height:1.7;color:#64748b;">
-        Sign in with your matricule and the password your school gave you, or choose
-        <strong>Forgot password</strong> on the login page to set your own password by email.
+        {t("Sign in with your matricule and the password your school gave you, or choose",
+           "Connectez-vous avec votre matricule et le mot de passe remis par votre école, ou choisissez")}
+        <strong>{t("Forgot password", "Mot de passe oublié")}</strong> {t("on the login page to set your own password by email.", "sur la page de connexion pour définir votre propre mot de passe par e-mail.")}
       </p>
     """
+        return {
+            "subject": t(f"{school.name}: your EduIgnite staff account is ready", f"{school.name} : votre compte EduIgnite est prêt"),
+            "title": t("Your Staff Account Is Ready", "Votre compte du personnel est prêt"),
+            "preheader": t(f"{school.name} created your account.", f"{school.name} a créé votre compte."),
+            "body": body,
+            "text": t(
+                f"Welcome to {school.name} on EduIgnite. Matricule: {user.matricule}. "
+                f"Login: {_front_end_url('/login')} (use Forgot password to set your own password).",
+                f"Bienvenue à {school.name} sur EduIgnite. Matricule : {user.matricule}. "
+                f"Connexion : {_front_end_url('/login')} (utilisez « Mot de passe oublié » pour définir votre mot de passe).",
+            ),
+        }
+
+    m = i18n.combine([build(lang) for lang in i18n.languages_for(school)])
     return send_transactional_email(
         event=EmailEvent.STAFF_ACCOUNT_CREATED,
         to_email=user.email,
         to_name=user.name,
-        subject=f"{school.name}: your EduIgnite staff account is ready",
-        html=_layout("Your Staff Account Is Ready", f"{school.name} created your account.", body, sender),
-        text=(
-            f"Welcome to {school.name} on EduIgnite. Matricule: {user.matricule}. "
-            f"Login: {_front_end_url('/login')} (use Forgot password to set your own password)."
-        ),
+        subject=m["subject"],
+        html=_layout(m["title"], m["preheader"], m["body"], sender),
+        text=m["text"],
         sender_name=sender,
         reply_to_email=school.email,
     )
@@ -825,38 +903,58 @@ def send_account_created_email(user, actor=None) -> bool:
 
 
 def send_password_reset_email(user, reset_url: str, valid_minutes: int) -> bool:
-    """PASSWORD_RESET: a short-lived, single-use reset link. Never for students."""
+    """PASSWORD_RESET: a short-lived, single-use reset link. Never for students. In the school's language(s)."""
+    from core import email_i18n as i18n
+
     if (getattr(user, "role", "") or "").upper() == "STUDENT":
         return False
     user_name = user.get_full_name() or user.email
     school = getattr(user, "school", None)
     issuer = getattr(school, "name", None) or "EduIgnite"
-    body = f"""
-      <p style="font-size:16px;line-height:1.7;margin-top:0;">Hello <strong>{escape(user_name)}</strong>,</p>
+    langs = i18n.languages_for(school) if school is not None else [i18n.EN]
+
+    def build(lang: str) -> dict:
+        t = lambda en, fr: i18n.pick(lang, en, fr)  # noqa: E731
+        body = f"""
+      <p style="font-size:16px;line-height:1.7;margin-top:0;">{t("Hello", "Bonjour")} <strong>{escape(user_name)}</strong>,</p>
       <p style="font-size:15px;line-height:1.7;">
-        We received a request to reset the password for your EduIgnite account. Use the button below to
-        set a new password. This link expires in <strong>{valid_minutes} minutes</strong> and works once.
+        {t("We received a request to reset the password for your EduIgnite account. Use the button below to set a new password. This link expires in",
+           "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte EduIgnite. Utilisez le bouton ci-dessous pour définir un nouveau mot de passe. Ce lien expire dans")}
+        <strong>{valid_minutes} {t("minutes", "minutes")}</strong> {t("and works once.", "et ne fonctionne qu'une fois.")}
       </p>
-      {_button("Reset My Password", reset_url)}
+      {_button(t("Reset My Password", "Réinitialiser mon mot de passe"), reset_url)}
       <p style="font-size:13px;line-height:1.7;color:#64748b;">
-        If the button does not work, copy this link into your browser:<br>
+        {t("If the button does not work, copy this link into your browser:", "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :")}<br>
         <a href="{escape(reset_url)}" style="color:#0b3a73;word-break:break-all;">{escape(reset_url)}</a>
       </p>
       <p style="font-size:13px;line-height:1.7;color:#64748b;">
-        If you did not request a password reset, you can ignore this email. Your password will not change.
+        {t("If you did not request a password reset, you can ignore this email. Your password will not change.",
+           "Si vous n'avez pas demandé cette réinitialisation, ignorez cet e-mail. Votre mot de passe ne changera pas.")}
       </p>
     """
+        return {
+            "subject": t("EduIgnite - Password Reset Request", "EduIgnite - Demande de réinitialisation du mot de passe"),
+            "title": t("Password Reset Request", "Réinitialisation du mot de passe"),
+            "preheader": t("Reset your EduIgnite password.", "Réinitialisez votre mot de passe EduIgnite."),
+            "body": body,
+            "text": t(
+                f"Hello {user_name},\n\nWe received a request to reset your EduIgnite password. "
+                f"This link is valid for {valid_minutes} minutes:\n{reset_url}\n\n"
+                "If you did not request this, you can ignore this email.",
+                f"Bonjour {user_name},\n\nNous avons reçu une demande de réinitialisation de votre mot de passe EduIgnite. "
+                f"Ce lien est valable {valid_minutes} minutes :\n{reset_url}\n\n"
+                "Si vous n'avez pas fait cette demande, ignorez cet e-mail.",
+            ),
+        }
+
+    m = i18n.combine([build(lang) for lang in langs])
     return send_transactional_email(
         event=EmailEvent.PASSWORD_RESET,
         to_email=user.email,
         to_name=user_name,
-        subject="EduIgnite - Password Reset Request",
-        html=_layout("Password Reset Request", "Reset your EduIgnite password.", body, issuer),
-        text=(
-            f"Hello {user_name},\n\nWe received a request to reset your EduIgnite password. "
-            f"This link is valid for {valid_minutes} minutes:\n{reset_url}\n\n"
-            "If you did not request this, you can ignore this email."
-        ),
+        subject=m["subject"],
+        html=_layout(m["title"], m["preheader"], m["body"], issuer),
+        text=m["text"],
         sender_name=issuer,
         reply_to_email=getattr(school, "email", None),
     )
