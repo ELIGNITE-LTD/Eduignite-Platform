@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now]
+        options: [install, start, stop, reset, status, run-now, jobs]
 
 concurrency:
   group: studio-server
@@ -75,6 +75,10 @@ jobs:
             run-now)
               # Owner-approved daytime test: let the jobs already waiting in the Studio start without waiting for the night window.
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; print('waiting jobs set to run now:', VideoJob.objects.filter(status='queued').update(run_now=True))\""
+              ;;
+            jobs)
+              # Counts by state only (no names, no titles): the repository is public.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from django.db.models import Count; from apps.studio.models import VideoJob; print('jobs by status:', dict(VideoJob.objects.values_list('status').annotate(n=Count('id')).order_by('status'))); print('run_now jobs:', VideoJob.objects.filter(run_now=True).count())\""
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
