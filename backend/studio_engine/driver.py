@@ -195,9 +195,10 @@ class Driver:
         async def go():
             await self.page.goto(self.base + op['path'], wait_until='domcontentloaded')
             try:   # the French UI keeps asking the (offline) translator, so the network may never go idle
-                await self.page.wait_for_load_state('networkidle', timeout=8000)
+                await self.page.wait_for_load_state('networkidle', timeout=15000)
             except Exception:
                 pass
+            await self.page.wait_for_timeout(1200)   # let the page finish starting up (slow on a busy server)
             await self.page.evaluate('([x,y]) => window.__studioPlace && window.__studioPlace(x,y)', list(self.pos))
         await self._dead(go())
 
@@ -244,9 +245,21 @@ class Driver:
 
     async def op_choose(self, op):
         trigger = self._resolve(op['sel'])
-        x, y = await self._target(trigger, op['sel'])
-        await self._click_at(x, y)
         option = self.page.get_by_role('option', name=pattern(pick(op['option'], self.lang)))
+        # On a busy server the page can still be starting up when the first click lands, and then the list never opens.
+        # Try a few times, closing and clicking again, before giving up with a clear message.
+        for attempt in range(3):
+            x, y = await self._target(trigger, op['sel'])
+            await self._click_at(x, y)
+            try:
+                await option.first.wait_for(state='visible', timeout=7000)
+                break
+            except Exception:  # noqa: BLE001 - try again, the final check below reports the real problem
+                await self.page.keyboard.press('Escape')
+                await self.page.wait_for_timeout(1500)
+        else:
+            x, y = await self._target(trigger, op['sel'])
+            await self._click_at(x, y)
         await self._visible(option.first, f"option {op['option']!r}")
         ox, oy = await self._target(option.first, f"option {op['option']!r}", focus=False)
         await self._click_at(ox, oy)
