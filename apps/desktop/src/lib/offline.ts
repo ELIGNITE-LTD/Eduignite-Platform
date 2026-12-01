@@ -170,13 +170,14 @@ export async function writeCache(config: AxiosRequestConfig, data: any): Promise
   if (!isPackRequest(config)) void noteHot(config);
 }
 
-/** Requests made by the offline pack itself carry this header, so refreshing a screen's data is not counted as the person using it. */
-export const PACK_HEADER = 'x-eduignite-pack';
+/**
+ * Requests made by the offline pack itself carry this flag in their config, so refreshing a screen's data is not counted as the
+ * person using it. It is a config field, not a header: it is never sent, so it needs no change to the server's CORS rules.
+ */
+export const PACK_FLAG = '__eduigniteOfflinePack';
 
 export function isPackRequest(config: AxiosRequestConfig): boolean {
-  const h = config.headers as unknown as { get?: (k: string) => unknown } & Record<string, unknown>;
-  if (!h) return false;
-  return Boolean((typeof h.get === 'function' ? h.get(PACK_HEADER) : undefined) || h[PACK_HEADER]);
+  return Boolean((config as Record<string, unknown>)[PACK_FLAG]);
 }
 
 // ------------------------------------------------------------ what a person uses
@@ -202,11 +203,18 @@ function hot() {
   return hotStore;
 }
 
+const lastNoted = new Map<string, number>();
+
 async function noteHot(config: AxiosRequestConfig): Promise<void> {
   const h = hot();
   if (!h || !config.url || /\/(auth|ai|ai_features|ai-marking|chat)\//.test(config.url)) return;
   try {
     const key = cacheKey(config);
+    // A screen that refetches every few seconds is one use, not hundreds: write at most once a minute per read.
+    const now = Date.now();
+    if (now - (lastNoted.get(key) || 0) < 60_000) return;
+    lastNoted.set(key, now);
+    if (lastNoted.size > 3000) lastNoted.clear();
     const prev = await h.getItem<HotEntry>(key);
     const entry: HotEntry = {
       key, url: config.url, baseURL: config.baseURL, params: config.params, owner: cacheOwner(),
@@ -385,7 +393,8 @@ export async function foreignCount(): Promise<number> {
 }
 
 export function belongsToCurrentAccount(item: Pick<OutboxItem, 'owner'>, current: string = cacheOwner()): boolean {
-  return !item.owner || item.owner === current;
+  // Work done while signed out (a public contact or account-request form) has no account to protect.
+  return !item.owner || item.owner === 'anon' || item.owner === current;
 }
 
 /** Work the server refused, which needs a person to look at it. */

@@ -52,3 +52,7 @@ test('queued work is replayed only under the account that recorded it', () => {
 test('work queued before accounts were recorded belongs to whoever is signed in', () => {
   assert.equal(belongsToCurrentAccount({}, 'u2'), true);
 });
+
+test('work done while signed out is replayed whoever signs in later', () => {
+  assert.equal(belongsToCurrentAccount({ owner: 'anon' }, 'u2'), true);
+});

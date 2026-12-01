@@ -14,7 +14,7 @@
  */
 import type { AxiosInstance } from 'axios';
 
-import { PACK_HEADER, cacheOwner, listHot, markRefreshed, type HotEntry } from './offline';
+import { PACK_FLAG, cacheOwner, listHot, markRefreshed, type HotEntry } from './offline';
 
 export type PackMode = 'wifi' | 'always' | 'off';
 
@@ -85,7 +85,7 @@ export async function refreshOfflinePack(client: AxiosInstance, force = false): 
     for (const t of targets) {
       if (navigator.onLine === false) break;
       try {
-        await client.get(t.url, { baseURL: t.baseURL, params: t.params as never, headers: { [PACK_HEADER]: '1' } });
+        await client.get(t.url, { baseURL: t.baseURL, params: t.params as never, [PACK_FLAG]: true } as never);
         await markRefreshed(t.key);
         done += 1;
       } catch (error) {
