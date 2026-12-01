@@ -94,9 +94,13 @@ class Driver:
               heading: (document.querySelector('h1,h2') || {}).innerText || '',
               options: [...document.querySelectorAll('[role=option]')].slice(0, 12).map(o => o.innerText.trim()),
               combos: document.querySelectorAll('[role=combobox]').length,
+              cb0: (() => { const c = document.querySelector('[role=combobox]'); if (!c) return 'none';
+                const r = c.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return [c.getAttribute('aria-expanded'), c.getAttribute('data-state'), c.disabled, Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height),
+                  'on top: ' + (e ? e.tagName + '.' + String(e.className).slice(0, 50) : 'nothing'), innerWidth + 'x' + innerHeight].join(' | '); })(),
               text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)
             })""")
-            return f" | page {info['url']} lang={info['lang']!r} heading={info['heading'][:60]!r} combos={info['combos']} options={info['options']} text={info['text']!r}"
+            return f" | page {info['url']} lang={info['lang']!r} heading={info['heading'][:60]!r} combos={info['combos']} cb0=[{info['cb0']}] options={info['options']} text={info['text']!r}"
         except Exception:  # noqa: BLE001
             return ''
 
