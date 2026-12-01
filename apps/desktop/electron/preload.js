@@ -14,6 +14,10 @@ function on(channel, callback) {
   return () => ipcRenderer.removeListener(channel, listener);
 }
 
+// How this installation reaches its API: the cloud (apiBase null, the address built into the page) or the Local Engine / a school server.
+// Read synchronously so it is in place before the page's own scripts run.
+contextBridge.exposeInMainWorld('eduigniteRuntime', ipcRenderer.sendSync('runtime:get'));
+
 contextBridge.exposeInMainWorld('eduigniteDesktop', {
   isDesktop: true,
   platform: process.platform,

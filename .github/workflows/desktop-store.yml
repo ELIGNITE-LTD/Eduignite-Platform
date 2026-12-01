@@ -100,6 +100,9 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
 
+      - name: Build the Local Engine (offline edition)
+        run: npm run build:engine
+
       - name: Build Next.js (standalone) and prepare
         run: npm run app:build
 

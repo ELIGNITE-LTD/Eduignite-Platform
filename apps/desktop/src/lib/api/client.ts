@@ -16,7 +16,17 @@ import {
   requestCreditConfirmation,
 } from '@/lib/ai-credits';
 
-export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+/**
+ * The desktop shell tells the page how to reach its API (see electron/mode.js): the cloud by default, or the Local Engine on this
+ * computer / a school server on the school network. Everywhere else, and online, this is the address built into the app.
+ */
+function runtimeApiBase(): string {
+  if (typeof window === 'undefined') return '';
+  const runtime = (window as unknown as { eduigniteRuntime?: { apiBase?: string | null } }).eduigniteRuntime;
+  return runtime?.apiBase || '';
+}
+
+export const BASE_URL = runtimeApiBase() || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
