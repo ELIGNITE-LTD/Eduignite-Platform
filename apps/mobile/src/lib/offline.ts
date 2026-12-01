@@ -63,7 +63,7 @@ export function newIdempotencyKey(): string {
 // Cached reads belong to the account that made them. Keying by user means a
 // different person signing in on the same device is never served the
 // previous account's announcements, messages or records, even offline.
-function cacheOwner(): string {
+export function cacheOwner(): string {
   if (typeof window === 'undefined') return 'anon';
   try {
     const raw = localStorage.getItem('eduignite_user');
@@ -90,12 +90,13 @@ export async function clearOfflineCache(): Promise<void> {
   } catch {
     /* ignore */
   }
+  await clearHot();
 }
 
 // Keep the offline cache lean and fresh: don't serve data older than this, and
 // cap how many responses we retain so IndexedDB never bloats the app.
-const CACHE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
-const CACHE_MAX_ENTRIES = 600;
+const CACHE_MAX_AGE_MS = 45 * 24 * 60 * 60 * 1000; // 45 days: a school can be offline for weeks
+const CACHE_MAX_ENTRIES = 2500;
 
 // ---------------------------------------------------------------- read cache
 export async function readCache(config: AxiosRequestConfig): Promise<any | undefined> {
@@ -165,6 +166,93 @@ export async function writeCache(config: AxiosRequestConfig, data: any): Promise
   } catch {
     /* quota / serialization — ignore */
   }
+  // Remember that this screen's data is something the person uses, so the offline pack can keep it fresh.
+  if (!isPackRequest(config)) void noteHot(config);
+}
+
+/**
+ * Requests made by the offline pack itself carry this flag in their config, so refreshing a screen's data is not counted as the
+ * person using it. It is a config field, not a header: it is never sent, so it needs no change to the server's CORS rules.
+ */
+export const PACK_FLAG = '__eduigniteOfflinePack';
+
+export function isPackRequest(config: AxiosRequestConfig): boolean {
+  return Boolean((config as Record<string, unknown>)[PACK_FLAG]);
+}
+
+// ------------------------------------------------------------ what a person uses
+export interface HotEntry {
+  key: string;
+  url: string;
+  baseURL?: string;
+  params?: unknown;
+  owner: string;
+  lastUsed: number;
+  uses: number;
+  /** When the offline pack last re-fetched it. */
+  refreshedAt?: number;
+}
+
+let hotStore: LocalForage | null = null;
+function hot() {
+  if (typeof window === 'undefined') return null;
+  if (!hotStore) {
+    const localforage = require('localforage') as typeof import('localforage');
+    hotStore = localforage.createInstance({ name: 'eduignite', storeName: 'hot_reads' });
+  }
+  return hotStore;
+}
+
+const lastNoted = new Map<string, number>();
+
+async function noteHot(config: AxiosRequestConfig): Promise<void> {
+  const h = hot();
+  if (!h || !config.url || /\/(auth|ai|ai_features|ai-marking|chat)\//.test(config.url)) return;
+  try {
+    const key = cacheKey(config);
+    // A screen that refetches every few seconds is one use, not hundreds: write at most once a minute per read.
+    const now = Date.now();
+    if (now - (lastNoted.get(key) || 0) < 60_000) return;
+    lastNoted.set(key, now);
+    if (lastNoted.size > 3000) lastNoted.clear();
+    const prev = await h.getItem<HotEntry>(key);
+    const entry: HotEntry = {
+      key, url: config.url, baseURL: config.baseURL, params: config.params, owner: cacheOwner(),
+      lastUsed: Date.now(), uses: (prev?.uses || 0) + 1, refreshedAt: prev?.refreshedAt,
+    };
+    await h.setItem(key, entry);
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function listHot(): Promise<HotEntry[]> {
+  const h = hot();
+  if (!h) return [];
+  const out: HotEntry[] = [];
+  try {
+    await h.iterate<HotEntry, void>((v) => { if (v) out.push(v); });
+  } catch {
+    /* ignore */
+  }
+  return out;
+}
+
+export async function markRefreshed(key: string): Promise<void> {
+  const h = hot();
+  if (!h) return;
+  try {
+    const e = await h.getItem<HotEntry>(key);
+    if (e) await h.setItem(key, { ...e, refreshedAt: Date.now() });
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function clearHot(): Promise<void> {
+  const h = hot();
+  if (!h) return;
+  try { await h.clear(); } catch { /* ignore */ }
 }
 
 // -------------------------------------------------------------------- outbox
@@ -187,6 +275,12 @@ export interface OutboxItem {
   attempts: number;
   /** Why the server refused it, kept so someone can see and decide. */
   lastError?: string;
+  /**
+   * Whose work this is. A queued request is only ever replayed while the same account is signed in: work recorded by one
+   * person must never be sent under another person's name because they signed in on the same device afterwards.
+   * Items from before this field existed have none and are treated as belonging to whoever is signed in.
+   */
+  owner?: string;
 }
 
 type OutboxListener = (items: OutboxItem[]) => void;
@@ -273,6 +367,7 @@ export async function enqueue(config: AxiosRequestConfig): Promise<OutboxItem> {
     label: describeRequest(config),
     status: 'pending',
     attempts: 0,
+    owner: cacheOwner(),
   };
   if (s) {
     try {
@@ -288,7 +383,18 @@ export async function enqueue(config: AxiosRequestConfig): Promise<OutboxItem> {
 /** How many pieces of work are still waiting to reach the server. */
 export async function pendingCount(): Promise<number> {
   const items = await listOutbox();
-  return items.filter((item) => item.status !== 'failed').length;
+  return items.filter((item) => item.status !== 'failed' && belongsToCurrentAccount(item)).length;
+}
+
+/** Work recorded under another account on this device. It waits until that account signs in; it is never sent as someone else. */
+export async function foreignCount(): Promise<number> {
+  const items = await listOutbox();
+  return items.filter((item) => !belongsToCurrentAccount(item)).length;
+}
+
+export function belongsToCurrentAccount(item: Pick<OutboxItem, 'owner'>, current: string = cacheOwner()): boolean {
+  // Work done while signed out (a public contact or account-request form) has no account to protect.
+  return !item.owner || item.owner === 'anon' || item.owner === current;
 }
 
 /** Work the server refused, which needs a person to look at it. */
@@ -339,9 +445,9 @@ export async function discardItem(id: string): Promise<void> {
   }
 }
 
-type SyncListener = (state: { running: boolean; lastSyncedAt: number | null }) => void;
+type SyncListener = (state: { running: boolean; lastSyncedAt: number | null; needsSignIn: boolean }) => void;
 const syncListeners = new Set<SyncListener>();
-let syncState = { running: false, lastSyncedAt: null as number | null };
+let syncState = { running: false, lastSyncedAt: null as number | null, needsSignIn: false };
 
 export function onSyncChange(listener: SyncListener): () => void {
   syncListeners.add(listener);
@@ -380,10 +486,13 @@ export async function flushOutbox(client: AxiosInstance): Promise<void> {
   setSyncState({ running: true });
   try {
     const items = await listOutbox();
+    const me = cacheOwner();
     for (const item of items) {
       // Something the server already refused waits for a person to look at it
       // rather than being sent again and again.
       if (item.status === 'failed') continue;
+      // Another account's work waits for that account. Nothing is ever replayed under the wrong name.
+      if (!belongsToCurrentAccount(item, me)) continue;
 
       try {
         await client.request({
@@ -409,6 +518,12 @@ export async function flushOutbox(client: AxiosInstance): Promise<void> {
         }
 
         const status = error?.response?.status;
+        // 401 after a refresh attempt means the session ran out (a week offline does that), not that the server refused
+        // the work. Keep everything, stop, and carry on as soon as the person signs in again.
+        if (status === 401) {
+          setSyncState({ needsSignIn: true });
+          break;
+        }
         if (isWorthRetrying(status)) {
           // The server did not refuse the work, it just could not deal with it
           // now. Keep it and stop, because later items may depend on it.
@@ -432,6 +547,8 @@ export async function flushOutbox(client: AxiosInstance): Promise<void> {
     flushing = false;
     setSyncState({ running: false, lastSyncedAt: Date.now() });
   }
+  // A clean pass clears the "sign in again" notice.
+  if (syncState.needsSignIn && (await pendingCount()) === 0) setSyncState({ needsSignIn: false });
 }
 
 let initialised = false;

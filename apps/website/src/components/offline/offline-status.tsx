@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import { apiClient } from "@/lib/api/client";
 import {
+  belongsToCurrentAccount,
   discardItem,
   flushOutbox,
   onOutboxChange,
@@ -31,6 +32,7 @@ function useOutbox() {
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [online, setOnline] = useState(true);
   const [running, setRunning] = useState(false);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     setOnline(typeof navigator === "undefined" || navigator.onLine !== false);
@@ -41,7 +43,10 @@ function useOutbox() {
     window.addEventListener("offline", goOffline);
 
     const stopWatchingOutbox = onOutboxChange(setItems);
-    const stopWatchingSync = onSyncChange((state) => setRunning(state.running));
+    const stopWatchingSync = onSyncChange((state) => {
+      setRunning(state.running);
+      setNeedsSignIn(state.needsSignIn);
+    });
 
     return () => {
       window.removeEventListener("online", goOnline);
@@ -51,22 +56,28 @@ function useOutbox() {
     };
   }, []);
 
+  const mine = items.filter((item) => belongsToCurrentAccount(item));
   return {
     online,
     running,
-    waiting: items.filter((item) => item.status !== "failed"),
-    refused: items.filter((item) => item.status === "failed"),
+    needsSignIn,
+    waiting: mine.filter((item) => item.status !== "failed"),
+    refused: mine.filter((item) => item.status === "failed"),
+    // Saved on this device under another account: kept safe, sent only when that account signs in.
+    elsewhere: items.length - mine.length,
   };
 }
 
 /** The bar across the top of the dashboard. */
 export function OfflineStatusBar() {
-  const { online, running, waiting, refused } = useOutbox();
+  const { online, running, needsSignIn, waiting, refused, elsewhere } = useOutbox();
   const [showRefused, setShowRefused] = useState(false);
 
-  if (online && waiting.length === 0 && refused.length === 0) return null;
+  if (online && waiting.length === 0 && refused.length === 0 && elsewhere === 0) return null;
 
-  const tone = !online
+  const tone = needsSignIn
+    ? "border-amber-200 bg-amber-50 text-amber-900"
+    : !online
     ? "border-amber-200 bg-amber-50 text-amber-900"
     : refused.length > 0
       ? "border-rose-200 bg-rose-50 text-rose-900"
@@ -75,7 +86,18 @@ export function OfflineStatusBar() {
   return (
     <div className={cn("border-b px-4 py-2.5 text-xs font-bold", tone)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!online ? (
+        {needsSignIn && waiting.length > 0 ? (
+          <>
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              Your session ended while you were offline. Sign in again to send the {waiting.length}{" "}
+              {waiting.length === 1 ? "entry" : "entries"} saved on this device. Nothing is lost.
+            </span>
+            <a href="/login" className="inline-flex items-center gap-1.5 rounded-lg bg-white/70 px-2.5 py-1 font-black uppercase tracking-wide">
+              Sign in
+            </a>
+          </>
+        ) : !online ? (
           <>
             <WifiOff className="h-4 w-4 shrink-0" />
             <span>
@@ -107,6 +129,12 @@ export function OfflineStatusBar() {
             )}
           </>
         ) : null}
+
+        {elsewhere > 0 && (
+          <span className="font-medium opacity-80">
+            {elsewhere} {elsewhere === 1 ? "entry" : "entries"} saved on this device under another account will be sent when that account signs in.
+          </span>
+        )}
 
         {refused.length > 0 && (
           <>

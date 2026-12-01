@@ -8,6 +8,7 @@ import {
   newIdempotencyKey,
   initOfflineSync,
 } from '@/lib/offline';
+import { initOfflinePack } from '@/lib/offline-pack';
 import { invalidateAfterWrite } from './invalidation';
 import {
   announceCreditsChanged,
@@ -297,4 +298,5 @@ export const getAccessToken = () =>
 // Start the offline outbox sync engine (flushes queued writes on reconnect).
 if (typeof window !== 'undefined') {
   initOfflineSync(apiClient);
+  initOfflinePack(apiClient);
 }

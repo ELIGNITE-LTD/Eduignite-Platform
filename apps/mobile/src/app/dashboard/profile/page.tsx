@@ -1,6 +1,7 @@
 "use client";
 
 import { useRoleLabel } from "@/lib/role-labels";
+import { OfflinePackCard } from "@/components/offline/offline-pack-card";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -332,6 +333,7 @@ export default function ProfilePage() {
               </Button>
             </CardFooter>
           </Card>
+          <OfflinePackCard />
         </div>
       </div>
     </div>

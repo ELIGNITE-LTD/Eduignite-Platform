@@ -17,6 +17,7 @@ import { authService } from "@/lib/api/services/auth.service";
 import { resolveMediaUrl } from "@/lib/media";
 import { TeacherWorkspaceCard } from "@/components/dashboard/teacher-workspace-card";
 import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
+import { OfflinePackCard } from "@/components/offline/offline-pack-card";
 import { useEducationCategory } from "@/lib/hooks/useEducationCategory";
 import { getUploadErrorMessage, validateImageFile } from "@/lib/upload-validation";
 
@@ -340,6 +341,7 @@ export default function ProfilePage() {
               </Button>
             </CardFooter>
           </Card>
+          <OfflinePackCard />
         </div>
       </div>
     </div>
