@@ -104,7 +104,11 @@ jobs:
         run: npm run app:build
 
       - name: Package the Store build (appx)
-        run: npx electron-builder --win appx -c electron-builder.store.yml --publish never
+        run: >
+          npx electron-builder --win appx -c electron-builder.store.yml --publish never
+          "-c.appx.identityName=${MS_STORE_IDENTITY_NAME}"
+          "-c.appx.publisher=${MS_STORE_PUBLISHER}"
+          "-c.appx.publisherDisplayName=${MS_STORE_PUBLISHER_DISPLAY_NAME}"
 
       # Partner Center and the msstore tool look for .msix / .msixupload. An .appx is the same package format; only the
       # extension differs, so give it the extension the tools search for.
