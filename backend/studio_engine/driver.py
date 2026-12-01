@@ -304,7 +304,7 @@ class Driver:
         try:
             await self._visible(option.first, f"option {op['option']!r}")
         except StudioError as exc:
-            raise StudioError(f'{exc} | open attempts: ' + '; '.join(notes) + f' | console: {self._console[-3:]}') from exc
+            raise StudioError('OPEN ATTEMPTS [' + '; '.join(notes) + f'] console={self._console[-3:]} || {exc}') from exc
         ox, oy = await self._target(option.first, f"option {op['option']!r}", focus=False)
         await self._click_at(ox, oy)
         await self._pause(0.2)
