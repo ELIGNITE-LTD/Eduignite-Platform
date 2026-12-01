@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs]
+        options: [install, start, stop, reset, status, run-now, jobs, logs]
 
 concurrency:
   group: studio-server
@@ -78,7 +78,10 @@ jobs:
               ;;
             jobs)
               # Counts by state only (no names, no titles): the repository is public.
-              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from django.db.models import Count; from apps.studio.models import VideoJob; print('jobs by status:', dict(VideoJob.objects.values_list('status').annotate(n=Count('id')).order_by('status'))); print('run_now jobs:', VideoJob.objects.filter(run_now=True).count())\""
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from django.db.models import Count; from apps.studio.models import VideoJob; print('jobs by status:', dict(VideoJob.objects.values_list('status').annotate(n=Count('id')).order_by('status'))); print('run_now jobs:', VideoJob.objects.filter(run_now=True).count()); [print(str(j.id)[:8], j.status, str(j.progress)+'%', '|', (j.stage or '')[:60], '|', (j.error or '')[:160].replace(chr(10),' '), '| run_now=' + str(j.run_now), '| started', j.started_at.strftime('%H:%M') if j.started_at else '-') for j in VideoJob.objects.order_by('-created_at')[:6]]\""
+              ;;
+            logs)
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 60 --no-color studio-worker 2>&1 | grep -viE 'password|secret|token|key=|authorization' | cut -c1-230 | tail -40"
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
