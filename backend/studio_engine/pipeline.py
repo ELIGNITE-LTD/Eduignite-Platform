@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import json
 import os
 import resource
@@ -150,7 +151,36 @@ def _thumbnail(cfg: Config, video: Path, at: float, title: str, out: Path, work:
     asyncio.run(go())
 
 
+def thread_safe_progress(progress: Callable[[int, str], None]) -> Callable[[int, str], None]:
+    """The Studio app reports progress by updating the database with Django's synchronous ORM, which refuses to run
+    inside a running asyncio event loop (the browser recording runs in one). Inside a loop the callback therefore runs on
+    its own short-lived thread (with its own database connection, closed afterwards); outside a loop it runs directly."""
+
+    def run_and_close(pct: int, message: str) -> None:
+        try:
+            progress(pct, message)
+        finally:
+            try:
+                from django.db import connections
+
+                connections.close_all()
+            except Exception:  # noqa: BLE001 - the engine also works without Django
+                pass
+
+    def call(pct: int, message: str) -> None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            progress(pct, message)
+            return
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(run_and_close, pct, message).result()
+
+    return call
+
+
 def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> dict:
+    progress = thread_safe_progress(progress)
     language, formats = validate_spec(spec)
     cfg = Config()
     out_dir = Path(workdir)

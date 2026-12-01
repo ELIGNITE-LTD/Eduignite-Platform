@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, tick]
 
 concurrency:
   group: studio-server
@@ -86,6 +86,10 @@ jobs:
             request-test)
               # Queue one English laptop+phone test video for the first ready topic, to start now (owner-approved daytime test).
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob, TutorialTopic, Kind, Source; from django.contrib.auth import get_user_model; u=get_user_model().objects.filter(role='CEO').order_by('date_joined').first(); t=TutorialTopic.objects.get(slug='secondary-setup-school'); j=VideoJob.objects.create(kind=Kind.TUTORIAL, topic=t, level=t.level, language='en', formats=['laptop','phone'], source=Source.REQUESTED, requested_by=u, run_now=True, stage='Starting within 10 minutes'); print('queued test job', str(j.id)[:8])\""
+              ;;
+            tick)
+              # Ask the runner to look for a waiting job now instead of at the next 10-minute tick.
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker celery -A config call apps.studio.tasks.run_next_video --queue studio 2>&1 | tail -1 | cut -c1-120"
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
