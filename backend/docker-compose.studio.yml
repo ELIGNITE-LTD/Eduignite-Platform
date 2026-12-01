@@ -94,6 +94,9 @@ services:
     environment:
       STUDIO_DEMO_FRONTEND_URL: http://demo-frontend:3000
       STUDIO_DEMO_API_URL: http://demo-backend:5000
+      # Where finished videos are written. The `web` service of the live stack mounts the same host folder
+      # (/opt/eduignite/studio) at /app/studio_data and streams from there; the two paths must be the same folder.
+      STUDIO_ROOT: /studio
       # Put the demo database back to its seeded state before each take (runs against demo-db only).
       STUDIO_RESET_CMD: >-
         env DJANGO_SETTINGS_MODULE=apps.studio_demo.settings ENVIRONMENT=demo DB_HOST=demo-db DB_PORT=5432
