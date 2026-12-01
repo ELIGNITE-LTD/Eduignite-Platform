@@ -66,7 +66,7 @@ export function serializeUser(db: Db, u: Row): Row {
   };
 }
 
-function serializeAnnouncement(db: Db, a: Row, ctx: Ctx): Row {
+export function serializeAnnouncement(db: Db, a: Row, ctx: Ctx): Row {
   const sender = one<Row>(db, 'SELECT name, role, avatar FROM users WHERE id = ?', a.sender_id);
   const targets: Record<string, string> = Object.fromEntries((staticBody('announcement_audiences').targets as Array<{ value: string; label: string }>).map((t) => [t.value, t.label]));
   return {
