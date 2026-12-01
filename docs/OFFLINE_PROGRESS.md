@@ -32,8 +32,8 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 | Architecture plan | done (`docs/OFFLINE_ARCHITECTURE.md`) |
 | Registry declares offline support per module | done, merged (PR 269) |
 | Online apps offline layer (account-bound outbox, sign-in pause, offline pack, longer cache, status, settings card) | merged (PR 270), website build verified |
-| Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | merged (PR 272); test package build running; owner steps in `docs/MICROSOFT_STORE.md` |
-| Local Engine (same REST contract over encrypted SQLite), secondary and primary | started: `apps/local-engine` serves login, me, refresh, students, school, classes with 11 contract tests; schema generated from the cloud models |
+| Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | DONE and verified: the workflow `Desktop - Microsoft Store package` builds a 298 MB test package on a Windows runner (run 46745436030). Waiting for the owner's Partner Center identity (variables) and credentials (secrets) per `docs/MICROSOFT_STORE.md`, then run it with submit ticked. Not yet verified: the installed package running (read-only install folder) |
+| Local Engine (same REST contract over encrypted SQLite), secondary and primary | merged (PR 274): `apps/local-engine` serves login, me, refresh, students, school, classes with 11 contract tests; schema generated from the cloud models. Next endpoints: users, attendance, grades, fees, announcements, hierarchy, writes |
 | School server mode (many computers on the school network) | not started |
 | Unified first-run setup (online or offline, level, Companion activation) | not started |
 | Companion narrowed to licence and update bridge | not started |
