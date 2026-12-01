@@ -100,6 +100,7 @@ def build_meta() -> str:
 
 class Command(BaseCommand):
     help = 'Generate the Local Engine SQLite schema from the cloud models.'
+    requires_system_checks = []          # reads model definitions only; no database
 
     def add_arguments(self, parser):
         parser.add_argument('--check', action='store_true', help='Fail when the committed schema is out of date.')
