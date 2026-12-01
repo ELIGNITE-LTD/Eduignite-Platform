@@ -1,0 +1,41 @@
+import path from 'node:path';
+import type http from 'node:http';
+import { loadSecret } from './auth/jwt';
+import { openDatabase, type Db } from './db/connection';
+import { createHttpServer, Router } from './http/server';
+import { registerAuth } from './api/auth';
+import { registerSchools } from './api/schools';
+
+export interface EngineOptions {
+  /** Folder holding the encrypted database, its key and the signing secret. */
+  dataDir: string;
+  /** Extra browser origins allowed to call the engine (the school server's own address in server mode). */
+  extraOrigins?: string[];
+}
+
+export interface Engine {
+  db: Db;
+  server: http.Server;
+  secret: string;
+  router: Router;
+  close(): Promise<void>;
+}
+
+export function buildRouter(): Router {
+  const router = new Router();
+  registerAuth(router);
+  registerSchools(router);
+  return router;
+}
+
+/** Opens the database and builds the HTTP server. Does not listen: the caller chooses the port and address. */
+export function createEngine(options: EngineOptions): Engine {
+  const db = openDatabase({ dbPath: path.join(options.dataDir, 'school.sqlite'), keyFilePath: path.join(options.dataDir, 'school.key') });
+  const secret = loadSecret(path.join(options.dataDir, 'token.secret'));
+  const router = buildRouter();
+  const server = createHttpServer({ db, secret, router, extraOrigins: options.extraOrigins });
+  return {
+    db, server, secret, router,
+    close: () => new Promise<void>((resolve) => { server.close(() => { db.close(); resolve(); }); }),
+  };
+}
