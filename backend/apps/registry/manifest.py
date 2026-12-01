@@ -61,6 +61,19 @@ class AppPricing(str, Enum):
     SUBSCRIPTION = 'subscription'
 
 
+class OfflineEdition(str, Enum):
+    """Whether the module runs in the standalone offline edition (a school with no internet at all).
+
+    YES      the Local Engine implements this module's API, so it works with no connection and no cloud account.
+    PLANNED  it should work offline but the Local Engine does not implement it yet.
+    NO       it needs the internet (online payments, live classes, AI, chat) and is shown as "needs internet" there.
+    """
+
+    YES = 'yes'
+    PLANNED = 'planned'
+    NO = 'no'
+
+
 class AppTier(str, Enum):
     """What a school has to do to get an app.
 
@@ -115,6 +128,11 @@ class AppManifest:
     owns_data: list[str] = field(default_factory=list)
     #: Shown to a founder deciding whether to install it.
     price_hint: str = ''
+    #: Does this module run in the standalone offline edition? Every declaration must say so on purpose.
+    offline_edition: OfflineEdition = OfflineEdition.NO
+    #: In the online apps (web, desktop, mobile): does it keep working when the connection drops, from the device's
+    #: read cache and outbox? Reads are cached and writes queue and replay safely (see apps/website/src/lib/offline.ts).
+    offline_tolerant: bool = False
 
     @property
     def installs_per_user(self) -> bool:
@@ -154,6 +172,8 @@ class AppManifest:
             'core_services': list(self.core_services),
             'owns_data': list(self.owns_data),
             'price_hint': self.price_hint,
+            'offline_edition': self.offline_edition.value,
+            'offline_tolerant': self.offline_tolerant,
             'is_core': self.is_core,
             'is_uninstallable': self.is_uninstallable,
         }
