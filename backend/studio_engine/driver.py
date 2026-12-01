@@ -62,6 +62,12 @@ class Driver:
     def __init__(self, page, *, base_url: str, language: str, human: bool, touch: bool = False,
                  timeline=None, demo_password: str = '', rng_seed: int = 7):
         self.page = page
+        self._console = []
+        try:
+            page.on('pageerror', lambda e: self._console.append(f'pageerror {str(e)[:120]}'))
+            page.on('console', lambda m: self._console.append(f'{m.type} {m.text[:120]}') if m.type == 'error' else None)
+        except Exception:  # noqa: BLE001 - diagnostics only
+            pass
         self.base = base_url.rstrip('/')
         self.lang = language
         self.human = human
@@ -268,6 +274,7 @@ class Driver:
         # Opening a list can fail when a pointer click is not registered (busy or headless server). Try three ways, in
         # order: the pointer click used for the recording, Playwright's own click, and the keyboard (Enter opens it).
         opened = None
+        notes = []
         for attempt, how in enumerate(('pointer', 'playwright click', 'keyboard')):
             try:
                 if how == 'pointer':
@@ -281,11 +288,23 @@ class Driver:
                 await option.first.wait_for(state='visible', timeout=6000)
                 opened = how
                 break
-            except Exception:  # noqa: BLE001 - try the next way
+            except Exception as exc:  # noqa: BLE001 - try the next way
+                try:
+                    st = await self.page.evaluate(
+                        "() => { const c=document.querySelector('button[role=combobox]');"
+                        " return [c&&c.getAttribute('aria-expanded'), document.querySelectorAll('[role=listbox]').length,"
+                        " document.querySelectorAll('[role=option]').length, document.readyState,"
+                        " !!document.querySelector('[data-radix-popper-content-wrapper]')].join('/'); }")
+                except Exception as e2:  # noqa: BLE001
+                    st = f'eval failed {type(e2).__name__}'
+                notes.append(f'{how}: {type(exc).__name__} state={st}')
                 await self.page.keyboard.press('Escape')
                 await self.page.wait_for_timeout(1200)
         print(f"[studio] list {op['sel']!r} opened by: {opened or 'nothing worked'}", flush=True)
-        await self._visible(option.first, f"option {op['option']!r}")
+        try:
+            await self._visible(option.first, f"option {op['option']!r}")
+        except StudioError as exc:
+            raise StudioError(f'{exc} | open attempts: ' + '; '.join(notes) + f' | console: {self._console[-3:]}') from exc
         ox, oy = await self._target(option.first, f"option {op['option']!r}", focus=False)
         await self._click_at(ox, oy)
         await self._pause(0.2)
