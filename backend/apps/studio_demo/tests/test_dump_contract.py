@@ -36,7 +36,44 @@ ENDPOINTS = [
     ('announcements', 'GET', '/announcements/announcements/', None),
     ('school_settings', 'GET', '/schools/settings/', None),
     ('hierarchy_staff', 'GET', '/schools/hierarchy/staff/', None),
+    ('registry_my_apps', 'GET', '/registry/my-apps/', None),
+    ('platform_settings', 'GET', '/platform/settings/', None),
+    ('platform_events', 'GET', '/platform/events/', None),
+    ('community_blogs', 'GET', '/community/blogs/', None),
+    ('community_testimonials', 'GET', '/community/testimonials/', None),
+    ('ai_credits', 'GET', '/ai/credits/', None),
+    ('notifications', 'GET', '/notifications/notifications/', None),
+    ('notifications_unread', 'GET', '/notifications/notifications/unread_count/', None),
+    ('surveys', 'GET', '/surveys/', None),
+    ('staff_remarks', 'GET', '/staff-remarks/remarks/', None),
+    ('staff_remarks_mine', 'GET', '/staff-remarks/remarks/my_remarks/', None),
+    ('sub_schools_of_school', 'GET', '/schools/{school}/sub-schools/', None),
+    ('config_cameroon', 'GET', '/config/cameroon/', None),
+    ('hierarchy_subjects', 'GET', '/schools/hierarchy/subjects/', None),
+    ('hierarchy_sub_admins', 'GET', '/schools/hierarchy/sub-admins/', None),
+    ('school_settings_detail', 'GET', '/schools/settings/{school}/', None),
+    ('secondary_setup_summary', 'GET', '/schools/hierarchy/secondary-setup-summary/', None),
+    ('announcement_audiences', 'GET', '/announcements/announcements/audiences/', None),
+    ('my_announcements', 'GET', '/announcements/announcements/my_announcements/', None),
+    ('platform_fees', 'GET', '/platform/fees/', None),
+    ('schools_list', 'GET', '/schools/schools/', None),
+    ('school_my_school', 'GET', '/schools/schools/my_school/', None),
+    ('students_registry_summary', 'GET', '/students/students/registry_summary/', None),
+    ('students_honour_roll', 'GET', '/students/students/honour_roll/', None),
+    ('students_class_list', 'GET', '/students/students/class_list/', None),
+    ('users_by_school', 'GET', '/users/by_school/', None),
+    ('attendance_records', 'GET', '/attendance/records/', None),
+    ('attendance_records_summary', 'GET', '/attendance/records/summary/', None),
+    ('fees_student_school_fees', 'GET', '/fees/student-school-fees/', None),
+    ('fees_student_school_fees_summary', 'GET', '/fees/student-school-fees/summary/', None),
+    ('grades_sequences', 'GET', '/grades/sequences/', None),
+    ('orders_my_referral', 'GET', '/orders/orders/my-referral/', None),
 ]
+
+
+#: Endpoints whose whole answer (not just its shape) is shipped to the Local Engine as a static body: school-independent settings and
+#: catalogues that the offline edition serves as they are (with small adjustments in code). Fake demo data only.
+STATIC = ['config_cameroon', 'registry_my_apps', 'platform_settings', 'announcement_audiences', 'ai_credits']
 
 
 def shape(value, depth=0):
@@ -75,6 +112,11 @@ class DumpApiContract(TestCase):
             entry = {'method': method, 'path': path, 'status': r.status_code}
             try:
                 entry['shape'] = shape(r.json())
+                if name in STATIC:
+                    static_dir = os.path.join(os.path.dirname(OUT), 'static')
+                    os.makedirs(static_dir, exist_ok=True)
+                    with open(os.path.join(static_dir, f'{name}.json'), 'w', encoding='utf-8') as fh:
+                        json.dump(r.json(), fh, indent=1, sort_keys=True, ensure_ascii=False)
             except Exception:  # noqa: BLE001
                 entry['shape'] = None
             out[name] = entry

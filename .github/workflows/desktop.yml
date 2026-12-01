@@ -125,6 +125,26 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
 
+      - name: Build the Local Engine (offline edition)
+        run: npm run build:engine
+
+      # Proves the engine and its SQLite driver load under Electron's own Node on Windows, before anything is packaged.
+      - name: Smoke test the Local Engine under Electron
+        shell: bash
+        run: |
+          ELECTRON_RUN_AS_NODE=1 EDUIGNITE_DATA_DIR="$RUNNER_TEMP/engine-smoke" EDUIGNITE_ENGINE_PORT=34698 \
+            node_modules/electron/dist/electron.exe ../local-engine/dist-electron/engine.js &
+          pid=$!
+          code=000
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 2
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:34698/api/v1/auth/me/ || true)
+            [ "$code" = "401" ] && break
+          done
+          kill $pid 2>/dev/null || true
+          echo "The engine answered $code (401 is correct: no sign-in yet)."
+          test "$code" = "401"
+
       - name: Build Next.js (standalone) + prepare
         run: npm run app:build
 

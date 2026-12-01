@@ -16,7 +16,9 @@
     "app:build": "npm run build && npm run prepare:standalone",
     "electron:start": "electron .",
     "dist:win": "electron-builder --win --publish never",
-    "dist:linux": "electron-builder --linux --publish never"
+    "dist:linux": "electron-builder --linux --publish never",
+    "test:electron": "node --test electron/mode.test.js",
+    "build:engine": "npm --prefix ../local-engine install --no-audit --no-fund --ignore-scripts && npm --prefix ../local-engine run build && node ../local-engine/scripts/package-for-electron.js --platform win32 --arch x64"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.3",

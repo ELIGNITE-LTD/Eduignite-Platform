@@ -5,6 +5,9 @@ import { openDatabase, type Db } from './db/connection';
 import { createHttpServer, Router } from './http/server';
 import { registerAuth } from './api/auth';
 import { registerSchools } from './api/schools';
+import { registerShell } from './api/shell';
+import { registerLists } from './api/lists';
+import { registerPeople } from './api/people';
 
 export interface EngineOptions {
   /** Folder holding the encrypted database, its key and the signing secret. */
@@ -25,6 +28,9 @@ export function buildRouter(): Router {
   const router = new Router();
   registerAuth(router);
   registerSchools(router);
+  registerLists(router);
+  registerPeople(router);
+  registerShell(router);
   return router;
 }
 

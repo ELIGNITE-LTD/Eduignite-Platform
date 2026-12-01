@@ -26,6 +26,7 @@ interface Route {
   pattern: RegExp;
   handler: Handler;
   public?: boolean;
+  wild: number;
 }
 
 export class Router {
@@ -33,7 +34,10 @@ export class Router {
 
   add(method: string, path: string, handler: Handler, options: { public?: boolean } = {}): this {
     const pattern = new RegExp('^' + path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)') + '$');
-    this.routes.push({ method, pattern, handler, public: options.public });
+    this.routes.push({ method, pattern, handler, public: options.public, wild: (path.match(/\{/g) ?? []).length });
+    // Literal paths beat paths with placeholders: '/schools/hierarchy/classes/' must never be read as a school called "hierarchy".
+    // Array.prototype.sort is stable, so routes of equal specificity keep the order they were added in.
+    this.routes.sort((a, b) => a.wild - b.wild);
     return this;
   }
 

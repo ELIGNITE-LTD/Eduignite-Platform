@@ -1,0 +1,21 @@
+{
+ "confirm_above_credits": 30,
+ "currency": "XAF",
+ "daily_free_limit": 100,
+ "daily_free_remaining": 100,
+ "exhausted": false,
+ "free_mode": true,
+ "held": 0,
+ "is_guest": false,
+ "low_balance": false,
+ "low_balance_threshold": 20,
+ "max_purchase_credits": 100000,
+ "min_purchase_credits": 100,
+ "next_reset_at": "2026-12-02T00:00:00+01:00",
+ "purchased_balance": 0,
+ "purchases_enabled": false,
+ "timezone": "Africa/Douala",
+ "total_available": 100,
+ "unlimited": true,
+ "used_today": 0
+}

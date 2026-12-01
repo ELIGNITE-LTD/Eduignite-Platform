@@ -6,11 +6,12 @@
 // in a BrowserWindow, so the UI, styling and behaviour are byte-identical to
 // the web application. It talks to the same api.eduignite.online backend.
 
-const { app, BrowserWindow, shell, Menu, session } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, ipcMain } = require('electron');
 const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const { initAutoUpdater } = require('./autoUpdate');
+const modeLib = require('./mode');
 
 // The renderer is served from http://127.0.0.1 but the API lives on
 // api.eduignite.online, which only allow-lists the web domain. A browser would
@@ -23,11 +24,13 @@ const API_HOSTS = [
   'http://api.eduignite.online/*',
 ];
 
-function installCorsBypass() {
-  session.defaultSession.webRequest.onHeadersReceived(
-    { urls: API_HOSTS },
-    (details, callback) => {
-      const responseHeaders = details.responseHeaders || {};
+// Electron allows one onHeadersReceived listener per session, so this one handles both jobs: the cloud API's CORS headers (online), and the
+// page's own Content-Security-Policy when the app talks to a local engine or a school server instead (see mode.js).
+function installHeaderHooks() {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const responseHeaders = details.responseHeaders || {};
+    const isApi = API_HOSTS.some((h) => details.url.startsWith(h.replace('/*', '')));
+    if (isApi) {
       for (const key of Object.keys(responseHeaders)) {
         if (key.toLowerCase().startsWith('access-control-')) {
           delete responseHeaders[key];
@@ -38,9 +41,15 @@ function installCorsBypass() {
         'GET,POST,PUT,PATCH,DELETE,OPTIONS',
       ];
       responseHeaders['Access-Control-Allow-Headers'] = ['*'];
-      callback({ responseHeaders });
+    } else if (details.url.startsWith(APP_URL) && modeLib.apiBaseFor(runtimeMode)) {
+      for (const key of Object.keys(responseHeaders)) {
+        if (key.toLowerCase() === 'content-security-policy') {
+          responseHeaders[key] = responseHeaders[key].map((v) => modeLib.cspForMode(v, runtimeMode));
+        }
+      }
     }
-  );
+    callback({ responseHeaders });
+  });
 }
 
 const PORT = 34613;
@@ -48,7 +57,34 @@ const HOST = '127.0.0.1';
 const APP_URL = `http://${HOST}:${PORT}`;
 
 let serverProcess = null;
+let engineProcess = null;
 let mainWindow = null;
+// How this installation runs (online, offline, or a computer on a school server's network). EDUIGNITE_MODE overrides it for testing.
+let runtimeMode = { mode: 'online' };
+
+function resolveMode() {
+  const forced = process.env.EDUIGNITE_MODE;
+  if (forced && modeLib.MODES.includes(forced) && forced !== 'client') return { mode: forced };
+  return modeLib.loadMode(app.getPath('userData'));
+}
+
+function engineEntry() {
+  // Packaged: copied to resources/local-engine by electron-builder extraResources. Dev: the engine's own build output.
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'local-engine', 'engine.js')
+    : path.join(__dirname, '..', '..', 'local-engine', 'dist-electron', 'engine.js');
+}
+
+function startEngine() {
+  // The engine carries its own SQLite driver (built for Electron) in a node_modules folder beside it, so it needs nothing from the app.
+  engineProcess = spawn(process.execPath, [engineEntry()], {
+    cwd: path.dirname(engineEntry()),
+    env: modeLib.engineEnv(app.getPath('userData'), runtimeMode),
+    stdio: 'inherit',
+  });
+  engineProcess.on('error', (err) => console.error('[local-engine] failed to start:', err));
+  engineProcess.on('exit', (code) => console.log('[local-engine] exited with', code));
+}
 
 function serverEntry() {
   // Packaged: copied to resources/next-server via electron-builder extraResources.
@@ -158,7 +194,13 @@ function createWindow() {
 app.setAppUserModelId('online.eduignite.desktop');
 
 app.whenReady().then(() => {
-  installCorsBypass();
+  runtimeMode = resolveMode();
+  // The page asks, before any of its own scripts run, how to reach its API (see preload.js).
+  ipcMain.on('runtime:get', (event) => {
+    event.returnValue = { mode: runtimeMode.mode, apiBase: modeLib.apiBaseFor(runtimeMode) };
+  });
+  installHeaderHooks();
+  if (runtimeMode.mode === 'offline') startEngine();
   startServer();
   createWindow();
   app.on('activate', () => {
@@ -170,6 +212,10 @@ function shutdown() {
   if (serverProcess && !serverProcess.killed) {
     serverProcess.kill();
     serverProcess = null;
+  }
+  if (engineProcess && !engineProcess.killed) {
+    engineProcess.kill();
+    engineProcess = null;
   }
 }
 

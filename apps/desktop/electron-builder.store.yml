@@ -24,6 +24,9 @@ extraResources:
     filter:
       - "**/*"
       - "!**/*.map"
+  # The Local Engine (offline edition): one bundled file plus its schema. Only started when the installation runs offline.
+  - from: ../local-engine/dist-electron
+    to: local-engine
 
 asar: true
 compression: normal

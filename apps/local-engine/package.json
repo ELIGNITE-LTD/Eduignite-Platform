@@ -8,7 +8,7 @@
     "dev": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --outfile=dist/engine.js --external:better-sqlite3-multiple-ciphers"
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --outfile=dist/engine.js --external:better-sqlite3-multiple-ciphers && node scripts/copy-schema.js"
   },
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "^12.11.1"

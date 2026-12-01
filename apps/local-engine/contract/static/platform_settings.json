@@ -1,0 +1,16 @@
+{
+ "billing_cycle": "",
+ "contact_email": "info@eduignite.online",
+ "contact_phone": null,
+ "fees": {},
+ "honour_roll_threshold": "12.00",
+ "logo": null,
+ "maintenance_mode": false,
+ "maintenance_scope": "both",
+ "name": "EduIgnite",
+ "payment_deadline": null,
+ "payment_deadline_by_category": {},
+ "per_student_fee": "0.00",
+ "per_student_fee_by_category": {},
+ "tutorial_links": {}
+}
