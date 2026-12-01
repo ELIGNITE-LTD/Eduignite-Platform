@@ -101,7 +101,9 @@ function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
-  initAutoUpdater(mainWindow);
+  // A Microsoft Store package is updated by the Store. Starting electron-updater there would offer installers that cannot
+  // replace a Store-installed app, so it only runs for the direct-download build.
+  if (!process.windowsStore) initAutoUpdater(mainWindow);
 
   const splash = new BrowserWindow({
     width: 420,

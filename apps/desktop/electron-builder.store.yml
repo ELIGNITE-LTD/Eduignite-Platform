@@ -1,0 +1,52 @@
+# Microsoft Store package (MSIX family, built by the "Desktop: Microsoft Store package" workflow).
+#
+# Kept separate from electron-builder.yml on purpose: the Store build has no NSIS installer and no in-app updater (the Store
+# updates the app), and its identity comes from the owner's Partner Center account. The first block repeats the parts both
+# builds share; keep them in step with electron-builder.yml.
+#
+# The three identity values come from Partner Center > the app > Product identity, and are set as GitHub repository variables:
+#   MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER (looks like CN=...), MS_STORE_PUBLISHER_DISPLAY_NAME
+appId: online.eduignite.desktop
+productName: EduIgnite
+copyright: EduIgnite
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - electron/**/*
+  - package.json
+
+extraResources:
+  - from: .next/standalone
+    to: next-server
+    filter:
+      - "**/*"
+      - "!**/*.map"
+
+asar: true
+compression: normal
+
+# No update feed: the Store delivers updates, and electron/main.js does not start electron-updater inside a Store package.
+publish: null
+
+win:
+  target:
+    - target: appx
+      arch:
+        - x64
+  icon: build/icon.ico
+
+appx:
+  applicationId: EduIgnite
+  identityName: ${env.MS_STORE_IDENTITY_NAME}
+  publisher: ${env.MS_STORE_PUBLISHER}
+  publisherDisplayName: ${env.MS_STORE_PUBLISHER_DISPLAY_NAME}
+  displayName: EduIgnite
+  languages:
+    - en-US
+    - fr-FR
+  backgroundColor: "#10243a"
+  showNameOnTiles: false
+  artifactName: EduIgnite-Store-${version}.${ext}
