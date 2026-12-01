@@ -43,9 +43,10 @@ export function deletesIn(daysLeft: number | null | undefined, fr: boolean): str
 export function statusLabel(status: StudioJobStatus, fr: boolean): string {
   const labels: Record<StudioJobStatus, [string, string]> = {
     queued: ["Waiting for tonight", "En attente de cette nuit"],
-    studying: ["Studying the app", "Etude de l'application"],
-    recording: ["Recording", "Enregistrement"],
-    editing: ["Editing", "Montage"],
+    // The three working phases all show as "Generating"; the detail line under the title still says which step it is on.
+    studying: ["Generating", "Génération en cours"],
+    recording: ["Generating", "Génération en cours"],
+    editing: ["Generating", "Génération en cours"],
     ready: ["Ready", "Pret"],
     failed: ["Failed", "Echec"],
     cancelled: ["Cancelled", "Annule"],
