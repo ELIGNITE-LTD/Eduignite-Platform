@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status]
+        options: [install, start, stop, reset, status, run-now]
 
 concurrency:
   group: studio-server
@@ -72,6 +72,10 @@ jobs:
             start)  new "$ENVS bash $SRC/infra/studio/start.sh" ;;
             stop)   new "$ENVS bash $SRC/infra/studio/stop.sh" ;;
             reset)  new "$ENVS bash $SRC/infra/studio/reset.sh" ;;
+            run-now)
+              # Owner-approved daytime test: let the jobs already waiting in the Studio start without waiting for the night window.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; print('waiting jobs set to run now:', VideoJob.objects.filter(status='queued').update(run_now=True))\""
+              ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
               new "df -h --output=avail /opt/eduignite | tail -1 | xargs echo 'free disk:'; free -m | awk '/Mem:/ {print \"available MB:\", \$7}'"
