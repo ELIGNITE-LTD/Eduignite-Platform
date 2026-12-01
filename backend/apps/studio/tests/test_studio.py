@@ -108,8 +108,8 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         topics = self.client.get(BASE + 'topics/').json()
         by_slug = {t['slug']: t for t in topics}
         self.assertEqual(by_slug['secondary-setup-school']['status'], 'ready')
-        self.assertEqual(len(topics), 9)
-        self.assertEqual([t['slug'] for t in topics if t['status'] == 'ready'], ['secondary-setup-school'])
+        self.assertEqual(len(topics), 10)  # nine tutorials and the commercial
+        self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'), ['commercial-eduignite', 'secondary-setup-school'])
         self.assertEqual([t['level'] for t in topics][:5], ['secondary'] * 5)
 
     def test_request_defaults_and_validation(self):

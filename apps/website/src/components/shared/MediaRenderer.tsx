@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 
 interface MediaRendererProps {
   imageUrl?: string | null;
@@ -68,15 +69,18 @@ export function MediaRenderer({
 
   if (video && isDirectVideo(video)) {
     return (
-      <video
-        className={`w-full rounded-xl bg-slate-950 object-cover ${className}`}
-        controls
-        playsInline
-        preload="metadata"
-        poster={image || undefined}
-      >
-        <source src={video} />
-      </video>
+      <div className="relative">
+        <video
+          className={`w-full rounded-xl bg-slate-950 object-cover ${className}`}
+          controls
+          playsInline
+          preload="metadata"
+          poster={image || undefined}
+        >
+          <source src={video} />
+        </video>
+        <CompressVideoButton url={video} />
+      </div>
     );
   }
 

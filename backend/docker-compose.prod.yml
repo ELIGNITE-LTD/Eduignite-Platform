@@ -70,9 +70,13 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    # -Q celery,media: the normal queue plus video compression (one at a time, see core.media_lock).
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2", "-Q", "celery,media"]
+    environment:
+      STUDIO_ROOT: /app/studio_data
     volumes:
       - /opt/eduignite/media:/app/media
+      - /opt/eduignite/studio:/app/studio_data
     depends_on:
       db:
         condition: service_healthy

@@ -1,3 +1,4 @@
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import Link from "next/link";
 import { ArrowRight, Play, Quote, Star } from "lucide-react";
 import type { BlogSummary, GalleryItem, Testimonial } from "@/lib/public-site";
@@ -183,7 +184,7 @@ export function GalleryTile({ item }: { item: GalleryItem }) {
           {embed ? (
             <VideoEmbed url={item.url} title={item.title} />
           ) : (
-            <video src={item.url} controls preload="metadata" className="h-full w-full object-cover" />
+            <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-cover" /><CompressVideoButton url={item.url} /></div>
           )}
         </div>
         <figcaption className="bg-white p-5">
@@ -244,7 +245,7 @@ export function VideoFeature({ item }: { item: GalleryItem }) {
         {embed ? (
           <VideoEmbed url={item.url} title={item.title} />
         ) : (
-          <video src={item.url} controls preload="metadata" className="h-full w-full object-cover" />
+          <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-cover" /><CompressVideoButton url={item.url} /></div>
         )}
       </div>
     </div>

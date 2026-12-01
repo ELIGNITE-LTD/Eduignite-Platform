@@ -192,6 +192,48 @@ def execute_job(job):
     notify_ready(job)
 
 
+VIDEO_KINDS = ('laptop', 'phone')
+
+
+def compress_job(job_id, kinds=None) -> dict:
+    """Make a ready job's videos much lighter. The new file sits beside the original (which is deleted with the job, as always),
+    and the job points at the light one, so streaming and downloading use it from then on. Runs on the site's ``media`` queue, one
+    video at a time, so the site stays fast. Returns the per-video result."""
+    from core import video_compress
+
+    job = VideoJob.objects.filter(pk=job_id, status=JobStatus.READY).first()
+    if job is None:
+        return {}
+    wanted = [k for k in (kinds or VIDEO_KINDS) if k in VIDEO_KINDS and (job.outputs or {}).get(k)]
+    root = job_dir(job.id).resolve()
+    for kind in wanted:
+        state = (job.compression or {}).get(kind, {})
+        if state.get('state') in ('done', 'running'):
+            continue
+        rel = job.outputs[kind]
+        src = (root / rel).resolve()
+        if root not in src.parents or not src.is_file():
+            continue
+        VideoJob.objects.filter(pk=job.pk).update(compression={**(job.compression or {}), kind: {'state': 'running'}})
+        job.refresh_from_db()
+        dst = src.with_name(f'{src.stem}-light.mp4')
+        try:
+            result = video_compress.compress_file(src, dst)
+            if result.replaced:
+                job.refresh_from_db()
+                job.outputs = {**job.outputs, kind: str(dst.relative_to(root))}
+                job.sizes = {**job.sizes, kind: result.after}
+                job.compression = {**job.compression, kind: {'state': 'done', 'before': result.before, 'after': result.after}}
+            else:
+                job.refresh_from_db()
+                job.compression = {**job.compression, kind: {'state': 'skipped', 'before': result.before, 'after': result.before, 'note': result.note}}
+        except video_compress.CompressError as exc:
+            job.refresh_from_db()
+            job.compression = {**job.compression, kind: {'state': 'failed', 'note': str(exc)}}
+        job.save(update_fields=['outputs', 'sizes', 'compression'])
+    return job.compression
+
+
 def notify_ready(job):
     """Email the CEO and CTO that a video is waiting in the Studio. Never raises: a mail problem must not undo a video."""
     try:

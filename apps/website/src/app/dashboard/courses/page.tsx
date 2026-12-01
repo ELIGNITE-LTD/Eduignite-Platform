@@ -1,6 +1,7 @@
 
 "use client";
 
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -1033,12 +1034,15 @@ export default function CoursesPage() {
             </DialogHeader>
             <div className="aspect-video w-full flex items-center justify-center bg-slate-900 pt-20">
               {previewMaterial?.type === 'video' ? (
-                <video 
-                  controls 
-                  autoPlay 
-                  className="w-full h-full max-h-[70vh] object-contain"
-                  src={previewMaterial.fileUrl}
-                />
+                <div className="relative h-full w-full">
+                  <video 
+                    controls 
+                    autoPlay 
+                    className="w-full h-full max-h-[70vh] object-contain"
+                    src={previewMaterial.fileUrl}
+                  />
+                  <CompressVideoButton url={previewMaterial.fileUrl} />
+                </div>
               ) : previewMaterial?.type === 'image' ? (
                 <img 
                   src={previewMaterial.fileUrl} 

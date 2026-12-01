@@ -50,6 +50,8 @@ export interface StudioJob {
   files: StudioFileKind[];
   sizes: Partial<Record<StudioFileKind, number>>;
   duration_seconds: number | null;
+  /** Per video: waiting, running, done, skipped (already light) or failed; with sizes in bytes. */
+  compression?: Partial<Record<"laptop" | "phone", { state: "waiting" | "running" | "done" | "skipped" | "failed"; before?: number; after?: number; note?: string }>>;
 }
 
 export interface StudioJobList {
@@ -88,6 +90,10 @@ export const studioService = {
   },
   async cancel(id: string): Promise<StudioJob> {
     const { data } = await apiClient.post(`${BASE}jobs/${id}/cancel/`);
+    return data;
+  },
+  async compress(id: string, kinds?: StudioFormat[]): Promise<StudioJob> {
+    const { data } = await apiClient.post(`${BASE}jobs/${id}/compress/`, kinds ? { kinds } : {});
     return data;
   },
   async remove(id: string): Promise<void> {

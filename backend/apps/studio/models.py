@@ -101,6 +101,8 @@ class VideoJob(models.Model):
     #: kind -> size in bytes.
     sizes = models.JSONField(default=dict, blank=True)
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    #: kind -> {"state": "waiting|running|done|skipped|failed", "before": bytes, "after": bytes, "note": str} for the compress button.
+    compression = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['-created_at']
