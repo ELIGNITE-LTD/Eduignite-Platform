@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { ENGINE_PORT, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl } = require('./mode');
+const { ENGINE_PORT, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, levelToCategory, setupPayload, isFirstRun, networkAddresses } = require('./mode');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mode-'));
 const CSP = "default-src 'self'; connect-src 'self' https://api.eduignite.online wss: https:; frame-src 'self'; upgrade-insecure-requests";
@@ -57,4 +57,37 @@ test('the engine listens on this computer only unless server mode is on', () => 
   assert.equal(engineEnv('/u', { mode: 'offline' }, {}).EDUIGNITE_ENGINE_HOST, '127.0.0.1');
   assert.equal(engineEnv('/u', { mode: 'offline', serverMode: true }, {}).EDUIGNITE_ENGINE_HOST, '0.0.0.0');
   assert.equal(engineEnv('/u', { mode: 'offline' }, {}).ELECTRON_RUN_AS_NODE, '1');
+});
+
+test('the first run is the one with no saved choice', () => {
+  const d = dir();
+  assert.equal(isFirstRun(d), true);
+  saveMode(d, { mode: 'offline' });
+  assert.equal(isFirstRun(d), false);
+});
+
+test('school levels map to the cloud education categories', () => {
+  assert.equal(levelToCategory('nursery'), 'basic');
+  assert.equal(levelToCategory('primary'), 'basic');
+  assert.equal(levelToCategory('secondary'), 'secondary');
+  assert.equal(levelToCategory('higher'), 'higher');
+  assert.equal(levelToCategory('anything else'), 'secondary');
+});
+
+test('the setup form becomes the engine setup request, trimmed, with the password untouched', () => {
+  const p = setupPayload({ school_name: '  GBHS Bamenda ', short_name: ' gbhs', level: 'primary', principal_name: 'A B', admin_password: ' pass word 1 ', city: 'Bamenda' });
+  assert.equal(p.school_name, 'GBHS Bamenda');
+  assert.equal(p.short_name, 'gbhs');
+  assert.equal(p.education_category, 'basic');
+  assert.equal(p.admin_password, ' pass word 1 ');
+  assert.equal(p.region, '');
+});
+
+test('only the school network addresses are offered to other computers', () => {
+  const nics = {
+    lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }],
+    wifi: [{ family: 'IPv4', address: '192.168.1.20', internal: false }, { family: 'IPv6', address: 'fe80::1', internal: false }],
+    wan: [{ family: 'IPv4', address: '41.202.1.9', internal: false }],
+  };
+  assert.deepEqual(networkAddresses(nics), ['http://192.168.1.20:34614']);
 });

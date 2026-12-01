@@ -82,4 +82,38 @@ function engineEnv(userData, m, base = process.env) {
   };
 }
 
-module.exports = { ENGINE_PORT, MODES, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, isPrivateHost, modeFile };
+/** The levels a school picks at setup map to the cloud's three education categories. */
+function levelToCategory(level) {
+  if (level === 'nursery' || level === 'primary') return 'basic';
+  if (level === 'higher') return 'higher';
+  return 'secondary';
+}
+
+/** What the first-run form sends becomes the Local Engine's setup request. */
+function setupPayload(form) {
+  const t = (v) => String(v == null ? '' : v).trim();
+  return {
+    school_name: t(form.school_name), short_name: t(form.short_name), principal_name: t(form.principal_name), admin_password: String(form.admin_password || ''),
+    education_category: levelToCategory(form.level), region: t(form.region), city: t(form.city), phone: t(form.phone), email: t(form.email),
+  };
+}
+
+/** True the first time the app runs on this computer: no choice has been made yet. */
+function isFirstRun(userData) {
+  return !fs.existsSync(modeFile(userData));
+}
+
+/** The addresses other computers on the school network can use to reach this one (private IPv4 addresses only). */
+function networkAddresses(interfaces, port = ENGINE_PORT) {
+  const out = [];
+  for (const list of Object.values(interfaces || {})) {
+    for (const i of list || []) {
+      if (i.family === 'IPv4' && !i.internal && isPrivateHost(i.address)) out.push(`http://${i.address}:${port}`);
+    }
+  }
+  return out;
+}
+
+module.exports = {
+  networkAddresses,
+  levelToCategory, setupPayload, isFirstRun, ENGINE_PORT, MODES, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, isPrivateHost, modeFile };
