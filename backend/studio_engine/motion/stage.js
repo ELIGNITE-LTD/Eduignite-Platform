@@ -215,8 +215,8 @@
     const ring = [0, 1, 2].map(i => el('div', 'abs', c, `border:${3 * U}px solid rgba(103,208,228,.5);border-radius:50%;left:${W / 2}px;top:${H * .38}px;width:0;height:0`));
     const logo = logoBlock(c, (V ? 170 : 190) * U, `top:${H * .38 - 110 * U}px`);
     const hd = words(c, spec.headline, 'h1', `position:absolute;left:${W * .08}px;width:${W * .84}px;top:${H * .38 + 150 * U}px;text-align:center;font-size:${(V ? 66 : 64) * U}px;perspective:900px`);
-    const pill = el('div', 'chip', c, `font-size:${(V ? 52 : 50) * U}px;padding:${22 * U}px ${52 * U}px;left:50%;top:${H * .38 + (V ? 500 : 410) * U}px;background:#67d0e4;color:#06202e;transform:translateX(-50%)`); pill.textContent = spec.url;
-    const sub = el('div', 'abs', c, `left:0;right:0;top:${H * .38 + (V ? 620 : 520) * U}px;text-align:center;font-size:${30 * U}px;font-weight:600;color:rgba(255,255,255,.7);letter-spacing:.02em`); sub.textContent = spec.sub;
+    const pill = el('div', 'chip', c, `font-size:${(V ? 52 : 50) * U}px;padding:${22 * U}px ${52 * U}px;left:50%;top:${H * .38 + (V ? 440 : 330) * U}px;background:#67d0e4;color:#06202e;transform:translateX(-50%)`); pill.textContent = spec.url;
+    const sub = el('div', 'abs', c, `left:0;right:0;top:${H * .38 + (V ? 560 : 440) * U}px;text-align:center;font-size:${30 * U}px;font-weight:600;color:rgba(255,255,255,.7);letter-spacing:.02em`); sub.textContent = spec.sub;
     s.update = (t, g) => {
       const lp = E.out3(seg(t, .1, .8)); logo.style.opacity = lp; logo.style.transform = `translateY(${(1 - lp) * 30 * U}px) scale(${.85 + .15 * lp})`;
       ring.forEach((r, i) => { const p = ((t * .5 + i / 3) % 1), d = p * W * 1.1; r.style.width = r.style.height = d + 'px'; r.style.left = (W / 2 - d / 2) + 'px'; r.style.top = (H * .38 - d / 2) + 'px'; r.style.opacity = (1 - p) * .5; });
