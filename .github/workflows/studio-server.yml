@@ -82,6 +82,7 @@ jobs:
               ;;
             logs)
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 1500 --no-color studio-worker 2>&1 | grep -viE 'password|secret|token|key=|authorization' | grep -E '\[studio\]' | cut -c1-1200 | tail -12"
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'echo code-has-diagnostics: $(grep -c \"open attempts\" /app/studio_engine/driver.py); ls -l --time-style=+%H:%M /app/studio_engine/driver.py'; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -c .; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -iE 'opened by|list .css' | cut -c1-1200 | tail -5"
               ;;
             request-test)
               # Queue one English laptop+phone test video for the first ready topic, to start now (owner-approved daytime test).
