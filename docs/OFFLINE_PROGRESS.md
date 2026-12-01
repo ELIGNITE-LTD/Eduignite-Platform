@@ -33,7 +33,7 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 | Registry declares offline support per module | done, merged (PR 269) |
 | Online apps offline layer (account-bound outbox, sign-in pause, offline pack, longer cache, status, settings card) | merged (PR 270), website build verified |
 | Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | DONE and verified: the workflow `Desktop - Microsoft Store package` builds a 298 MB test package on a Windows runner (run 46745436030). Waiting for the owner's Partner Center identity (variables) and credentials (secrets) per `docs/MICROSOFT_STORE.md`, then run it with submit ticked. Not yet verified: the installed package running (read-only install folder) |
-| Local Engine (same REST contract over encrypted SQLite), secondary and primary | merged (PR 274): `apps/local-engine` serves login, me, refresh, students, school, classes with 11 contract tests; schema generated from the cloud models. Next endpoints: users, attendance, grades, fees, announcements, hierarchy, writes |
+| Local Engine (same REST contract over encrypted SQLite), secondary and primary | merged (PR 274, 276): `apps/local-engine` has 56 contract tests: sign-in, me, students (+summary, honour roll, class list), school, classes, sections, subjects, staff, users, fee structures, announcements, attendance (sessions, records, summary), sequences, marks, setup checklist and the shared-screen endpoints. The real web UI signs in and renders its dashboard against it. NEXT: WRITES (see below) |
 | School server mode (many computers on the school network) | not started |
 | Unified first-run setup (online or offline, level, Companion activation) | not started |
 | Companion narrowed to licence and update bridge | not started |
@@ -52,6 +52,22 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 - Transport swap happens in the desktop shell: in offline mode Electron redirects requests for `https://api.eduignite.online/api/v1/*` to the engine
   (`http://127.0.0.1:34614/api/v1/*`, or the school server's address for other computers), so the web UI needs no change.
 
+## How to drive the real UI against the engine (the loop that finds what is missing)
+
+1. `cd apps/website && NEXT_PUBLIC_API_URL=http://127.0.0.1:34614/api/v1 NEXT_PUBLIC_APP_URL=http://127.0.0.1:34613 npx next build` (about 8 minutes; it overwrites `.next`).
+2. Start the engine on 34614 with a seeded school (`tests/helpers.ts` `seed`), and `npx next start -p 34613` in `apps/website`.
+3. Drive it with Playwright (sign in as DEMO-ADMIN / Demo@Studio2026, visit `/dashboard/...`) and list every API call that is 4xx. Each one is an endpoint to add:
+   record its cloud shape (add to `ENDPOINTS` in `backend/apps/studio_demo/tests/test_dump_contract.py`, run with `DUMP_API_CONTRACT`), implement the handler,
+   add it to `tests/shapes.test.ts`. Literal routes win over `{id}` routes automatically.
+4. Remaining read gaps seen: `/students/students/` filters, `fees/student-school-fees` real data (currently empty), payments list, timetable, exams.
+
+## WRITES still to build in the engine (the operational core), in this order
+
+students (create, patch, delete, bulk), hierarchy setup (quick setup, classes, sections, class subjects, class masters), staff accounts (create users with
+matricule generation `backend/apps/users/matricules.py`), attendance (create sessions with records, idempotent by `client_ref`), marks (bulk create/update by
+sequence), fee structures and cash/bank payments with receipts, announcements. For each: read the cloud view/serializer, port its validation, add tests that
+compare the response shape and check the effect in the database. Use `insertRow` (fills Django defaults from `cloud_shaped.meta.json`).
+
 ## Next steps, in order
 
 1. Merge PR 270 after the website build passes; confirm the deploy is healthy.
@@ -60,8 +76,7 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
    Store logo set; disable electron-updater in the Store build; a Partner Center submission workflow that reads
    `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_STORE_APP_ID` secrets and is manual-dispatch only. Write `docs/MICROSOFT_STORE.md`
    telling the owner exactly what to create and which secrets to set.
-3. Grow the Local Engine endpoint by endpoint (users, attendance, grades/sequences, fees, announcements, hierarchy setup, writes) following the contract
-   workflow above; wire it into `apps/desktop` (child process plus request redirect) and run the real UI against it in a headless browser.
+3. Local Engine writes (above). The desktop shell already starts the engine in offline mode (`EDUIGNITE_MODE=offline` for testing; the first-run chooser is task 6).
 4. School server mode, unified setup wizard, Companion bridge, then consolidation of the copies.
 
 ## Other threads that are still open
