@@ -41,6 +41,10 @@ export function seed(engine: Engine): Running['ids'] {
       date_of_birth: '2012-03-04', guardian_name: 'Parent', guardian_phone: '+237680000000',
     }).id));
   });
+  const subject = String(insertRow(db, 'grades_subject', { school_id: school, code: 'MTH', name: 'Mathematics', coefficient: 4, level: 'all', is_active: true }).id);
+  insertRow(db, 'grades_classsubject', { school_class_id: klass, subject_id: subject, teacher_id: teacher, type: 'compulsory' });
+  insertRow(db, 'fees_feestructure', { school_id: school, school_class_id: klass, name: 'School fees Form 1', role: 'STUDENT', amount: 50000, currency: 'XAF', academic_year: '2026-2027', due_date: '2026-11-30' });
+  insertRow(db, 'announcements_announcement', { school_id: school, sender_id: admin, title: 'Parents meeting', content: 'Saturday 9:00', target: 'ALL', legacy_target: '' });
   return { school, klass, admin, teacher, students };
 }
 
