@@ -22,7 +22,12 @@ echo "ok: output folder $OUT"
 docker image inspect eduignite-backend:current >/dev/null 2>&1 || { echo "FAIL: image eduignite-backend:current not found (deploy the backend first)."; exit 1; }
 
 # Build at the lowest priority so a build never slows the live site.
-nice -n 19 ionice -c 3 $DC build >/dev/null 2>&1 && echo "ok: images built" || { echo "FAIL: image build failed"; exit 1; }
+LOG=/tmp/studio-build.log
+nice -n 19 ionice -c 3 $DC --progress plain build >"$LOG" 2>&1 && echo "ok: images built" || {
+  echo "FAIL: image build failed. Last lines of the build log (no secrets are printed by a build):"
+  tail -n 40 "$LOG" | cut -c1-220
+  exit 1
+}
 
 # Pre-fetch the voices once (needs outbound access; the worker container has it).
 $DC run --rm --no-deps -T studio-worker python - <<'PY' >/dev/null 2>&1 && echo "ok: voices cached" || echo "warn: voices not cached yet (they download on the first job)"

@@ -29,6 +29,26 @@ def _admin_connection():
     return conn
 
 
+RESET_LOCK_ID = 7_341_902_118  # one number shared by every reset of the demo database
+
+
+class _ResetLock:
+    """Make resets take turns. The demo backend resets the database when it starts (migrate and reseed, about a minute)
+    and the studio worker resets it before every take: without this they wipe each other's work. The lock lives on a
+    connection to the always-present ``postgres`` database and is released when the reset ends."""
+
+    def __enter__(self):
+        self.conn = _admin_connection()
+        self.conn.cursor().execute('SELECT pg_advisory_lock(%s)', [RESET_LOCK_ID])
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            self.conn.cursor().execute('SELECT pg_advisory_unlock(%s)', [RESET_LOCK_ID])
+        finally:
+            self.conn.close()
+
+
 def _snapshot_name() -> str:
     return f"{connection.settings_dict['NAME']}_tpl"
 
@@ -49,6 +69,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         require_demo_mode(db_host=str(connection.settings_dict.get('HOST') or ''))
+        with _ResetLock():
+            self._reset(options)
+
+    def _reset(self, options):
         name, tpl = connection.settings_dict['NAME'], _snapshot_name()
         connection.close()
         if options['fast'] and self._restore(name, tpl):

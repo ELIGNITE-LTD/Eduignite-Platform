@@ -19,6 +19,7 @@ TARGET_LUFS = -16.0
 def _env(n, attack, release):
     e = np.ones(n)
     a, r = int(attack * SR), int(release * SR)
+    a, r = min(a, n // 2), min(r, n // 2)  # a short last segment must still fit its own fades
     if a:
         e[:a] = np.linspace(0, 1, a) ** 2
     if r:

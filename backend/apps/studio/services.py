@@ -189,6 +189,28 @@ def execute_job(job):
     job.set_finished(timezone.now())
     job.save(update_fields=['outputs', 'sizes', 'duration_seconds', 'progress', 'stage', 'status',
                             'finished_at', 'expires_at'])
+    notify_ready(job)
+
+
+def notify_ready(job):
+    """Email the CEO and CTO that a video is waiting in the Studio. Never raises: a mail problem must not undo a video."""
+    try:
+        from django.contrib.auth import get_user_model
+        from django.core.mail import send_mail
+        users = get_user_model().objects.filter(role__in=('CEO', 'CTO'), is_active=True).exclude(email='')
+        to = sorted({u.email for u in users})
+        if not to:
+            return
+        title = job.topic.title_en
+        link = f"{settings.FRONTEND_URL.rstrip('/')}/dashboard/studio"
+        send_mail(
+            subject=f'A new video is ready in the Studio: {title}',
+            message=(f'The tutorial video "{title}" ({job.language.upper()}) has been generated and is waiting in the Studio.\n\n'
+                     f'Watch or download it here: {link}\n\n'
+                     f'It is kept for 7 days, then removed automatically.\n\nEduIgnite Studio'),
+            from_email=None, recipient_list=to, fail_silently=True)
+    except Exception:  # noqa: BLE001
+        logger.exception('Studio ready email failed for job %s', job.id)
 
 
 def _collect_outputs(job, workdir, result):

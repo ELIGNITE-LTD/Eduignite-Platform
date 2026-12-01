@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, tick, clear-failed]
 
 concurrency:
   group: studio-server
@@ -72,6 +72,30 @@ jobs:
             start)  new "$ENVS bash $SRC/infra/studio/start.sh" ;;
             stop)   new "$ENVS bash $SRC/infra/studio/stop.sh" ;;
             reset)  new "$ENVS bash $SRC/infra/studio/reset.sh" ;;
+            run-now)
+              # Owner-approved daytime test: let the jobs already waiting in the Studio start without waiting for the night window.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; print('waiting jobs set to run now:', VideoJob.objects.filter(status='queued').update(run_now=True))\""
+              ;;
+            jobs)
+              # Counts by state only (no names, no titles): the repository is public.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from django.db.models import Count; from apps.studio.models import VideoJob; print('jobs by status:', dict(VideoJob.objects.values_list('status').annotate(n=Count('id')).order_by('status'))); print('run_now jobs:', VideoJob.objects.filter(run_now=True).count()); [print(str(j.id)[:8], j.status, str(j.progress)+'%', '|', (j.stage or '')[:60], '|', (j.error or '')[-900:].replace(chr(10),' '), 'files=' + ','.join(sorted((j.outputs or {}).keys())) + ' dur=' + str(j.duration_seconds) + 's | run_now=' + str(j.run_now), '| started', j.started_at.strftime('%H:%M') if j.started_at else '-') for j in VideoJob.objects.order_by('-created_at')[:6]]\""
+              ;;
+            logs)
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 1500 --no-color studio-worker 2>&1 | grep -viE 'password|secret|token|key=|authorization' | grep -E '\[studio\]' | cut -c1-1200 | tail -12"
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'echo code-has-diagnostics: $(grep -c \"open attempts\" /app/studio_engine/driver.py); ls -l --time-style=+%H:%M /app/studio_engine/driver.py'; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -c .; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -iE 'opened by|list .css' | cut -c1-1200 | tail -5"
+              ;;
+            request-test)
+              # Queue one English laptop+phone test video for the first ready topic, to start now (owner-approved daytime test).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob, TutorialTopic, Kind, Source; from django.contrib.auth import get_user_model; u=get_user_model().objects.filter(role='CEO').order_by('date_joined').first(); t=TutorialTopic.objects.get(slug='secondary-setup-school'); j=VideoJob.objects.create(kind=Kind.TUTORIAL, topic=t, level=t.level, language='en', formats=['laptop','phone'], source=Source.REQUESTED, requested_by=u, run_now=True, stage='Starting within 10 minutes'); print('queued test job', str(j.id)[:8])\""
+              ;;
+            tick)
+              # Ask the runner to look for a waiting job now instead of at the next 10-minute tick.
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker celery -A config call apps.studio.tasks.run_next_video --queue studio 2>&1 | tail -1 | cut -c1-120"
+              ;;
+            clear-failed)
+              # Owner request: remove every failed job (they hold no video; files are removed the same way the Delete button does).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; from apps.studio import services; js=list(VideoJob.objects.filter(status='failed')); [(services.remove_job_files(j.id), j.delete()) for j in js]; print('deleted failed jobs:', len(js))\""
+              ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
               new "df -h --output=avail /opt/eduignite | tail -1 | xargs echo 'free disk:'; free -m | awk '/Mem:/ {print \"available MB:\", \$7}'"

@@ -62,6 +62,12 @@ class Driver:
     def __init__(self, page, *, base_url: str, language: str, human: bool, touch: bool = False,
                  timeline=None, demo_password: str = '', rng_seed: int = 7):
         self.page = page
+        self._console = []
+        try:
+            page.on('pageerror', lambda e: self._console.append(f'pageerror {str(e)[:120]}'))
+            page.on('console', lambda m: self._console.append(f'{m.type} {m.text[:120]}') if m.type == 'error' else None)
+        except Exception:  # noqa: BLE001 - diagnostics only
+            pass
         self.base = base_url.rstrip('/')
         self.lang = language
         self.human = human
@@ -85,11 +91,30 @@ class Driver:
     def _resolve(self, spec):
         return locate(self.page, fill_vars(pick(spec, self.lang), self.vars))
 
+    async def _look(self) -> str:
+        """A short description of what the page shows right now, to put in the error (demo data only)."""
+        try:
+            info = await self.page.evaluate("""() => ({
+              url: location.pathname,
+              lang: document.documentElement.lang,
+              heading: (document.querySelector('h1,h2') || {}).innerText || '',
+              options: [...document.querySelectorAll('[role=option]')].slice(0, 12).map(o => o.innerText.trim()),
+              combos: document.querySelectorAll('[role=combobox]').length,
+              cb0: (() => { const c = document.querySelector('[role=combobox]'); if (!c) return 'none';
+                const r = c.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return [c.getAttribute('aria-expanded'), c.getAttribute('data-state'), c.disabled, Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height),
+                  'on top: ' + (e ? e.tagName + '.' + String(e.className).slice(0, 50) : 'nothing'), innerWidth + 'x' + innerHeight].join(' | '); })(),
+              text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)
+            })""")
+            return f" | page {info['url']} lang={info['lang']!r} heading={info['heading'][:60]!r} combos={info['combos']} cb0=[{info['cb0']}] options={info['options']} text={info['text']!r}"
+        except Exception:  # noqa: BLE001
+            return ''
+
     async def _visible(self, loc, what: str):
         try:
             await loc.wait_for(state='visible', timeout=self.timeout)
         except Exception as exc:
-            raise StudioError(f'element not found or not visible: {what}') from exc
+            raise StudioError(f'element not found or not visible: {what}' + await self._look()) from exc
 
     COMFORT_JS = """e => {
       const r = e.getBoundingClientRect();
@@ -195,9 +220,10 @@ class Driver:
         async def go():
             await self.page.goto(self.base + op['path'], wait_until='domcontentloaded')
             try:   # the French UI keeps asking the (offline) translator, so the network may never go idle
-                await self.page.wait_for_load_state('networkidle', timeout=8000)
+                await self.page.wait_for_load_state('networkidle', timeout=15000)
             except Exception:
                 pass
+            await self.page.wait_for_timeout(1200)   # let the page finish starting up (slow on a busy server)
             await self.page.evaluate('([x,y]) => window.__studioPlace && window.__studioPlace(x,y)', list(self.pos))
         await self._dead(go())
 
@@ -206,9 +232,13 @@ class Driver:
 
         async def wait():
             try:
-                await loc.wait_for(state='visible', timeout=int(op.get('timeout', 20) * 1000))
+                await loc.first.wait_for(state='visible', timeout=int(op.get('timeout', 20) * 1000))
             except Exception as exc:
-                raise StudioError(f"expected to see {op['sel']!r} but it never appeared (page: {self.page.url})") from exc
+                try:
+                    seen = (await self.page.evaluate("() => { const d=document.querySelector('[role=dialog]'); const t=document.querySelector('[role=status],[data-radix-toast-viewport]'); return 'dialog=' + (d ? d.innerText.slice(0,160) : 'none') + ' | toast=' + (t ? t.innerText.slice(0,120) : 'none'); }")).replace(chr(10), ' ')
+                except Exception:  # noqa: BLE001
+                    seen = ''
+                raise StudioError(f"expected to see {op['sel']!r} but it never appeared (page: {self.page.url}) {seen}") from exc
         await self._dead(wait())
         await self._pause(0.3)
 
@@ -244,10 +274,41 @@ class Driver:
 
     async def op_choose(self, op):
         trigger = self._resolve(op['sel'])
-        x, y = await self._target(trigger, op['sel'])
-        await self._click_at(x, y)
         option = self.page.get_by_role('option', name=pattern(pick(op['option'], self.lang)))
-        await self._visible(option.first, f"option {op['option']!r}")
+        # Opening a list can fail when a pointer click is not registered (busy or headless server). Try three ways, in
+        # order: the pointer click used for the recording, Playwright's own click, and the keyboard (Enter opens it).
+        opened = None
+        notes = []
+        for attempt, how in enumerate(('pointer', 'playwright click', 'keyboard')):
+            try:
+                if how == 'pointer':
+                    x, y = await self._target(trigger, op['sel'])
+                    await self._click_at(x, y)
+                elif how == 'playwright click':
+                    await trigger.click(timeout=5000)
+                else:
+                    await trigger.focus()
+                    await self.page.keyboard.press('Enter')
+                await option.first.wait_for(state='visible', timeout=6000)
+                opened = how
+                break
+            except Exception as exc:  # noqa: BLE001 - try the next way
+                try:
+                    st = await self.page.evaluate(
+                        "() => { const c=document.querySelector('button[role=combobox]');"
+                        " return [c&&c.getAttribute('aria-expanded'), document.querySelectorAll('[role=listbox]').length,"
+                        " document.querySelectorAll('[role=option]').length, document.readyState,"
+                        " !!document.querySelector('[data-radix-popper-content-wrapper]')].join('/'); }")
+                except Exception as e2:  # noqa: BLE001
+                    st = f'eval failed {type(e2).__name__}'
+                notes.append(f'{how}: {type(exc).__name__} state={st}')
+                await self.page.keyboard.press('Escape')
+                await self.page.wait_for_timeout(1200)
+        print(f"[studio] list {op['sel']!r} opened by: {opened or 'nothing worked'} | {'; '.join(notes)} | console: {self._console[-3:]}", flush=True)
+        try:
+            await self._visible(option.first, f"option {op['option']!r}")
+        except StudioError as exc:
+            raise StudioError('OPEN ATTEMPTS [' + '; '.join(notes) + f'] console={self._console[-3:]} || {exc}') from exc
         ox, oy = await self._target(option.first, f"option {op['option']!r}", focus=False)
         await self._click_at(ox, oy)
         await self._pause(0.2)
