@@ -40,9 +40,11 @@ win:
 
 appx:
   applicationId: EduIgnite
-  identityName: ${env.MS_STORE_IDENTITY_NAME}
-  publisher: ${env.MS_STORE_PUBLISHER}
-  publisherDisplayName: ${env.MS_STORE_PUBLISHER_DISPLAY_NAME}
+  # Placeholders only: the workflow overrides all three on the command line (-c.appx.identityName=...), because electron-builder
+  # does not expand environment variables inside this block.
+  identityName: EduIgnite.Placeholder
+  publisher: CN=Placeholder
+  publisherDisplayName: EduIgnite
   displayName: EduIgnite
   languages:
     - en-US
