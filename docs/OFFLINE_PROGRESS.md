@@ -61,7 +61,16 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
    add it to `tests/shapes.test.ts`. Literal routes win over `{id}` routes automatically.
 4. Remaining read gaps seen: `/students/students/` filters, `fees/student-school-fees` real data (currently empty), payments list, timetable, exams.
 
-## WRITES still to build in the engine (the operational core), in this order
+## WRITES in the engine
+
+DONE (PR 279, 280; 81 tests): students (create, patch, delete), attendance (daily register, bulk record), marks and sequences, school setup (`/setup/`),
+secondary class ladder quick-setup, typed class subjects (custom/copy), subject teacher across classes. The first-run chooser (online / offline / school
+network) and the school-network menu are in the desktop shell (PR 279); the Windows Store build passes with the engine smoke test.
+
+STILL TO BUILD, in this order: staff accounts (create users with matricule), fee structures and cash/bank payments with receipts, announcements create,
+bulk pupil upload, classes CRUD (class masters), primary/basic-education setup paths, then licensing/sync/backup.
+
+Original list, for reference:
 
 students (create, patch, delete, bulk), hierarchy setup (quick setup, classes, sections, class subjects, class masters), staff accounts (create users with
 matricule generation `backend/apps/users/matricules.py`), attendance (create sessions with records, idempotent by `client_ref`), marks (bulk create/update by
