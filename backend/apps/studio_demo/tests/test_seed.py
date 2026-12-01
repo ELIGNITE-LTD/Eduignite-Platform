@@ -30,6 +30,16 @@ class SeedTests(TestCase):
             self.assertTrue(registry_api.is_installed(school, key), key)
         self.assertEqual(school.settings.academic_year, '2026-2027')
 
+    def test_demo_school_looks_alive(self):
+        from apps.announcements.models import Announcement
+        from apps.attendance.models import AttendanceRecord
+        from apps.fees.models import Payment
+        self.seed()
+        self.assertGreater(Student.objects.count(), 40)
+        self.assertGreater(Payment.objects.filter(status='confirmed').count(), 15)
+        self.assertGreater(AttendanceRecord.objects.count(), 200)
+        self.assertGreaterEqual(Announcement.objects.count(), 3)
+
     def test_demo_accounts_can_log_in_with_the_known_password(self):
         self.seed()
         user = User.objects.get(matricule='DEMO-ADMIN')

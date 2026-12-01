@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, peek, tick, clear-failed, clear-superseded]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded]
 
 concurrency:
   group: studio-server
@@ -83,6 +83,10 @@ jobs:
             logs)
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 1500 --no-color studio-worker 2>&1 | grep -viE 'password|secret|token|key=|authorization' | grep -E '\[studio\]' | cut -c1-1200 | tail -12"
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'echo code-has-diagnostics: $(grep -c \"open attempts\" /app/studio_engine/driver.py); ls -l --time-style=+%H:%M /app/studio_engine/driver.py'; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -c .; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -iE 'opened by|list .css' | cut -c1-1200 | tail -5"
+              ;;
+            request-commercial-fr)
+              # The same commercial in French.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob, TutorialTopic, Kind, Source; from django.contrib.auth import get_user_model; u=get_user_model().objects.filter(role='CEO').order_by('date_joined').first(); t=TutorialTopic.objects.get(slug='commercial-eduignite'); j=VideoJob.objects.create(kind=Kind.COMMERCIAL, topic=t, level=t.level, language='fr', formats=['laptop','phone'], source=Source.REQUESTED, requested_by=u, run_now=True, stage='Starting within 10 minutes'); print('queued French commercial job', str(j.id)[:8])\""
               ;;
             request-commercial)
               # Owner request: produce the EduIgnite commercial now (YouTube 16:9 and TikTok 9:16, English).

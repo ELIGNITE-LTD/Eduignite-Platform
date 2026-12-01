@@ -182,6 +182,9 @@ def thread_safe_progress(progress: Callable[[int, str], None]) -> Callable[[int,
 def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> dict:
     progress = thread_safe_progress(progress)
     language, formats = validate_spec(spec)
+    if spec['kind'] == 'commercial':
+        from .motion.pipeline import run as run_motion
+        return run_motion(spec, workdir, progress, language, formats)
     cfg = Config()
     out_dir = Path(workdir)
     out_dir.mkdir(parents=True, exist_ok=True)
