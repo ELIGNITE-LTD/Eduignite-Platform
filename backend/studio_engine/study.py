@@ -86,10 +86,10 @@ def read_sources(cfg: Config, topic) -> dict:
     return out
 
 
-async def dry_run(cfg: Config, topic, language: str, workdir: Path, progress) -> dict:
+async def dry_run(cfg: Config, topic, language: str, workdir: Path, progress, form: str = 'laptop') -> dict:
     """Walk every step quickly (no recording). Raises StudyFailed naming the step."""
     steps_report = []
-    async with open_session(cfg, language=language, form='laptop', human=False) as (driver, page, guard):
+    async with open_session(cfg, language=language, form=form, human=False) as (driver, page, guard):
         n = len(topic.steps)
         for i, step in enumerate(topic.steps):
             t0 = time.monotonic()
@@ -107,7 +107,7 @@ async def dry_run(cfg: Config, topic, language: str, workdir: Path, progress) ->
                 except Exception:
                     pass
                 raise StudyFailed(
-                    f'Dry run failed at step {i + 1}/{n} "{step.id}" ({pick(topic.chapter(step.chapter).title, language)}): '
+                    f'Dry run ({form}) failed at step {i + 1}/{n} "{step.id}" ({pick(topic.chapter(step.chapter).title, language)}): '
                     f'{str(exc).splitlines()[0][:300]}. Nothing was recorded.') from exc
             title = ''
             try:
@@ -123,7 +123,7 @@ async def dry_run(cfg: Config, topic, language: str, workdir: Path, progress) ->
             progress(8 + int(14 * (i + 1) / n), f'Dry run {i + 1}/{n}: {step.id}')
         problems = list(getattr(driver, 'problems', []))
         captured = {k: re.sub(r'[0-9]', '9', v) for k, v in driver.vars.items() if k != 'demo_password'}
-    return {'steps': steps_report, 'server_problems': problems[:20], 'captured_shapes': captured}
+    return {'steps': steps_report, 'server_problems': problems[:20], 'captured_shapes': captured, 'form': form}
 
 
 def build_notes(topic, language: str, sources: dict, dry: dict) -> dict:

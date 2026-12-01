@@ -175,8 +175,14 @@ def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> d
         sources = study.read_sources(cfg, topic)
         progress(6, 'Study: resetting demo data')
         reset_demo(cfg)
-        dry = asyncio.run(study.dry_run(cfg, topic, language, out_dir, progress))
+        dry = None
+        for form in formats:                      # every requested format must complete the whole flow before anything is recorded
+            if dry is not None:
+                reset_demo(cfg)
+            res_dry = asyncio.run(study.dry_run(cfg, topic, language, out_dir, progress, form))
+            dry = dry or res_dry
         notes = study.build_notes(topic, language, sources, dry)
+        notes['dry_run_formats'] = list(formats)
         metrics['stages']['study'] = round(time.monotonic() - t, 1)
 
         # ---------------------------------------------------------------- SCRIPT

@@ -144,6 +144,7 @@ class Driver:
         box = await self._bring_into_view(loc)
         if not box:
             raise StudioError(f'element has no box: {what}')
+        self._last = (loc, box)
         if focus and self.tl:
             self.tl.focus(box)
         x = box['x'] + box['width'] * self.rng.uniform(0.4, 0.6)
@@ -157,11 +158,15 @@ class Driver:
         return x, y
 
     async def _click_at(self, x, y):
+        """Press where the cursor is. Playwright re-checks that the element is really there and receives the event."""
         await self._pause(0.12)
+        loc, box = self._last
+        fresh = await loc.bounding_box() or box
+        pos = {'x': min(max(x - fresh['x'], 1), max(fresh['width'] - 1, 1)), 'y': min(max(y - fresh['y'], 1), max(fresh['height'] - 1, 1))}
         if self.touch:
-            await self.page.touchscreen.tap(x, y)
+            await loc.tap(position=pos, timeout=self.timeout)
         else:
-            await self.page.mouse.click(x, y)
+            await loc.click(position=pos, timeout=self.timeout)
         await self._pause(0.25)
 
     async def _dead(self, coro):
