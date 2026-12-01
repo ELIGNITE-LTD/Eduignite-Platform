@@ -76,7 +76,7 @@ def plan_daily(now=None):
         return None
     recent = now - datetime.timedelta(days=RECENT_DAYS)
     candidate = None
-    for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).order_by('order', 'slug'):
+    for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).exclude(slug__startswith='commercial-').order_by('order', 'slug'):
         last = (VideoJob.objects.filter(topic=topic, language=cfg.default_language)
                 .exclude(status__in=(JobStatus.FAILED, JobStatus.CANCELLED))
                 .order_by('-created_at').values_list('created_at', flat=True).first())

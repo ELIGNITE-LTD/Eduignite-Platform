@@ -18,3 +18,12 @@ def test_ready_email_goes_to_ceo_and_cto_only():
     assert len(mail.outbox) == 1
     assert sorted(mail.outbox[0].to) == ['ceo@example.com', 'cto@example.com']
     assert '/dashboard/studio' in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+def test_daily_planner_never_picks_the_commercial():
+    from apps.studio.models import TopicStatus, TutorialTopic, VideoJob
+    TutorialTopic.objects.exclude(slug='commercial-eduignite').update(status=TopicStatus.PLANNED)
+    assert TutorialTopic.objects.filter(slug='commercial-eduignite', status=TopicStatus.READY).exists()
+    assert services.plan_daily() is None
+    assert not VideoJob.objects.exists()
