@@ -57,6 +57,17 @@ ENDPOINTS = [
     ('my_announcements', 'GET', '/announcements/announcements/my_announcements/', None),
     ('platform_fees', 'GET', '/platform/fees/', None),
     ('schools_list', 'GET', '/schools/schools/', None),
+    ('school_my_school', 'GET', '/schools/schools/my_school/', None),
+    ('students_registry_summary', 'GET', '/students/students/registry_summary/', None),
+    ('students_honour_roll', 'GET', '/students/students/honour_roll/', None),
+    ('students_class_list', 'GET', '/students/students/class_list/', None),
+    ('users_by_school', 'GET', '/users/by_school/', None),
+    ('attendance_records', 'GET', '/attendance/records/', None),
+    ('attendance_records_summary', 'GET', '/attendance/records/summary/', None),
+    ('fees_student_school_fees', 'GET', '/fees/student-school-fees/', None),
+    ('fees_student_school_fees_summary', 'GET', '/fees/student-school-fees/summary/', None),
+    ('grades_sequences', 'GET', '/grades/sequences/', None),
+    ('orders_my_referral', 'GET', '/orders/orders/my-referral/', None),
 ]
 
 

@@ -36,6 +36,19 @@ const ENDPOINTS: Array<[string, string]> = [
   ['announcements', '/announcements/announcements/'],
   ['my_announcements', '/announcements/announcements/my_announcements/'],
   ['announcement_audiences', '/announcements/announcements/audiences/'],
+  ['school_my_school', '/schools/schools/my_school/'],
+  ['students_registry_summary', '/students/students/registry_summary/'],
+  ['students_honour_roll', '/students/students/honour_roll/'],
+  ['secondary_setup_summary', '/schools/hierarchy/secondary-setup-summary/'],
+  ['attendance_sessions', '/attendance/sessions/'],
+  ['attendance_records', '/attendance/records/'],
+  ['attendance_records_summary', '/attendance/records/summary/'],
+  ['grades_sequences', '/grades/sequences/'],
+  ['grades_grades', '/grades/grades/'],
+  ['fees_student_school_fees', '/fees/student-school-fees/'],
+  ['fees_student_school_fees_summary', '/fees/student-school-fees/summary/'],
+  ['orders_my_referral', '/orders/orders/my-referral/'],
+  ['users_list', '/users/by_school/?school_id={school}'],
 ];
 
 for (const [name, path] of ENDPOINTS) {
@@ -63,4 +76,29 @@ test('lists carry real rows when there are some', async () => {
   assert.equal(staff.body.count, 2);                           // the principal and the teacher, not the pupils
   const notes = await api(r.base, token, '/announcements/announcements/');
   assert.equal(notes.body.results[0].title, 'Parents meeting');
+});
+
+test('a class list is the student shape, and needs a class name', async () => {
+  const bad = await api(r.base, token, '/students/students/class_list/');
+  assert.equal(bad.status, 400);
+  const ok = await api(r.base, token, '/students/students/class_list/?class_name=Form%201');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.length, 5);
+  assert.deepEqual(diffShape(cloudShape('students_list') as any, { count: 5, next: null, previous: null, results: ok.body }), []);
+});
+
+test('the principal sees attendance and marks that were recorded', async () => {
+  const summary = await api(r.base, token, '/attendance/records/summary/');
+  assert.equal(summary.body.total_records, 5);
+  assert.equal(summary.body.absent, 1);
+  const grades = await api(r.base, token, '/grades/grades/');
+  assert.equal(grades.body.results[0].grade_letter, 'B');
+  assert.equal(grades.body.results[0].score, '15.50');
+});
+
+test('the setup checklist reflects what the school has set up', async () => {
+  const res = await api(r.base, token, '/schools/hierarchy/secondary-setup-summary/');
+  assert.equal(res.body.counts.classes, 1);
+  assert.equal(res.body.counts.pupils, 5);
+  assert.equal(res.body.next_step, 'class_masters');
 });

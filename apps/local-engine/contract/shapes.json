@@ -74,6 +74,64 @@
   },
   "status": 200
  },
+ "attendance_records": {
+  "method": "GET",
+  "path": "/attendance/records/",
+  "shape": {
+   "count": "number",
+   "next": "string",
+   "previous": "null",
+   "results": [
+    {
+     "created": "string",
+     "excuse_note": "null",
+     "id": "string",
+     "modified": "string",
+     "notified_parent": "boolean",
+     "session": "string",
+     "session_date": "string",
+     "session_period": "string",
+     "session_student_class": "string",
+     "session_teacher_name": "string",
+     "session_type": "string",
+     "status": "string",
+     "student": "string",
+     "student_admission": "string",
+     "student_name": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "attendance_records_summary": {
+  "method": "GET",
+  "path": "/attendance/records/summary/",
+  "shape": {
+   "absent": "number",
+   "attendance_percentage": "number",
+   "class_summary": [
+    {
+     "absent": "number",
+     "attendance_percentage": "number",
+     "class_id": "string",
+     "class_name": "string",
+     "excused": "number",
+     "late": "number",
+     "present": "number",
+     "total": "number"
+    }
+   ],
+   "excused": "number",
+   "late": "number",
+   "present": "number",
+   "sessions_count": "number",
+   "students_tracked": "number",
+   "today_absent": "number",
+   "today_total": "number",
+   "total_records": "number"
+  },
+  "status": 200
+ },
  "attendance_sessions": {
   "method": "GET",
   "path": "/attendance/sessions/",
@@ -501,6 +559,48 @@
   },
   "status": 200
  },
+ "fees_student_school_fees": {
+  "method": "GET",
+  "path": "/fees/student-school-fees/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": []
+  },
+  "status": 200
+ },
+ "fees_student_school_fees_summary": {
+  "method": "GET",
+  "path": "/fees/student-school-fees/summary/",
+  "shape": {
+   "classes": [],
+   "filtered_totals": {
+    "class_count": "number",
+    "collection_rate": "number",
+    "incomplete_students": "number",
+    "paid_students": "number",
+    "student_count": "number",
+    "total_collected": "number",
+    "total_expected": "number",
+    "total_outstanding": "number",
+    "unpaid_students": "number"
+   },
+   "platform_fee_controls_locked": "boolean",
+   "school_totals": {
+    "class_count": "number",
+    "collection_rate": "number",
+    "incomplete_students": "number",
+    "paid_students": "number",
+    "student_count": "number",
+    "total_collected": "number",
+    "total_expected": "number",
+    "total_outstanding": "number",
+    "unpaid_students": "number"
+   }
+  },
+  "status": 200
+ },
  "grades_grades": {
   "method": "GET",
   "path": "/grades/grades/",
@@ -531,6 +631,29 @@
      "subject_name": "string",
      "teacher": "string",
      "teacher_name": "string"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "grades_sequences": {
+  "method": "GET",
+  "path": "/grades/sequences/",
+  "shape": {
+   "count": "number",
+   "next": "null",
+   "previous": "null",
+   "results": [
+    {
+     "academic_year": "string",
+     "end_date": "string",
+     "id": "string",
+     "is_active": "boolean",
+     "marks_deadline": "null",
+     "name": "string",
+     "school": "string",
+     "start_date": "string",
+     "term": "number"
     }
    ]
   },
@@ -741,6 +864,27 @@
   },
   "status": 200
  },
+ "orders_my_referral": {
+  "method": "GET",
+  "path": "/orders/orders/my-referral/",
+  "shape": {
+   "code": "string",
+   "contacted": "number",
+   "currency": "string",
+   "earned": "number",
+   "in_progress": "number",
+   "in_progress_value": "number",
+   "link": "string",
+   "paid_after": "string",
+   "pending": "number",
+   "processed": "number",
+   "qualifying": "number",
+   "reward_per_school": "number",
+   "total": "number",
+   "year": "number"
+  },
+  "status": 200
+ },
  "platform_events": {
   "method": "GET",
   "path": "/platform/events/",
@@ -860,6 +1004,66 @@
  "school_detail": {
   "method": "GET",
   "path": "/schools/schools/{school}/",
+  "shape": {
+   "address": "string",
+   "banner": "null",
+   "city_village": "string",
+   "created_at": "string",
+   "description": "string",
+   "division": "string",
+   "draft_delete_after": "null",
+   "draft_reason": "string",
+   "draft_reminder_count": "number",
+   "drafted_at": "null",
+   "education_category": "string",
+   "email": "string",
+   "founded_year": "number",
+   "id": "string",
+   "is_drafted": "boolean",
+   "location": "string",
+   "logo": "null",
+   "matricule": "string",
+   "motto": "string",
+   "name": "string",
+   "phone": "string",
+   "postal_code": "null",
+   "principal": "string",
+   "public_profile_enabled": "boolean",
+   "public_slug": "string",
+   "public_staff_directory_enabled": "boolean",
+   "region": "string",
+   "school_kind": "null",
+   "settings": {
+    "academic_year": "string",
+    "ai_request_limit": "number",
+    "allow_ai_features": "boolean",
+    "assessment_config": {},
+    "class_levels": [],
+    "class_masters_can_edit_students": "boolean",
+    "departments": [],
+    "dismissal_average": "string",
+    "honour_roll_threshold": "string",
+    "licence_expiry": "null",
+    "max_students": "number",
+    "max_teachers": "number",
+    "promotion_average": "string",
+    "school": "string",
+    "sections": [],
+    "streams": [],
+    "term": "string"
+   },
+   "short_name": "string",
+   "status": "string",
+   "student_count": "number",
+   "sub_division": "string",
+   "teacher_count": "number",
+   "updated_at": "string"
+  },
+  "status": 200
+ },
+ "school_my_school": {
+  "method": "GET",
+  "path": "/schools/schools/my_school/",
   "shape": {
    "address": "string",
    "banner": "null",
@@ -1090,6 +1294,20 @@
   "shape": [],
   "status": 200
  },
+ "students_class_list": {
+  "method": "GET",
+  "path": "/students/students/class_list/",
+  "shape": {
+   "error": "string"
+  },
+  "status": 400
+ },
+ "students_honour_roll": {
+  "method": "GET",
+  "path": "/students/students/honour_roll/",
+  "shape": [],
+  "status": 200
+ },
  "students_list": {
   "method": "GET",
   "path": "/students/students/",
@@ -1159,6 +1377,19 @@
   },
   "status": 200
  },
+ "students_registry_summary": {
+  "method": "GET",
+  "path": "/students/students/registry_summary/",
+  "shape": {
+   "active_enrollment": "number",
+   "honour_roll_count": "number",
+   "parent_accounts": "number",
+   "student_accounts": "number",
+   "student_profiles": "number",
+   "students_linked": "number"
+  },
+  "status": 200
+ },
  "sub_schools_of_school": {
   "method": "GET",
   "path": "/schools/{school}/sub-schools/",
@@ -1198,6 +1429,14 @@
    "results": []
   },
   "status": 200
+ },
+ "users_by_school": {
+  "method": "GET",
+  "path": "/users/by_school/",
+  "shape": {
+   "detail": "string"
+  },
+  "status": 400
  },
  "users_list": {
   "method": "GET",

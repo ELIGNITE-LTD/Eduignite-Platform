@@ -45,6 +45,10 @@ export function seed(engine: Engine): Running['ids'] {
   insertRow(db, 'grades_classsubject', { school_class_id: klass, subject_id: subject, teacher_id: teacher, type: 'compulsory' });
   insertRow(db, 'fees_feestructure', { school_id: school, school_class_id: klass, name: 'School fees Form 1', role: 'STUDENT', amount: 50000, currency: 'XAF', academic_year: '2026-2027', due_date: '2026-11-30' });
   insertRow(db, 'announcements_announcement', { school_id: school, sender_id: admin, title: 'Parents meeting', content: 'Saturday 9:00', target: 'ALL', legacy_target: '' });
+  const seq = String(insertRow(db, 'grades_sequence', { school_id: school, academic_year: '2026-2027', term: 1, name: 'Sequence 1', start_date: '2026-09-07', end_date: '2026-10-30', is_active: true }).id);
+  insertRow(db, 'grades_grade', { school_id: school, school_class_id: klass, student_id: students[0], subject_id: subject, sequence_id: seq, teacher_id: teacher, score: 15.5, class_name_snapshot: 'Form 1' });
+  const session = String(insertRow(db, 'attendance_attendancesession', { school_id: school, school_class_id: klass, teacher_id: teacher, student_class: 'Form 1', date: new Date().toISOString().slice(0, 10), period: 'daily', session_type: 'daily' }).id);
+  students.forEach((st, i) => insertRow(db, 'attendance_attendancerecord', { session_id: session, student_id: st, status: i === 0 ? 'absent' : 'present' }));
   return { school, klass, admin, teacher, students };
 }
 
