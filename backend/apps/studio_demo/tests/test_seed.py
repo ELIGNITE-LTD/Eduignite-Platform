@@ -22,6 +22,14 @@ class SeedTests(TestCase):
         self.assertTrue({'CEO', 'SCHOOL_ADMIN', 'TEACHER', 'BURSAR', 'LIBRARIAN', 'STUDENT', 'PARENT'} <= roles)
         self.assertEqual(School.objects.get().education_category, 'secondary')
 
+    def test_demo_school_has_its_apps_on_and_works_in_the_seeded_year(self):
+        from apps.registry import api as registry_api
+        self.seed()
+        school = School.objects.get()
+        for key in ('attendance', 'fees', 'grades'):
+            self.assertTrue(registry_api.is_installed(school, key), key)
+        self.assertEqual(school.settings.academic_year, '2026-2027')
+
     def test_demo_accounts_can_log_in_with_the_known_password(self):
         self.seed()
         user = User.objects.get(matricule='DEMO-ADMIN')

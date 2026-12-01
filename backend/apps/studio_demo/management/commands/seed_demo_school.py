@@ -104,6 +104,22 @@ def seed() -> dict:
         school.matricule = 'LBM-DEMO-26'
         school.save(update_fields=['matricule'])
 
+    # The school works in the seeded year, and every app a school can have is switched on, so no screen shown in a video
+    # says "this feature is not available" or opens on an empty year.
+    from apps.registry import api as registry_api
+    from apps.registry.manifest import all_manifests
+    from apps.schools.models import SchoolSettings
+    settings_row, _ = SchoolSettings.objects.get_or_create(school=school)
+    if settings_row.academic_year != ACADEMIC_YEAR:
+        settings_row.academic_year = ACADEMIC_YEAR
+        settings_row.save(update_fields=['academic_year'])
+    for key, manifest in all_manifests().items():
+        if getattr(manifest, 'needs_school_licence', False) and not registry_api.is_installed(school, key):
+            try:
+                registry_api.install(school, key, note='Demo school: every app on.', notify=False)
+            except Exception:  # noqa: BLE001 - core or per-user apps cannot be installed per school; skip them
+                pass
+
     people = {}
     for role, (matricule, name, email) in ACCOUNTS.items():
         people[role] = _user(User, matricule, name, email, role, None if role == 'CEO' else school)
