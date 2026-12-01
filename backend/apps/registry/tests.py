@@ -275,3 +275,30 @@ class WiringRouteOwnershipTests(TestCase):
         self.assertTrue(registry_api.is_installed(basic, 'grades'))
         self.assertFalse(registry_api.is_installed(secondary, 'fees'))
         self.assertTrue(registry_api.is_installed(secondary, 'grades'))
+
+
+class OfflineDeclarationTests(TestCase):
+    """Every module must say, on purpose, whether it works offline. A default would let a new module slip through unclassified."""
+
+    def test_every_declaration_states_both_offline_fields(self):
+        import glob
+        import os
+        base = os.path.dirname(os.path.dirname(__file__))
+        for path in glob.glob(os.path.join(base, '*', 'eduignite_app.py')):
+            src = open(path, encoding='utf-8').read()
+            self.assertIn('offline_edition=', src, f'{path} must declare offline_edition')
+            self.assertIn('offline_tolerant=', src, f'{path} must declare offline_tolerant')
+
+    def test_catalogue_exposes_the_offline_fields(self):
+        for row in (m.as_dict() for m in all_manifests().values()):
+            self.assertIn(row['offline_edition'], {'yes', 'planned', 'no'})
+            self.assertIsInstance(row['offline_tolerant'], bool)
+
+    def test_modules_that_need_the_internet_are_never_marked_offline(self):
+        needs_internet = {'chat', 'community', 'live_classes', 'ai_features', 'orders', 'app_store', 'platform', 'registry'}
+        for key in needs_internet:
+            self.assertEqual(all_manifests()[key].offline_edition.value, 'no', key)
+
+    def test_the_first_offline_scope_is_what_a_school_needs_every_day(self):
+        yes = {k for k, m in all_manifests().items() if m.offline_edition.value == 'yes'}
+        self.assertTrue({'students', 'attendance', 'grades', 'fees', 'schools', 'users'} <= yes)

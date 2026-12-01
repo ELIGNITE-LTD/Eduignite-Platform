@@ -3,7 +3,7 @@
 See apps/registry/manifest.py for what each field means.
 """
 
-from apps.registry.manifest import AppManifest, AppTier, register
+from apps.registry.manifest import AppManifest, AppTier, register, OfflineEdition
 
 register(
     AppManifest(
@@ -18,5 +18,7 @@ register(
         core_services=[],
         owns_data=['support tickets'],
         price_hint='Included',
+        offline_edition=OfflineEdition.NO,
+        offline_tolerant=True,
     )
 )
