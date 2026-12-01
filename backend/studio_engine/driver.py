@@ -265,20 +265,26 @@ class Driver:
     async def op_choose(self, op):
         trigger = self._resolve(op['sel'])
         option = self.page.get_by_role('option', name=pattern(pick(op['option'], self.lang)))
-        # On a busy server the page can still be starting up when the first click lands, and then the list never opens.
-        # Try a few times, closing and clicking again, before giving up with a clear message.
-        for attempt in range(3):
-            x, y = await self._target(trigger, op['sel'])
-            await self._click_at(x, y)
+        # Opening a list can fail when a pointer click is not registered (busy or headless server). Try three ways, in
+        # order: the pointer click used for the recording, Playwright's own click, and the keyboard (Enter opens it).
+        opened = None
+        for attempt, how in enumerate(('pointer', 'playwright click', 'keyboard')):
             try:
-                await option.first.wait_for(state='visible', timeout=7000)
+                if how == 'pointer':
+                    x, y = await self._target(trigger, op['sel'])
+                    await self._click_at(x, y)
+                elif how == 'playwright click':
+                    await trigger.click(timeout=5000)
+                else:
+                    await trigger.focus()
+                    await self.page.keyboard.press('Enter')
+                await option.first.wait_for(state='visible', timeout=6000)
+                opened = how
                 break
-            except Exception:  # noqa: BLE001 - try again, the final check below reports the real problem
+            except Exception:  # noqa: BLE001 - try the next way
                 await self.page.keyboard.press('Escape')
-                await self.page.wait_for_timeout(1500)
-        else:
-            x, y = await self._target(trigger, op['sel'])
-            await self._click_at(x, y)
+                await self.page.wait_for_timeout(1200)
+        print(f"[studio] list {op['sel']!r} opened by: {opened or 'nothing worked'}", flush=True)
         await self._visible(option.first, f"option {op['option']!r}")
         ox, oy = await self._target(option.first, f"option {op['option']!r}", focus=False)
         await self._click_at(ox, oy)

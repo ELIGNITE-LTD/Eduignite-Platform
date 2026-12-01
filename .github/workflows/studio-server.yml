@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, tick]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, tick, clear-failed]
 
 concurrency:
   group: studio-server
@@ -90,6 +90,10 @@ jobs:
             tick)
               # Ask the runner to look for a waiting job now instead of at the next 10-minute tick.
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker celery -A config call apps.studio.tasks.run_next_video --queue studio 2>&1 | tail -1 | cut -c1-120"
+              ;;
+            clear-failed)
+              # Owner request: remove every failed job (they hold no video; files are removed the same way the Delete button does).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; from apps.studio import services; js=list(VideoJob.objects.filter(status='failed')); [(services.remove_job_files(j.id), j.delete()) for j in js]; print('deleted failed jobs:', len(js))\""
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
