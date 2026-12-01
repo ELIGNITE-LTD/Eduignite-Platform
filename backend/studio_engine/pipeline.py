@@ -32,8 +32,8 @@ def validate_spec(spec: dict) -> tuple:
     for key in ('job_id', 'kind', 'topic_slug', 'language', 'formats'):
         if key not in spec:
             raise StudioError(f'Missing "{key}" in the job spec.', stage='spec')
-    if spec['kind'] != 'tutorial':
-        raise StudioError(f'Unsupported kind {spec["kind"]!r}; only "tutorial" exists.', stage='spec')
+    if spec['kind'] not in ('tutorial', 'commercial'):
+        raise StudioError(f'Unsupported kind {spec["kind"]!r}; use "tutorial" or "commercial".', stage='spec')
     if spec['language'] not in ('en', 'fr'):
         raise StudioError('language must be "en" or "fr".', stage='spec')
     formats = list(dict.fromkeys(spec['formats']))
@@ -112,7 +112,7 @@ def _edit_form(cfg: Config, topic, language, form, rec, narr, scr, card_files, w
     progress(p0 + (p1 - p0) * 2 // 3, f'Editing {form}: captions and final encode')
     blocks = captions.build_blocks([s for per_step in sentences_abs for s in per_step])
     lower = []
-    for i, c in enumerate(chapters):
+    for i, c in enumerate(chapters if topic.style != 'commercial' else []):
         s0 = content_clip[i]['start'] + 0.9
         lower.append((s0, s0 + 5.0, i + 1, pick(c.title, language)))
     ass = work / f'{form}-captions.ass'
@@ -247,11 +247,15 @@ def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> d
         # ---------------------------------------------------------------- EDIT
         t = time.monotonic()
         lbl, thanks, thanks_sub = LABELS[language]
+        commercial = topic.style == 'commercial'
+        if commercial:
+            lbl = 'Le problème' if language == 'fr' else 'The problem'
+            thanks, thanks_sub = topic.cta.get(language, (thanks, thanks_sub))
         chapters = [c for c in topic.chapters if topic.steps_of(c.id)]
         card_files = asyncio.run(cards.render_all(
-            cfg, work / 'cards', title=pick(topic.title, language), tag='Tutoriel' if language == 'fr' else 'Tutorial',
+            cfg, work / 'cards', title=pick(topic.title, language), tag=('EduIgnite' if commercial else 'Tutoriel' if language == 'fr' else 'Tutorial'),
             chapters=[(pick(c.title, language), pick(c.summary, language)) for c in chapters], label=lbl,
-            thanks=thanks, thanks_sub=thanks_sub, forms=formats))
+            thanks=thanks, thanks_sub=thanks_sub, forms=formats, commercial=commercial))
         results, p = {}, 79
         for form in formats:
             results[form] = _edit_form(cfg, topic, language, form, recs[form], narr, None, card_files[form], work, out_dir,

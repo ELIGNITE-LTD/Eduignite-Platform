@@ -120,7 +120,7 @@ class JobListCreateView(APIView):
                             status=status.HTTP_429_TOO_MANY_REQUESTS)
         topic = ser.validated_data['topic']
         job = VideoJob.objects.create(
-            kind=Kind.TUTORIAL, topic=topic, level=topic.level,
+            kind=Kind.COMMERCIAL if topic.slug.startswith('commercial-') else Kind.TUTORIAL, topic=topic, level=topic.level,
             language=ser.validated_data.get('language') or StudioSettings.load().default_language,
             formats=ser.validated_data.get('formats') or list(FORMATS),
             source=Source.REQUESTED, requested_by=request.user, run_now=run_now, stage='Starting within 10 minutes' if run_now else 'Waiting for the night window')

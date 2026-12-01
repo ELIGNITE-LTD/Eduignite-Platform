@@ -33,7 +33,7 @@ class TopicStatus(models.TextChoices):
 
 class Kind(models.TextChoices):
     TUTORIAL = 'tutorial', 'Tutorial'
-    COMMERCIAL = 'commercial', 'Commercial'  # reserved, not offered yet
+    COMMERCIAL = 'commercial', 'Commercial'
 
 
 class JobStatus(models.TextChoices):

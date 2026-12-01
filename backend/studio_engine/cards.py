@@ -43,6 +43,13 @@ def chapter_html(w, h, number, total, title, summary, label):
                        f'<div class="bar"></div><div class="title">{html.escape(title)}</div><div class="sub">{html.escape(summary)}</div></div>')
 
 
+def beat_html(w, h, label, problem, solution):
+    """Commercial card: the problem in large type, the answer under it."""
+    return _page(w, h, f'<div class="wrap"><div class="tag">{html.escape(label)}</div>'
+                       f'<div class="title" style="font-size:{int(min(w,h)*.075)}px;line-height:1.1">{html.escape(problem)}</div>'
+                       f'<div class="bar"></div><div class="title" style="color:{CYAN};font-size:{int(min(w,h)*.05)}px">{html.escape(solution)}</div></div>')
+
+
 def outro_html(w, h, thanks, sub):
     return _page(w, h, f'<div class="wrap" style="align-items:center;text-align:center"><div class="brand">Edu<b>Ignite</b></div>'
                        f'<div class="bar"></div><div class="title" style="text-align:center">{html.escape(thanks)}</div>'
@@ -65,7 +72,7 @@ box-shadow:0 0 0 {BEZEL}px #0a0f14,0 0 0 {BEZEL+3}px #3a4756,0 30px 70px 20px rg
 
 
 async def render_all(cfg: Config, out_dir: Path, *, title: str, tag: str, chapters: list, label: str,
-                     thanks: str, thanks_sub: str, forms: list) -> dict:
+                     thanks: str, thanks_sub: str, forms: list, commercial: bool = False) -> dict:
     """chapters: [(title, summary)] -> {form: {'intro','chapters':[..],'outro', ('canvas','frame' for phone)}} paths."""
     from playwright.async_api import async_playwright
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -86,7 +93,8 @@ async def render_all(cfg: Config, out_dir: Path, *, title: str, tag: str, chapte
 
             files['intro'] = await shot('intro', intro_html(w, h, title, tag))
             for i, (ct, cs) in enumerate(chapters, 1):
-                files['chapters'].append(await shot(f'chapter{i}', chapter_html(w, h, i, len(chapters), ct, cs, label)))
+                markup = beat_html(w, h, label, ct, cs) if commercial else chapter_html(w, h, i, len(chapters), ct, cs, label)
+                files['chapters'].append(await shot(f'chapter{i}', markup))
             files['outro'] = await shot('outro', outro_html(w, h, thanks, thanks_sub))
             if form == 'phone':
                 files['canvas'] = await shot('canvas', phone_canvas_html())

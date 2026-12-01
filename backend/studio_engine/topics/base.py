@@ -46,6 +46,8 @@ class Topic:
     initial_vars: dict = field(default_factory=dict)
     result_description: dict = field(default_factory=dict)
     first_url: str = '/'
+    style: str = 'tutorial'          # 'commercial': short, punchy, problem -> solution cards, call to action
+    cta: dict = field(default_factory=dict)   # commercial closing card: language -> (headline, sub line)
 
     def steps_of(self, chapter_id: str):
         return [s for s in self.steps if s.chapter == chapter_id]
