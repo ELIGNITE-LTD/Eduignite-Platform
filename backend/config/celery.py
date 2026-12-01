@@ -17,6 +17,8 @@ app.conf.beat_schedule = {
     'watch-daily-digest': {'task': 'apps.watch.tasks.daily_digest_task', 'schedule': crontab(hour=7, minute=30)},
     'watch-prune': {'task': 'apps.watch.tasks.prune_task', 'schedule': crontab(hour=4, minute=10)},
     # Founder outreach: send what today's daily allowance still permits (apps.outreach).
+    # Emails that did not go out are tried again every 10 minutes while a route works (apps.platform.email_outbox).
+    'resend-failed-emails': {'task': 'apps.platform.tasks.resend_failed_emails', 'schedule': crontab(minute='*/10')},
     'send-queued-outreach': {
         'task': 'apps.outreach.tasks.send_queued_outreach',
         'schedule': crontab(minute=7),

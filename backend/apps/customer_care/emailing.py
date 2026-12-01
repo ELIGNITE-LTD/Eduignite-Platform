@@ -34,18 +34,28 @@ def logo_url() -> str:
 
 def email_config_status() -> dict:
     """Founder-facing status. Never contains the key itself."""
-    provider = str(getattr(settings, 'EMAIL_PROVIDER', 'brevo')).lower()
     try:
         from apps.platform import runtime_config
+        provider = runtime_config.email_provider()
         key = runtime_config.brevo_api_key()
+        mailbox = runtime_config.smtp_account()
     except Exception:  # noqa: BLE001
+        provider = str(getattr(settings, 'EMAIL_PROVIDER', 'brevo')).lower()
         key = getattr(settings, 'BREVO_API_KEY', '')
+        mailbox = {'email': '', 'password': ''}
     sender = getattr(settings, 'EMAIL_FROM_ADDRESS', '') or getattr(settings, 'SERVER_EMAIL', '')
     problems = []
-    if provider != 'brevo':
-        problems.append('EMAIL_PROVIDER is not brevo')
-    if not key:
-        problems.append('Brevo API key is not set')
+    if provider == 'smtp':
+        # A mailbox sends as itself, so the configured sender address does not matter.
+        sender = mailbox['email']
+        if not (mailbox['email'] and mailbox['password']):
+            problems.append('The mailbox (address and app password) is not set')
+        key = key or 'smtp'
+    else:
+        if provider != 'brevo':
+            problems.append('EMAIL_PROVIDER is not brevo')
+        if not key:
+            problems.append('Brevo API key is not set')
     if not email_service._is_deliverable_email(sender):
         problems.append('EMAIL_FROM_ADDRESS is not a deliverable address')
     return {
@@ -152,7 +162,7 @@ def deliver_email_message(message_id) -> str:
         logger.exception('Customer Care email crashed (message %s)', message.pk)
         ok = False
     if ok:
-        message.provider = 'brevo'
+        message.provider = 'brevo'  # the route name is recorded by the provider setting, not per message
         message.save(update_fields=['provider'])
         message.transition(DeliveryStatus.SENT_TO_PROVIDER, source=DeliverySource.SYSTEM,
                            detail='Accepted by Brevo')

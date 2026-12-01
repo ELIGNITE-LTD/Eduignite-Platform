@@ -355,6 +355,13 @@ class IntegrationSecrets(models.Model):
     gemini_api_key = models.CharField(max_length=255, blank=True, default='')
     gemini_model = models.CharField(max_length=64, blank=True, default='')
     brevo_api_key = models.CharField(max_length=255, blank=True, default='')
+    # Second email route: a mailbox (address + app password) the founders can switch to when Brevo is not working.
+    # '' means "use EMAIL_PROVIDER from the environment" (Brevo unless changed).
+    email_provider = models.CharField(max_length=10, blank=True, default='')
+    smtp_email = models.CharField(max_length=254, blank=True, default='')
+    smtp_password = models.CharField(max_length=255, blank=True, default='')
+    smtp_host = models.CharField(max_length=255, blank=True, default='')
+    smtp_port = models.PositiveIntegerField(default=0)
     # WhatsApp Business Cloud API (Customer Care). Optional: click-to-chat needs none of these.
     whatsapp_api_token = models.CharField(max_length=512, blank=True, default='')
     whatsapp_phone_number_id = models.CharField(max_length=64, blank=True, default='')
@@ -431,3 +438,42 @@ class SchoolPlatformBill(models.Model):
 
 
 from .executive_activity_model import ExecutiveActivityLog  # noqa: E402,F401
+
+
+class FailedEmail(models.Model):
+    """An email the provider did not accept, kept whole so it can be sent later, in the language it was written in.
+
+    Rows are written by core.email_service when a send fails, and by the catch-up that rebuilds the welcome emails nobody recorded.
+    A row is sent by apps.platform.email_outbox once a working provider exists, then marked SENT and its body is emptied.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Waiting to be sent'
+        SENT = 'sent', 'Sent'
+        GAVE_UP = 'gave_up', 'Gave up'
+
+    event = models.CharField(max_length=60, db_index=True)
+    to_email = models.CharField(max_length=254, db_index=True)
+    to_name = models.CharField(max_length=255, blank=True, default='')
+    subject = models.CharField(max_length=500)
+    html = models.TextField(blank=True, default='')
+    text = models.TextField(blank=True, default='')
+    sender_name = models.CharField(max_length=120, blank=True, default='')
+    sender_email = models.CharField(max_length=254, blank=True, default='')
+    reply_to_email = models.CharField(max_length=254, blank=True, default='')
+    headers = models.JSONField(blank=True, default=dict)
+    attachments = models.JSONField(blank=True, default=list)  # [{"name": "...", "content": "<base64>"}]
+    school_id = models.CharField(max_length=50, blank=True, default='', db_index=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=300, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'platform_failed_email'
+        ordering = ['created_at']
+        indexes = [models.Index(fields=['status', 'created_at'])]
+
+    def __str__(self):
+        return f'{self.event} -> {self.to_email} [{self.status}]'

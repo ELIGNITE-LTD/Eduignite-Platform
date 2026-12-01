@@ -34,7 +34,7 @@ from .app_version_views import (
     AppVersionUpdateView,
 )
 
-from .integration_views import IntegrationSecretsView
+from .integration_views import EmailProviderView, IntegrationSecretsView
 from .executive_activity_views import (
     ExecutiveActivityListView,
     ExecutiveActivitySummaryView,
@@ -52,6 +52,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('settings/', PlatformSettingsView.as_view(), name='settings'),
     path('integration-secrets/', IntegrationSecretsView.as_view(), name='integration-secrets'),
+    path('email-provider/', EmailProviderView.as_view(), name='email-provider'),
     path('upload-logo/', PlatformLogoUploadView.as_view(), name='upload-logo'),
     path('upload-event-media/', PlatformEventMediaUploadView.as_view(), name='upload-event-media'),
     path('stats/', PlatformStatsView.as_view(), name='stats'),
