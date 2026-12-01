@@ -72,17 +72,14 @@ function engineEntry() {
   // Packaged: copied to resources/local-engine by electron-builder extraResources. Dev: the engine's own build output.
   return app.isPackaged
     ? path.join(process.resourcesPath, 'local-engine', 'engine.js')
-    : path.join(__dirname, '..', '..', 'local-engine', 'dist', 'engine.js');
+    : path.join(__dirname, '..', '..', 'local-engine', 'dist-electron', 'engine.js');
 }
 
 function startEngine() {
-  // The engine uses a native SQLite module, which lives in the app's own node_modules.
-  const nativeModules = app.isPackaged
-    ? path.join(process.resourcesPath, 'app.asar', 'node_modules')
-    : path.join(__dirname, '..', 'node_modules');
+  // The engine carries its own SQLite driver (built for Electron) in a node_modules folder beside it, so it needs nothing from the app.
   engineProcess = spawn(process.execPath, [engineEntry()], {
     cwd: path.dirname(engineEntry()),
-    env: { ...modeLib.engineEnv(app.getPath('userData'), runtimeMode), NODE_PATH: nativeModules },
+    env: modeLib.engineEnv(app.getPath('userData'), runtimeMode),
     stdio: 'inherit',
   });
   engineProcess.on('error', (err) => console.error('[local-engine] failed to start:', err));

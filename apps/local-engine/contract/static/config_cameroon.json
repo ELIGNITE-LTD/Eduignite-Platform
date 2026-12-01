@@ -1,0 +1,1069 @@
+{
+ "class_levels": {
+  "anglophone_general": [
+   {
+    "exam_year": false,
+    "label": "Form 1",
+    "national_exam": null,
+    "value": "form1"
+   },
+   {
+    "exam_year": false,
+    "label": "Form 2",
+    "national_exam": null,
+    "value": "form2"
+   },
+   {
+    "exam_year": false,
+    "label": "Form 3",
+    "national_exam": null,
+    "value": "form3"
+   },
+   {
+    "exam_year": false,
+    "label": "Form 4",
+    "national_exam": null,
+    "value": "form4"
+   },
+   {
+    "exam_year": true,
+    "label": "Form 5",
+    "national_exam": "GCE O/L",
+    "value": "form5"
+   },
+   {
+    "exam_year": false,
+    "label": "Lower Sixth",
+    "national_exam": null,
+    "value": "lower_sixth"
+   },
+   {
+    "exam_year": true,
+    "label": "Upper Sixth",
+    "national_exam": "GCE A/L",
+    "value": "upper_sixth"
+   }
+  ],
+  "anglophone_nursery": [
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Nursery 1",
+    "national_exam": null,
+    "value": "nursery1"
+   },
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Nursery 2",
+    "national_exam": null,
+    "value": "nursery2"
+   },
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Nursery 3",
+    "national_exam": null,
+    "value": "nursery3"
+   }
+  ],
+  "anglophone_primary": [
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "Class 1",
+    "national_exam": null,
+    "value": "class1"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "Class 2",
+    "national_exam": null,
+    "value": "class2"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "Class 3",
+    "national_exam": null,
+    "value": "class3"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "Class 4",
+    "national_exam": null,
+    "value": "class4"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "Class 5",
+    "national_exam": null,
+    "value": "class5"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": true,
+    "label": "Class 6",
+    "national_exam": "FSLC",
+    "value": "class6"
+   }
+  ],
+  "anglophone_technical": [
+   {
+    "exam_year": false,
+    "label": "Technical Year 1",
+    "national_exam": null,
+    "value": "tech_year1"
+   },
+   {
+    "exam_year": false,
+    "label": "Technical Year 2",
+    "national_exam": null,
+    "value": "tech_year2"
+   },
+   {
+    "exam_year": true,
+    "label": "Technical Year 3",
+    "national_exam": "City & Guilds",
+    "value": "tech_year3"
+   },
+   {
+    "exam_year": false,
+    "label": "Technical Year 4",
+    "national_exam": null,
+    "value": "tech_year4"
+   },
+   {
+    "exam_year": true,
+    "label": "Technical Year 5",
+    "national_exam": "City & Guilds Advanced",
+    "value": "tech_year5"
+   }
+  ],
+  "francophone_general": [
+   {
+    "exam_year": false,
+    "label": "Sixième (6ème)",
+    "national_exam": null,
+    "value": "6eme"
+   },
+   {
+    "exam_year": false,
+    "label": "Cinquième (5ème)",
+    "national_exam": null,
+    "value": "5eme"
+   },
+   {
+    "exam_year": false,
+    "label": "Quatrième (4ème)",
+    "national_exam": null,
+    "value": "4eme"
+   },
+   {
+    "exam_year": true,
+    "label": "Troisième (3ème)",
+    "national_exam": "BEPC",
+    "value": "3eme"
+   },
+   {
+    "exam_year": false,
+    "label": "Seconde",
+    "national_exam": null,
+    "value": "seconde"
+   },
+   {
+    "exam_year": false,
+    "label": "Première",
+    "national_exam": null,
+    "value": "premiere"
+   },
+   {
+    "exam_year": true,
+    "label": "Terminale",
+    "national_exam": "Baccalauréat",
+    "value": "terminale"
+   }
+  ],
+  "francophone_nursery": [
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Petite Section (PS)",
+    "national_exam": null,
+    "value": "ps"
+   },
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Moyenne Section (MS)",
+    "national_exam": null,
+    "value": "ms"
+   },
+   {
+    "cycle": "nursery",
+    "exam_year": false,
+    "label": "Grande Section (GS)",
+    "national_exam": null,
+    "value": "gs"
+   }
+  ],
+  "francophone_primary": [
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "SIL (Section d'Initiation au Langage)",
+    "national_exam": null,
+    "value": "sil"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "CP (Cours Préparatoire)",
+    "national_exam": null,
+    "value": "cp"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "CE1 (Cours Élémentaire 1)",
+    "national_exam": null,
+    "value": "ce1"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "CE2 (Cours Élémentaire 2)",
+    "national_exam": null,
+    "value": "ce2"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": false,
+    "label": "CM1 (Cours Moyen 1)",
+    "national_exam": null,
+    "value": "cm1"
+   },
+   {
+    "cycle": "primary",
+    "exam_year": true,
+    "label": "CM2 (Cours Moyen 2)",
+    "national_exam": "CEP",
+    "value": "cm2"
+   }
+  ],
+  "francophone_technical": [
+   {
+    "exam_year": false,
+    "label": "CAP 1",
+    "national_exam": null,
+    "value": "cap1"
+   },
+   {
+    "exam_year": true,
+    "label": "CAP 2",
+    "national_exam": "CAP",
+    "value": "cap2"
+   },
+   {
+    "exam_year": false,
+    "label": "BEP 1",
+    "national_exam": null,
+    "value": "bep1"
+   },
+   {
+    "exam_year": true,
+    "label": "BEP 2",
+    "national_exam": "BEP",
+    "value": "bep2"
+   },
+   {
+    "exam_year": false,
+    "label": "BAC TECH 1",
+    "national_exam": null,
+    "value": "bac_tech1"
+   },
+   {
+    "exam_year": false,
+    "label": "BAC TECH 2",
+    "national_exam": null,
+    "value": "bac_tech2"
+   },
+   {
+    "exam_year": true,
+    "label": "BAC TECH 3",
+    "national_exam": "Baccalauréat Technique",
+    "value": "bac_tech3"
+   }
+  ]
+ },
+ "education_categories": [
+  {
+   "label": "Basic Education",
+   "value": "basic"
+  },
+  {
+   "label": "Secondary Education",
+   "value": "secondary"
+  },
+  {
+   "label": "Higher Education",
+   "value": "higher"
+  }
+ ],
+ "exam_types": [
+  {
+   "label": "Séquence 1 / Sequence 1",
+   "value": "sequence1"
+  },
+  {
+   "label": "Séquence 2 / Sequence 2",
+   "value": "sequence2"
+  },
+  {
+   "label": "Composition 1ère Trimestre / First Term Exam",
+   "value": "composition1"
+  },
+  {
+   "label": "Séquence 3 / Sequence 3",
+   "value": "sequence3"
+  },
+  {
+   "label": "Séquence 4 / Sequence 4",
+   "value": "sequence4"
+  },
+  {
+   "label": "Composition 2ème Trimestre / Second Term Exam",
+   "value": "composition2"
+  },
+  {
+   "label": "Séquence 5 / Sequence 5",
+   "value": "sequence5"
+  },
+  {
+   "label": "Séquence 6 / Sequence 6",
+   "value": "sequence6"
+  },
+  {
+   "label": "Composition 3ème Trimestre / Third Term Exam",
+   "value": "composition3"
+  },
+  {
+   "label": "National Exam (BEPC / BAC / GCE)",
+   "value": "national_exam"
+  },
+  {
+   "label": "Mock / Pre-national Exam",
+   "value": "mock_exam"
+  },
+  {
+   "label": "Other",
+   "value": "other"
+  }
+ ],
+ "fee_types": [
+  {
+   "label": "Registration Fee (Frais d'inscription)",
+   "value": "registration"
+  },
+  {
+   "label": "Tuition Fee (Frais de scolarité)",
+   "value": "tuition"
+  },
+  {
+   "label": "Exam Fee (Frais d'examen)",
+   "value": "exam"
+  },
+  {
+   "label": "PTA Fee (Cotisation APE/PTA)",
+   "value": "pta"
+  },
+  {
+   "label": "Library Fee (Frais de bibliothèque)",
+   "value": "library"
+  },
+  {
+   "label": "Sports Fee (Frais de sport)",
+   "value": "sports"
+  },
+  {
+   "label": "Computer Lab Fee (Frais de salle informatique)",
+   "value": "computer"
+  },
+  {
+   "label": "Uniform Fee (Frais de tenue)",
+   "value": "uniform"
+  },
+  {
+   "label": "Transport Fee (Frais de transport)",
+   "value": "transport"
+  },
+  {
+   "label": "Boarding Fee (Frais d'internat)",
+   "value": "boarding"
+  },
+  {
+   "label": "Other / Custom",
+   "value": "custom"
+  }
+ ],
+ "gender_options": [
+  {
+   "label": "Male / Masculin",
+   "value": "male"
+  },
+  {
+   "label": "Female / Féminin",
+   "value": "female"
+  }
+ ],
+ "guardian_relationships": [
+  {
+   "label": "Father / Père",
+   "value": "father"
+  },
+  {
+   "label": "Mother / Mère",
+   "value": "mother"
+  },
+  {
+   "label": "Guardian / Tuteur",
+   "value": "guardian"
+  },
+  {
+   "label": "Uncle / Oncle",
+   "value": "uncle"
+  },
+  {
+   "label": "Aunt / Tante",
+   "value": "aunt"
+  },
+  {
+   "label": "Elder Sibling / Grand frère ou sœur",
+   "value": "elder_sibling"
+  },
+  {
+   "label": "Legal Guardian / Tuteur légal",
+   "value": "legal_guardian"
+  },
+  {
+   "label": "Other / Autre",
+   "value": "other"
+  }
+ ],
+ "regions": [
+  {
+   "divisions": [
+    "Djerem",
+    "Faro-et-Deo",
+    "Mayo-Banyo",
+    "Mbere",
+    "Vina"
+   ],
+   "name": "Adamaoua"
+  },
+  {
+   "divisions": [
+    "Haute-Sanaga",
+    "Lekie",
+    "Mbam-et-Inoubou",
+    "Mbam-et-Kim",
+    "Mefou-et-Afamba",
+    "Mefou-et-Akono",
+    "Mfoundi",
+    "Ngoumou",
+    "Nyong-et-Kelle",
+    "Nyong-et-Mfoumou",
+    "Nyong-et-So'o"
+   ],
+   "name": "Centre"
+  },
+  {
+   "divisions": [
+    "Boumba-et-Ngoko",
+    "Haut-Nyong",
+    "Kadey",
+    "Lom-et-Djerem"
+   ],
+   "name": "Est"
+  },
+  {
+   "divisions": [
+    "Diamare",
+    "Logone-et-Chari",
+    "Mayo-Danay",
+    "Mayo-Kani",
+    "Mayo-Sava",
+    "Mayo-Tsanaga"
+   ],
+   "name": "Extrême-Nord"
+  },
+  {
+   "divisions": [
+    "Moungo",
+    "Nkam",
+    "Sanaga-Maritime",
+    "Wouri"
+   ],
+   "name": "Littoral"
+  },
+  {
+   "divisions": [
+    "Benoue",
+    "Faro",
+    "Mayo-Louti",
+    "Mayo-Rey"
+   ],
+   "name": "Nord"
+  },
+  {
+   "divisions": [
+    "Boyo",
+    "Bui",
+    "Donga-Mantung",
+    "Menchum",
+    "Mezam",
+    "Momo",
+    "Ngo-Ketunjia"
+   ],
+   "name": "Nord-Ouest"
+  },
+  {
+   "divisions": [
+    "Bamboutos",
+    "Haut-Nkam",
+    "Hauts-Plateaux",
+    "Koung-Khi",
+    "Menoua",
+    "Mifi",
+    "Nde",
+    "Noun"
+   ],
+   "name": "Ouest"
+  },
+  {
+   "divisions": [
+    "Dja-et-Lobo",
+    "Mvila",
+    "Ocean",
+    "Vallee-du-Ntem"
+   ],
+   "name": "Sud"
+  },
+  {
+   "divisions": [
+    "Fako",
+    "Kupe-Manenguba",
+    "Lebialem",
+    "Manyu",
+    "Meme",
+    "Ndian"
+   ],
+   "name": "Sud-Ouest"
+  }
+ ],
+ "school_types": [
+  {
+   "label": "General Education (Enseignement Général)",
+   "value": "general"
+  },
+  {
+   "label": "Technical & Vocational (Enseignement Technique)",
+   "value": "technical"
+  },
+  {
+   "label": "Mixed (General + Technical)",
+   "value": "mixed"
+  }
+ ],
+ "staff_roles": [
+  {
+   "label": "Teacher (Professeur)",
+   "value": "TEACHER"
+  },
+  {
+   "label": "Sub Administrator (Sous-Directeur)",
+   "value": "SUB_ADMIN"
+  },
+  {
+   "label": "Bursar (Économe)",
+   "value": "BURSAR"
+  },
+  {
+   "label": "Librarian (Bibliothécaire)",
+   "value": "LIBRARIAN"
+  }
+ ],
+ "subjects": {
+  "anglophone_general": [
+   {
+    "code": "ENG",
+    "coefficient": 4,
+    "name": "English Language"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 4,
+    "name": "Mathematics"
+   },
+   {
+    "code": "PHY",
+    "coefficient": 3,
+    "name": "Physics"
+   },
+   {
+    "code": "CHEM",
+    "coefficient": 3,
+    "name": "Chemistry"
+   },
+   {
+    "code": "BIO",
+    "coefficient": 3,
+    "name": "Biology"
+   },
+   {
+    "code": "HIST",
+    "coefficient": 3,
+    "name": "History"
+   },
+   {
+    "code": "GEO",
+    "coefficient": 3,
+    "name": "Geography"
+   },
+   {
+    "code": "LIT",
+    "coefficient": 3,
+    "name": "Literature in English"
+   },
+   {
+    "code": "FR",
+    "coefficient": 3,
+    "name": "French Language"
+   },
+   {
+    "code": "PE",
+    "coefficient": 2,
+    "name": "Physical Education"
+   },
+   {
+    "code": "CS",
+    "coefficient": 2,
+    "name": "Computer Science"
+   },
+   {
+    "code": "RS",
+    "coefficient": 2,
+    "name": "Religious Studies"
+   },
+   {
+    "code": "ECO",
+    "coefficient": 3,
+    "name": "Economics"
+   },
+   {
+    "code": "COM",
+    "coefficient": 3,
+    "name": "Commerce"
+   },
+   {
+    "code": "FN",
+    "coefficient": 2,
+    "name": "Food and Nutrition"
+   },
+   {
+    "code": "FM",
+    "coefficient": 4,
+    "name": "Further Mathematics"
+   }
+  ],
+  "francophone_general": [
+   {
+    "code": "FR",
+    "coefficient": 4,
+    "name": "Français"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 4,
+    "name": "Mathématiques"
+   },
+   {
+    "code": "SPC",
+    "coefficient": 3,
+    "name": "Sciences Physiques et Chimie"
+   },
+   {
+    "code": "SVT",
+    "coefficient": 3,
+    "name": "Sciences de la Vie et de la Terre"
+   },
+   {
+    "code": "HG",
+    "coefficient": 3,
+    "name": "Histoire-Géographie"
+   },
+   {
+    "code": "ANG",
+    "coefficient": 3,
+    "name": "Anglais"
+   },
+   {
+    "code": "EPS",
+    "coefficient": 2,
+    "name": "Éducation Physique et Sportive"
+   },
+   {
+    "code": "PHILO",
+    "coefficient": 3,
+    "name": "Philosophie"
+   },
+   {
+    "code": "ECO",
+    "coefficient": 2,
+    "name": "Économie"
+   },
+   {
+    "code": "INFO",
+    "coefficient": 2,
+    "name": "Informatique"
+   },
+   {
+    "code": "ARTS",
+    "coefficient": 1,
+    "name": "Arts Plastiques"
+   },
+   {
+    "code": "EC",
+    "coefficient": 2,
+    "name": "Éducation Civique"
+   },
+   {
+    "code": "LAT",
+    "coefficient": 2,
+    "name": "Latin"
+   },
+   {
+    "code": "ESP",
+    "coefficient": 2,
+    "name": "Espagnol"
+   },
+   {
+    "code": "ALL",
+    "coefficient": 2,
+    "name": "Allemand"
+   }
+  ],
+  "francophone_technical_comptabilite": [
+   {
+    "code": "COMPT",
+    "coefficient": 5,
+    "name": "Comptabilité Générale"
+   },
+   {
+    "code": "CA",
+    "coefficient": 4,
+    "name": "Comptabilité Analytique"
+   },
+   {
+    "code": "FISC",
+    "coefficient": 4,
+    "name": "Fiscalité"
+   },
+   {
+    "code": "DC",
+    "coefficient": 3,
+    "name": "Droit Commercial"
+   },
+   {
+    "code": "EE",
+    "coefficient": 3,
+    "name": "Économie d'Entreprise"
+   },
+   {
+    "code": "IG",
+    "coefficient": 3,
+    "name": "Informatique de Gestion"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 3,
+    "name": "Mathématiques"
+   },
+   {
+    "code": "FR",
+    "coefficient": 2,
+    "name": "Français"
+   },
+   {
+    "code": "AA",
+    "coefficient": 2,
+    "name": "Anglais des Affaires"
+   },
+   {
+    "code": "EPS",
+    "coefficient": 1,
+    "name": "Éducation Physique et Sportive"
+   }
+  ],
+  "francophone_technical_genie_civil": [
+   {
+    "code": "TOPO",
+    "coefficient": 5,
+    "name": "Topographie"
+   },
+   {
+    "code": "BA",
+    "coefficient": 5,
+    "name": "Béton Armé"
+   },
+   {
+    "code": "DB",
+    "coefficient": 4,
+    "name": "Dessin de Bâtiment"
+   },
+   {
+    "code": "RDM",
+    "coefficient": 4,
+    "name": "Résistance des Matériaux"
+   },
+   {
+    "code": "TC",
+    "coefficient": 4,
+    "name": "Technologie de Construction"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 3,
+    "name": "Mathématiques"
+   },
+   {
+    "code": "PHY",
+    "coefficient": 3,
+    "name": "Physique"
+   },
+   {
+    "code": "FR",
+    "coefficient": 2,
+    "name": "Français"
+   },
+   {
+    "code": "EPS",
+    "coefficient": 1,
+    "name": "Éducation Physique et Sportive"
+   }
+  ],
+  "francophone_technical_informatique": [
+   {
+    "code": "ALGO",
+    "coefficient": 5,
+    "name": "Algorithmique et Programmation"
+   },
+   {
+    "code": "RES",
+    "coefficient": 4,
+    "name": "Réseaux Informatiques"
+   },
+   {
+    "code": "BDD",
+    "coefficient": 4,
+    "name": "Base de Données"
+   },
+   {
+    "code": "MAINT",
+    "coefficient": 4,
+    "name": "Maintenance Informatique"
+   },
+   {
+    "code": "SE",
+    "coefficient": 3,
+    "name": "Systèmes d'Exploitation"
+   },
+   {
+    "code": "WEB",
+    "coefficient": 4,
+    "name": "Développement Web"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 3,
+    "name": "Mathématiques"
+   },
+   {
+    "code": "FR",
+    "coefficient": 2,
+    "name": "Français"
+   },
+   {
+    "code": "ANGT",
+    "coefficient": 2,
+    "name": "Anglais Technique"
+   },
+   {
+    "code": "EPS",
+    "coefficient": 1,
+    "name": "Éducation Physique et Sportive"
+   }
+  ],
+  "francophone_technical_mecanique": [
+   {
+    "code": "TECH",
+    "coefficient": 5,
+    "name": "Technologie Automobile"
+   },
+   {
+    "code": "MECA",
+    "coefficient": 5,
+    "name": "Mécanique Générale"
+   },
+   {
+    "code": "ELEC",
+    "coefficient": 4,
+    "name": "Électricité Automobile"
+   },
+   {
+    "code": "DT",
+    "coefficient": 3,
+    "name": "Dessin Technique"
+   },
+   {
+    "code": "MATH",
+    "coefficient": 3,
+    "name": "Mathématiques Appliquées"
+   },
+   {
+    "code": "PHY",
+    "coefficient": 3,
+    "name": "Physique Appliquée"
+   },
+   {
+    "code": "FR",
+    "coefficient": 2,
+    "name": "Français"
+   },
+   {
+    "code": "ANGT",
+    "coefficient": 2,
+    "name": "Anglais Technique"
+   },
+   {
+    "code": "EPS",
+    "coefficient": 1,
+    "name": "Éducation Physique et Sportive"
+   }
+  ]
+ },
+ "subscription_plans": [
+  {
+   "label": "Starter — up to 200 students",
+   "value": "starter"
+  },
+  {
+   "label": "Standard — up to 500 students",
+   "value": "standard"
+  },
+  {
+   "label": "Premium — up to 1500 students",
+   "value": "premium"
+  },
+  {
+   "label": "Enterprise — unlimited students",
+   "value": "enterprise"
+  }
+ ],
+ "subsystems": [
+  {
+   "label": "Francophone",
+   "value": "francophone"
+  },
+  {
+   "label": "Anglophone",
+   "value": "anglophone"
+  },
+  {
+   "label": "Bilingual (Both)",
+   "value": "bilingual"
+  }
+ ],
+ "technical_specialisations": [
+  {
+   "label": "Informatique (Computer Science)",
+   "value": "informatique"
+  },
+  {
+   "label": "Électronique (Electronics)",
+   "value": "electronique"
+  },
+  {
+   "label": "Mécanique Automobile (Auto Mechanics)",
+   "value": "mecanique_auto"
+  },
+  {
+   "label": "Génie Civil (Civil Engineering)",
+   "value": "genie_civil"
+  },
+  {
+   "label": "Secrétariat-Bureautique (Secretarial)",
+   "value": "secretariat"
+  },
+  {
+   "label": "Comptabilité (Accounting)",
+   "value": "comptabilite"
+  },
+  {
+   "label": "Hôtellerie-Restauration (Hospitality)",
+   "value": "hotellerie"
+  },
+  {
+   "label": "Agriculture",
+   "value": "agriculture"
+  },
+  {
+   "label": "Couture-Mode (Fashion & Sewing)",
+   "value": "couture"
+  },
+  {
+   "label": "Électricité (Electrical)",
+   "value": "electricite"
+  },
+  {
+   "label": "Menuiserie (Carpentry)",
+   "value": "menuiserie"
+  },
+  {
+   "label": "Plomberie (Plumbing)",
+   "value": "plomberie"
+  },
+  {
+   "label": "Soudure (Welding)",
+   "value": "soudure"
+  },
+  {
+   "label": "Commerce (Business)",
+   "value": "commerce"
+  },
+  {
+   "label": "Gestion (Management)",
+   "value": "gestion"
+  }
+ ],
+ "terms": [
+  {
+   "label_en": "First Term",
+   "label_fr": "Premier Trimestre",
+   "value": "first"
+  },
+  {
+   "label_en": "Second Term",
+   "label_fr": "Deuxième Trimestre",
+   "value": "second"
+  },
+  {
+   "label_en": "Third Term",
+   "label_fr": "Troisième Trimestre",
+   "value": "third"
+  }
+ ]
+}

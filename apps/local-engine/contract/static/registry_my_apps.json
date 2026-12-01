@@ -1,0 +1,1059 @@
+{
+ "apps": [
+  {
+   "api_prefixes": [
+    "auth/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "KeyRound",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "authentication",
+   "name": "Accounts & Sign-in",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "sign-in sessions",
+    "activation tokens"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [],
+   "scope": "school",
+   "screens": [],
+   "summary": "Sign-in, password reset and student activation by matricule.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "registry/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Boxes",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "registry",
+   "name": "App Registry",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "app installations"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/apps"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "The catalogue of apps and which schools have them.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "higher-ed/"
+   ],
+   "core_services": [
+    "schools"
+   ],
+   "currency": "XAF",
+   "icon": "GraduationCap",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "higher_ed",
+   "name": "Higher Education",
+   "needs_school_licence": true,
+   "offline_edition": "planned",
+   "offline_tolerant": true,
+   "owns_data": [
+    "organizational units",
+    "programmes",
+    "academic years and periods",
+    "grading policy"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/higher"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Departments, programmes, academic calendar and grading policy for universities and higher institutions.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "notifications/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "BellRing",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "notifications",
+   "name": "Notifications",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": true,
+   "owns_data": [
+    "notifications",
+    "device tokens"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/notifications"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "In-app and push notifications, mirrored to parents.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "users/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Users",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "users",
+   "name": "People",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "user accounts",
+    "profiles"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/profile",
+    "/dashboard/staff"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Every account on the platform, their role and their profile.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "platform/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Settings2",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "platform",
+   "name": "Platform Settings",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "platform settings",
+    "public events"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/platform-settings",
+    "/dashboard/subscription"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Platform-wide settings, branding, fees and public content.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "schools/",
+    "timetable/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Building2",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "schools",
+   "name": "Schools & Classes",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "schools",
+    "classes",
+    "timetable entries"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/institution",
+    "/dashboard/schedule",
+    "/dashboard/classes",
+    "/dashboard/subjects",
+    "/dashboard/sections",
+    "/dashboard/hierarchy",
+    "/dashboard/school-website",
+    "/dashboard/admissions"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Schools, sub-schools, classes, the timetable and school settings.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "students/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "GraduationCap",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": true,
+   "is_uninstallable": false,
+   "key": "students",
+   "name": "Student Records",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "student records",
+    "guardian links",
+    "ID cards"
+   ],
+   "price": 0.0,
+   "price_hint": "",
+   "pricing": "free",
+   "roles": [],
+   "routes": [
+    "/dashboard/students",
+    "/dashboard/id-cards",
+    "/dashboard/health-records",
+    "/dashboard/certificates"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Student profiles, guardians, admission details and QR-verified ID cards.",
+   "tier": "core"
+  },
+  {
+   "api_prefixes": [
+    "ai/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "Sparkles",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "ai_features",
+   "name": "AI Assistance",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "AI requests",
+    "career reports",
+    "insights"
+   ],
+   "price": 0.0,
+   "price_hint": "Premium",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/ai-assistant",
+    "/dashboard/career-orientation",
+    "/dashboard/ai-feedback"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Study plans, performance insights, career reports and exam preparation.",
+   "tier": "premium"
+  },
+  {
+   "api_prefixes": [
+    "announcements/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Megaphone",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "announcements",
+   "name": "Announcements",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "announcements"
+   ],
+   "price": 0.0,
+   "price_hint": "Included",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/announcements"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "School-wide announcements to staff, students and families.",
+   "tier": "included"
+  },
+  {
+   "api_prefixes": [
+    "app-store/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Store",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "app_store",
+   "name": "App Showcase",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "showcase listings"
+   ],
+   "price": 0.0,
+   "price_hint": "Included",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/app-store"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "The catalogue of downloadable EduIgnite apps shown to schools.",
+   "tier": "included"
+  },
+  {
+   "api_prefixes": [
+    "assignments/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "ClipboardList",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "assignments",
+   "name": "Assignments",
+   "needs_school_licence": true,
+   "offline_edition": "planned",
+   "offline_tolerant": true,
+   "owns_data": [
+    "assignments",
+    "submissions"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/assignments"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Set assignments with deadlines, collect and grade submissions.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "attendance/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "ClipboardCheck",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "attendance",
+   "name": "Attendance",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "attendance records",
+    "attendance sessions"
+   ],
+   "price": 0.0,
+   "price_hint": "Included",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/attendance"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Daily attendance per class, with absence alerts to parents.",
+   "tier": "included"
+  },
+  {
+   "api_prefixes": [
+    "relationships/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "Network",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "relationships",
+   "name": "Class Masters",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "class master assignments"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER"
+   ],
+   "routes": [],
+   "scope": "school",
+   "screens": [],
+   "summary": "Class-master assignments and teacher-class relationships.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "community/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "Newspaper",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "community",
+   "name": "Community & Blog",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "blog posts",
+    "testimonies",
+    "comments"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/community",
+    "/dashboard/log-post",
+    "/dashboard/testimonials",
+    "/dashboard/testimony"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "School stories, testimonies and the public blog.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "library/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "Library",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "library",
+   "name": "Digital Library",
+   "needs_school_licence": true,
+   "offline_edition": "planned",
+   "offline_tolerant": true,
+   "owns_data": [
+    "books",
+    "loans",
+    "book requests"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "LIBRARIAN",
+    "TEACHER",
+    "STUDENT"
+   ],
+   "routes": [
+    "/dashboard/library"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Catalogue books, manage lending and chase overdue copies.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "exams/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "FileCheck2",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "exams",
+   "name": "Exams",
+   "needs_school_licence": true,
+   "offline_edition": "planned",
+   "offline_tolerant": true,
+   "owns_data": [
+    "exams",
+    "exam submissions"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT"
+   ],
+   "routes": [
+    "/dashboard/exams"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Schedule exams and run them online with automatic marking.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "feedback/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "MessageSquareHeart",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "feedback",
+   "name": "Feedback",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": true,
+   "owns_data": [
+    "feedback entries"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/feedback"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Collect feedback from staff, students and parents.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "fees/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "Wallet",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "fees",
+   "name": "Fees & Mobile Money",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "fee structures",
+    "payments",
+    "invoices"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "BURSAR",
+    "PARENT",
+    "STUDENT"
+   ],
+   "routes": [
+    "/dashboard/fees"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "School fees, mobile-money collection, receipts and reminders.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "live-classes/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "Video",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "live_classes",
+   "name": "Live Classes",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "live class sessions"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/live-classes"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Schedule and run live lessons, with the class notified.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "grades/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "NotebookPen",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "grades",
+   "name": "Marks & Report Cards",
+   "needs_school_licence": true,
+   "offline_edition": "yes",
+   "offline_tolerant": true,
+   "owns_data": [
+    "marks",
+    "report cards",
+    "term and annual results"
+   ],
+   "price": 0.0,
+   "price_hint": "Included",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT"
+   ],
+   "routes": [
+    "/dashboard/grades",
+    "/dashboard/transcripts",
+    "/dashboard/class-history",
+    "/dashboard/class-marks",
+    "/dashboard/conduct"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Sequence marks, averages and official bilingual Cameroon report cards.",
+   "tier": "included"
+  },
+  {
+   "api_prefixes": [
+    "chat/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "MessageCircle",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "chat",
+   "name": "Messaging",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": true,
+   "owns_data": [
+    "conversations",
+    "messages"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT",
+    "BURSAR",
+    "LIBRARIAN"
+   ],
+   "routes": [
+    "/dashboard/chat"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Direct and group chat for staff, students and parents.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "orders/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "ShoppingCart",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "orders",
+   "name": "Orders",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": false,
+   "owns_data": [
+    "orders"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "BURSAR"
+   ],
+   "routes": [],
+   "scope": "school",
+   "screens": [],
+   "summary": "Orders and platform purchases.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "staff-remarks/"
+   ],
+   "core_services": [
+    "students"
+   ],
+   "currency": "XAF",
+   "icon": "StickyNote",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "staff_remarks",
+   "name": "Staff Remarks",
+   "needs_school_licence": true,
+   "offline_edition": "planned",
+   "offline_tolerant": true,
+   "owns_data": [
+    "staff remarks"
+   ],
+   "price": 0.0,
+   "price_hint": "Standard",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER"
+   ],
+   "routes": [],
+   "scope": "school",
+   "screens": [],
+   "summary": "Private staff notes and conduct remarks on students.",
+   "tier": "standard"
+  },
+  {
+   "api_prefixes": [
+    "support/"
+   ],
+   "core_services": [],
+   "currency": "XAF",
+   "icon": "LifeBuoy",
+   "installs_per_user": false,
+   "interval": "",
+   "is_core": false,
+   "is_uninstallable": true,
+   "key": "support",
+   "name": "Support",
+   "needs_school_licence": true,
+   "offline_edition": "no",
+   "offline_tolerant": true,
+   "owns_data": [
+    "support tickets"
+   ],
+   "price": 0.0,
+   "price_hint": "Included",
+   "pricing": "free",
+   "roles": [
+    "SCHOOL_ADMIN",
+    "SUB_ADMIN",
+    "TEACHER",
+    "STUDENT",
+    "PARENT",
+    "BURSAR",
+    "LIBRARIAN"
+   ],
+   "routes": [
+    "/dashboard/support"
+   ],
+   "scope": "school",
+   "screens": [],
+   "summary": "Support tickets and contributions to the platform.",
+   "tier": "included"
+  }
+ ],
+ "claimed_routes": [
+  "/dashboard/admissions",
+  "/dashboard/ai-assistant",
+  "/dashboard/ai-feedback",
+  "/dashboard/announcements",
+  "/dashboard/app-store",
+  "/dashboard/apps",
+  "/dashboard/assignments",
+  "/dashboard/attendance",
+  "/dashboard/career-orientation",
+  "/dashboard/certificates",
+  "/dashboard/chat",
+  "/dashboard/class-history",
+  "/dashboard/class-marks",
+  "/dashboard/classes",
+  "/dashboard/community",
+  "/dashboard/conduct",
+  "/dashboard/exams",
+  "/dashboard/feedback",
+  "/dashboard/fees",
+  "/dashboard/grades",
+  "/dashboard/health-records",
+  "/dashboard/hierarchy",
+  "/dashboard/higher",
+  "/dashboard/id-cards",
+  "/dashboard/institution",
+  "/dashboard/library",
+  "/dashboard/live-classes",
+  "/dashboard/log-post",
+  "/dashboard/notifications",
+  "/dashboard/platform-settings",
+  "/dashboard/profile",
+  "/dashboard/schedule",
+  "/dashboard/school-website",
+  "/dashboard/sections",
+  "/dashboard/staff",
+  "/dashboard/students",
+  "/dashboard/subjects",
+  "/dashboard/subscription",
+  "/dashboard/support",
+  "/dashboard/testimonials",
+  "/dashboard/testimony",
+  "/dashboard/transcripts"
+ ],
+ "installed_keys": [
+  "ai_features",
+  "announcements",
+  "app_store",
+  "assignments",
+  "attendance",
+  "authentication",
+  "chat",
+  "community",
+  "exams",
+  "feedback",
+  "fees",
+  "grades",
+  "higher_ed",
+  "library",
+  "live_classes",
+  "notifications",
+  "orders",
+  "platform",
+  "registry",
+  "relationships",
+  "schools",
+  "staff_remarks",
+  "students",
+  "support",
+  "users"
+ ],
+ "is_platform_executive": false,
+ "routes": [
+  "/dashboard/admissions",
+  "/dashboard/ai-assistant",
+  "/dashboard/ai-feedback",
+  "/dashboard/announcements",
+  "/dashboard/app-store",
+  "/dashboard/apps",
+  "/dashboard/assignments",
+  "/dashboard/attendance",
+  "/dashboard/career-orientation",
+  "/dashboard/certificates",
+  "/dashboard/chat",
+  "/dashboard/class-history",
+  "/dashboard/class-marks",
+  "/dashboard/classes",
+  "/dashboard/community",
+  "/dashboard/conduct",
+  "/dashboard/exams",
+  "/dashboard/feedback",
+  "/dashboard/fees",
+  "/dashboard/grades",
+  "/dashboard/health-records",
+  "/dashboard/hierarchy",
+  "/dashboard/higher",
+  "/dashboard/id-cards",
+  "/dashboard/institution",
+  "/dashboard/library",
+  "/dashboard/live-classes",
+  "/dashboard/log-post",
+  "/dashboard/notifications",
+  "/dashboard/platform-settings",
+  "/dashboard/profile",
+  "/dashboard/schedule",
+  "/dashboard/school-website",
+  "/dashboard/sections",
+  "/dashboard/staff",
+  "/dashboard/students",
+  "/dashboard/subjects",
+  "/dashboard/subscription",
+  "/dashboard/support",
+  "/dashboard/testimonials",
+  "/dashboard/testimony",
+  "/dashboard/transcripts"
+ ]
+}

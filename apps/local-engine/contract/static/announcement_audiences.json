@@ -1,0 +1,41 @@
+{
+ "can_choose_target_school": false,
+ "can_publish": true,
+ "default_target": "SCHOOL_ALL",
+ "scope": "school",
+ "show_audience_picker": true,
+ "targets": [
+  {
+   "label": "All School Members",
+   "value": "SCHOOL_ALL"
+  },
+  {
+   "label": "All School Members",
+   "value": "ALL"
+  },
+  {
+   "label": "Teachers Only",
+   "value": "TEACHER"
+  },
+  {
+   "label": "Students Only",
+   "value": "STUDENT"
+  },
+  {
+   "label": "Parent",
+   "value": "PARENT"
+  },
+  {
+   "label": "Bursar Only",
+   "value": "BURSAR"
+  },
+  {
+   "label": "Librarian Only",
+   "value": "LIBRARIAN"
+  },
+  {
+   "label": "Personal Message",
+   "value": "PERSONAL"
+  }
+ ]
+}
