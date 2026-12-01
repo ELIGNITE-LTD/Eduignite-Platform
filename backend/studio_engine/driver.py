@@ -85,11 +85,26 @@ class Driver:
     def _resolve(self, spec):
         return locate(self.page, fill_vars(pick(spec, self.lang), self.vars))
 
+    async def _look(self) -> str:
+        """A short description of what the page shows right now, to put in the error (demo data only)."""
+        try:
+            info = await self.page.evaluate("""() => ({
+              url: location.pathname,
+              lang: document.documentElement.lang,
+              heading: (document.querySelector('h1,h2') || {}).innerText || '',
+              options: [...document.querySelectorAll('[role=option]')].slice(0, 12).map(o => o.innerText.trim()),
+              combos: document.querySelectorAll('[role=combobox]').length,
+              text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)
+            })""")
+            return f" | page {info['url']} lang={info['lang']!r} heading={info['heading'][:60]!r} combos={info['combos']} options={info['options']} text={info['text']!r}"
+        except Exception:  # noqa: BLE001
+            return ''
+
     async def _visible(self, loc, what: str):
         try:
             await loc.wait_for(state='visible', timeout=self.timeout)
         except Exception as exc:
-            raise StudioError(f'element not found or not visible: {what}') from exc
+            raise StudioError(f'element not found or not visible: {what}' + await self._look()) from exc
 
     COMFORT_JS = """e => {
       const r = e.getBoundingClientRect();
