@@ -51,8 +51,4 @@ export function registerSchools(router: Router): void {
     return { status: 200, body: paginated(ctx, total, rows.map((s) => serializeStudent(db, s))) };
   });
 
-  router.get('/students/students/{id}/', ({ db, user, params }) => {
-    const s = db.prepare('SELECT * FROM students_student WHERE id = ? AND school_id = ?').get(uuidIn(params.id), mySchool(user as Row)) as Row | undefined;
-    return s ? { status: 200, body: serializeStudent(db, s) } : notFound();
-  });
 }

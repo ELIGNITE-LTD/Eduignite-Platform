@@ -17,7 +17,7 @@ export function gradeLetter(score: number): string {
   return score >= 16 ? 'A' : score >= 14 ? 'B' : score >= 12 ? 'C' : score >= 10 ? 'D' : 'F';
 }
 
-function serializeGrade(db: Db, g: Row): Row {
+export function serializeGrade(db: Db, g: Row): Row {
   const student = one<Row>(db, 'SELECT name, admission_number FROM students_student WHERE id = ?', g.student_id) ?? {};
   const subject = one<Row>(db, 'SELECT * FROM grades_subject WHERE id = ?', g.subject_id) ?? {};
   const seq = one<Row>(db, 'SELECT * FROM grades_sequence WHERE id = ?', g.sequence_id) ?? {};
@@ -32,7 +32,7 @@ function serializeGrade(db: Db, g: Row): Row {
   };
 }
 
-function serializeRecord(db: Db, r: Row): Row {
+export function serializeRecord(db: Db, r: Row): Row {
   const s = one<Row>(db, 'SELECT * FROM attendance_attendancesession WHERE id = ?', r.session_id) ?? {};
   const student = one<Row>(db, 'SELECT name, admission_number FROM students_student WHERE id = ?', r.student_id) ?? {};
   const teacher = s.teacher_id ? one<Row>(db, 'SELECT name FROM users WHERE id = ?', s.teacher_id) : undefined;
@@ -43,7 +43,7 @@ function serializeRecord(db: Db, r: Row): Row {
   };
 }
 
-function serializeSession(db: Db, s: Row): Row {
+export function serializeSession(db: Db, s: Row): Row {
   const records = db.prepare('SELECT * FROM attendance_attendancerecord WHERE session_id = ?').all(s.id) as Row[];
   const klass = s.school_class_id ? one<Row>(db, 'SELECT name FROM school_classes WHERE id = ?', s.school_class_id) : undefined;
   const teacher = s.teacher_id ? one<Row>(db, 'SELECT name FROM users WHERE id = ?', s.teacher_id) : undefined;

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduIgnite setup</title>
+<style>
+  :root { --navy:#10243a; --blue:#26507a; --cyan:#67d0e4; --ink:#0b1c2e; --muted:#5b6b7c; --line:#dbe3ec; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Segoe UI',Inter,Arial,sans-serif; background:linear-gradient(160deg,#10243a,#26507a); min-height:100vh; display:flex; align-items:center; justify-content:center; color:var(--ink); padding:24px; }
+  main { background:#fff; border-radius:20px; width:100%; max-width:880px; padding:36px 40px; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+  h1 { font-size:26px; letter-spacing:-.02em; } h1 b { color:var(--blue); }
+  p.lead { color:var(--muted); margin-top:8px; line-height:1.5; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:28px; }
+  .card { border:2px solid var(--line); border-radius:16px; padding:20px; cursor:pointer; background:#fff; text-align:left; font:inherit; color:inherit; }
+  .card:hover, .card:focus-visible { border-color:var(--blue); outline:none; box-shadow:0 8px 24px rgba(38,80,122,.18); }
+  .card h2 { font-size:17px; margin-bottom:6px; } .card span { color:var(--muted); font-size:13.5px; line-height:1.45; display:block; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); margin-bottom:10px; }
+  form { margin-top:24px; display:grid; gap:14px; grid-template-columns:1fr 1fr; }
+  label { font-size:13px; font-weight:600; display:block; } input, select { width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; font:inherit; margin-top:5px; background:#fff; }
+  input:focus, select:focus { border-color:var(--blue); outline:none; }
+  .full { grid-column:1 / -1; } .hint { color:var(--muted); font-size:12.5px; margin-top:4px; font-weight:400; }
+  .row { display:flex; gap:12px; margin-top:22px; align-items:center; } .grow { flex:1; }
+  button.primary { background:var(--blue); color:#fff; border:0; padding:12px 22px; border-radius:10px; font:inherit; font-weight:700; cursor:pointer; }
+  button.primary:disabled { opacity:.55; cursor:wait; } button.link { background:none; border:0; color:var(--blue); font:inherit; font-weight:600; cursor:pointer; padding:8px 4px; }
+  .err { color:#b42318; font-size:13.5px; margin-top:6px; min-height:20px; } .ok { color:#067647; }
+  .note { background:#f3f7fb; border-radius:12px; padding:14px 16px; font-size:13.5px; color:var(--muted); line-height:1.5; margin-top:18px; }
+  [hidden] { display:none !important; }
+  @media (max-width:760px) { .cards { grid-template-columns:1fr; } form { grid-template-columns:1fr; } main { padding:24px; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="choose">
+    <h1>Welcome to Edu<b>Ignite</b></h1>
+    <p class="lead">How will your school use EduIgnite? You choose once. You can see the choice in Settings, and it is never changed without you.</p>
+    <div class="cards">
+      <button class="card" id="pick-online"><div class="tag">Online</div><h2>Use the cloud</h2><span>Your school's data is kept safely on EduIgnite's servers and you can sign in from any device. Needs an internet connection.</span></button>
+      <button class="card" id="pick-offline"><div class="tag">Completely offline</div><h2>Keep everything on this computer</h2><span>No internet needed, ever. The school's records stay on this computer, encrypted. You activate and update it with the EduIgnite Companion app on a phone.</span></button>
+      <button class="card" id="pick-client"><div class="tag">School network</div><h2>Join my school's computer</h2><span>Another computer in your school already holds the records. Connect to it over the school's own network, no internet needed.</span></button>
+    </div>
+  </section>
+
+  <section id="offline" hidden>
+    <h1>Set up your school on this computer</h1>
+    <p class="lead">This creates the school and the principal's account. Everything stays on this computer.</p>
+    <form id="offline-form" novalidate>
+      <div class="full"><label>School name<input name="school_name" autocomplete="off" required></label></div>
+      <div><label>Short name<input name="short_name" maxlength="4" autocomplete="off" placeholder="e.g. GBHS"><span class="hint">2 to 4 letters, used in account numbers.</span></label></div>
+      <div><label>Level
+        <select name="level">
+          <option value="secondary">Secondary</option><option value="primary">Primary</option><option value="nursery">Nursery</option><option value="higher">Higher education</option>
+        </select></label></div>
+      <div><label>Principal's name<input name="principal_name" autocomplete="off" required></label></div>
+      <div><label>Principal's password<input name="admin_password" type="password" minlength="8" autocomplete="new-password" required><span class="hint">At least 8 characters. Write it down somewhere safe: it cannot be recovered without the Companion.</span></label></div>
+      <div><label>Region<input name="region" autocomplete="off"></label></div>
+      <div><label>Town<input name="city" autocomplete="off"></label></div>
+      <div><label>Phone<input name="phone" autocomplete="off"></label></div>
+      <div><label>Email (optional)<input name="email" type="email" autocomplete="off"></label></div>
+    </form>
+    <div class="note">The first year is free. Before it ends, activate the computer with the <b>EduIgnite Companion</b> app (a QR code on screen, scanned by the phone).</div>
+    <div class="err" id="offline-err" role="alert"></div>
+    <div class="row"><button class="link" data-back>Back</button><span class="grow"></span><button class="primary" id="offline-go">Create the school</button></div>
+  </section>
+
+  <section id="client" hidden>
+    <h1>Join your school's computer</h1>
+    <p class="lead">Ask whoever set up the school computer for its address. It looks like <b>http://192.168.1.20:34614</b>. Both computers must be on the same school network.</p>
+    <form id="client-form" novalidate><div class="full"><label>School computer address<input name="server" placeholder="http://192.168.1.20:34614" autocomplete="off" required></label></div></form>
+    <div class="err" id="client-err" role="alert"></div>
+    <div class="row"><button class="link" data-back>Back</button><span class="grow"></span><button class="primary" id="client-go">Connect</button></div>
+  </section>
+
+  <section id="working" hidden><h1>Just a moment</h1><p class="lead" id="working-text">Setting things up…</p></section>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var api = window.eduigniteSetup;
+  var sections = ['choose', 'offline', 'client', 'working'];
+  function show(name) { sections.forEach(function (s) { $(s).hidden = s !== name; }); }
+  function fail(id, msg) { $(id).textContent = msg || ''; }
+  function value(form, name) { return String(form.elements[name].value || '').trim(); }
+
+  $('pick-online').addEventListener('click', function () { show('working'); $('working-text').textContent = 'Opening EduIgnite…'; api.chooseOnline(); });
+  $('pick-offline').addEventListener('click', function () { show('offline'); });
+  $('pick-client').addEventListener('click', function () { show('client'); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) { b.addEventListener('click', function () { show('choose'); }); });
+
+  $('offline-go').addEventListener('click', function () {
+    var f = $('offline-form'); fail('offline-err', '');
+    var data = {
+      school_name: value(f, 'school_name'), short_name: value(f, 'short_name'), level: value(f, 'level'), principal_name: value(f, 'principal_name'),
+      admin_password: String(f.elements.admin_password.value || ''), region: value(f, 'region'), city: value(f, 'city'), phone: value(f, 'phone'), email: value(f, 'email'),
+    };
+    if (!data.school_name) return fail('offline-err', 'Give the name of the school.');
+    if (!data.principal_name) return fail('offline-err', "Give the principal's name.");
+    if (data.admin_password.length < 8) return fail('offline-err', 'The password needs at least 8 characters.');
+    $('offline-go').disabled = true; show('working'); $('working-text').textContent = 'Creating your school and encrypting its records…';
+    api.chooseOffline(data).then(function (res) {
+      if (res && res.ok) { $('working-text').textContent = 'Done. Opening your school…'; return; }
+      show('offline'); $('offline-go').disabled = false; fail('offline-err', (res && res.error) || 'Something went wrong.');
+    });
+  });
+
+  $('client-go').addEventListener('click', function () {
+    var f = $('client-form'); fail('client-err', '');
+    var server = value(f, 'server');
+    if (!/^https?:\/\//i.test(server)) return fail('client-err', 'The address starts with http://');
+    $('client-go').disabled = true;
+    api.chooseClient(server).then(function (res) {
+      $('client-go').disabled = false;
+      if (res && res.ok) { show('working'); $('working-text').textContent = 'Connected. Opening your school…'; return; }
+      fail('client-err', (res && res.error) || 'Could not reach that computer.');
+    });
+  });
+})();
+</script>
+</body>
+</html>

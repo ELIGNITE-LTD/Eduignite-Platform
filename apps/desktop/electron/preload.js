@@ -18,6 +18,13 @@ function on(channel, callback) {
 // Read synchronously so it is in place before the page's own scripts run.
 contextBridge.exposeInMainWorld('eduigniteRuntime', ipcRenderer.sendSync('runtime:get'));
 
+// The first-run page (setup.html) asks the shell to make the one-time choice between online, completely offline and a school's network.
+contextBridge.exposeInMainWorld('eduigniteSetup', {
+  chooseOnline: () => ipcRenderer.invoke('setup:online'),
+  chooseOffline: (form) => ipcRenderer.invoke('setup:offline', form),
+  chooseClient: (url) => ipcRenderer.invoke('setup:client', url),
+});
+
 contextBridge.exposeInMainWorld('eduigniteDesktop', {
   isDesktop: true,
   platform: process.platform,

@@ -23,7 +23,7 @@ from django.db.backends.sqlite3.base import DatabaseWrapper
 LOCAL_MODELS = [
     'schools.School', 'schools.SubSchool', 'schools.ClassLevel', 'schools.SchoolClass', 'schools.SchoolSettings',
     'users.User',
-    'students.Student', 'students.ParentStudentLink',
+    'students.Student', 'students.Guardian', 'students.StudentGuardian', 'students.ParentStudentLink',
     'grades.Subject', 'grades.ClassSubject', 'grades.Sequence', 'grades.Grade',
     'attendance.AttendanceSession', 'attendance.AttendanceRecord',
     'fees.FeeStructure', 'fees.Payment',

@@ -6,7 +6,8 @@
 // in a BrowserWindow, so the UI, styling and behaviour are byte-identical to
 // the web application. It talks to the same api.eduignite.online backend.
 
-const { app, BrowserWindow, shell, Menu, session, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, ipcMain, dialog } = require('electron');
+const os = require('os');
 const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
@@ -59,6 +60,7 @@ const APP_URL = `http://${HOST}:${PORT}`;
 let serverProcess = null;
 let engineProcess = null;
 let mainWindow = null;
+let firstRun = false;
 // How this installation runs (online, offline, or a computer on a school server's network). EDUIGNITE_MODE overrides it for testing.
 let runtimeMode = { mode: 'online' };
 
@@ -66,6 +68,111 @@ function resolveMode() {
   const forced = process.env.EDUIGNITE_MODE;
   if (forced && modeLib.MODES.includes(forced) && forced !== 'client') return { mode: forced };
   return modeLib.loadMode(app.getPath('userData'));
+}
+
+// Plain HTTP to the Local Engine from the shell (setup and health checks).
+function engineRequest(method, urlPath, body, base) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(urlPath, base || `http://127.0.0.1:${modeLib.ENGINE_PORT}`);
+    const payload = body ? JSON.stringify(body) : null;
+    const req = http.request(target, { method, headers: payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {} }, (res) => {
+      let text = '';
+      res.on('data', (c) => { text += c; });
+      res.on('end', () => {
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on('error', reject);
+    req.setTimeout(8000, () => req.destroy(new Error('timed out')));
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function waitForEngine(attempts = 60) {
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const r = await engineRequest('GET', '/api/v1/setup/status/');
+      if (r.status === 200) return true;
+    } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
+// Completely offline schools can share their records with other computers on the school network (no internet needed).
+function toggleSchoolNetwork() {
+  const sharing = Boolean(runtimeMode.serverMode);
+  const addresses = modeLib.networkAddresses(os.networkInterfaces());
+  const message = sharing
+    ? `This computer is shared with other computers on the school network.\n\nOn each other computer, install EduIgnite, choose "Join my school's computer" and type one of these addresses:\n\n${addresses.join('\n') || '(no school network found)'}`
+    : 'Other computers on your school network can use the records kept on this computer, without internet.\n\nTurn sharing on? Windows may ask to allow EduIgnite through the firewall: choose Private networks.';
+  dialog.showMessageBox(mainWindow, { type: 'question', title: 'School network', message, buttons: sharing ? ['Close', 'Turn sharing off'] : ['Turn sharing on', 'Not now'], defaultId: 0, cancelId: 1 }).then((r) => {
+    const change = sharing ? r.response === 1 : r.response === 0;
+    if (!change) return;
+    runtimeMode = { ...runtimeMode, serverMode: !sharing };
+    modeLib.saveMode(app.getPath('userData'), runtimeMode);
+    shutdownEngine();
+    startEngine();
+    if (!sharing) dialog.showMessageBox(mainWindow, { type: 'info', title: 'School network', message: `Sharing is on. Other computers can join with:\n\n${addresses.join('\n') || '(no school network found)'}` });
+  });
+}
+
+function buildMenu() {
+  if (runtimeMode.mode !== 'offline') return Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'School', submenu: [{ label: 'School network…', click: toggleSchoolNetwork }, { type: 'separator' }, { role: 'quit' }] }]));
+}
+
+function openApp() {
+  buildMenu();
+  waitForServer((err) => {
+    if (err) return;
+    mainWindow.loadURL(APP_URL);
+  });
+}
+
+function registerSetupHandlers() {
+  const userData = app.getPath('userData');
+  ipcMain.handle('setup:online', () => {
+    runtimeMode = { mode: 'online' };
+    modeLib.saveMode(userData, runtimeMode);
+    openApp();
+    return { ok: true };
+  });
+  ipcMain.handle('setup:offline', async (_event, form) => {
+    try {
+      runtimeMode = { mode: 'offline' };
+      startEngine();
+      if (!(await waitForEngine())) throw new Error('The school database did not start. Please try again.');
+      const done = await engineRequest('POST', '/api/v1/setup/', modeLib.setupPayload(form || {}));
+      if (done.status !== 201) {
+        const detail = done.json && (done.json.detail || Object.values(done.json)[0]);
+        throw new Error(String(detail || 'The school could not be created.'));
+      }
+      modeLib.saveMode(userData, runtimeMode);
+      openApp();
+      return { ok: true };
+    } catch (e) {
+      shutdownEngine();
+      runtimeMode = { mode: 'online' };
+      return { ok: false, error: e.message };
+    }
+  });
+  ipcMain.handle('setup:client', async (_event, url) => {
+    try {
+      if (!modeLib.validServerUrl(url)) throw new Error('That address is not on your school network.');
+      const status = await engineRequest('GET', '/api/v1/setup/status/', null, url);
+      if (status.status !== 200 || !status.json || !status.json.configured) throw new Error('That computer is not set up as a school yet.');
+      runtimeMode = { mode: 'client', serverUrl: url.replace(/\/+$/, '') };
+      modeLib.saveMode(userData, runtimeMode);
+      openApp();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Could not reach that computer.' };
+    }
+  });
 }
 
 function engineEntry() {
@@ -195,6 +302,8 @@ app.setAppUserModelId('online.eduignite.desktop');
 
 app.whenReady().then(() => {
   runtimeMode = resolveMode();
+  firstRun = !process.env.EDUIGNITE_MODE && modeLib.isFirstRun(app.getPath('userData'));
+  registerSetupHandlers();
   // The page asks, before any of its own scripts run, how to reach its API (see preload.js).
   ipcMain.on('runtime:get', (event) => {
     event.returnValue = { mode: runtimeMode.mode, apiBase: modeLib.apiBaseFor(runtimeMode) };
@@ -208,15 +317,19 @@ app.whenReady().then(() => {
   });
 });
 
+function shutdownEngine() {
+  if (engineProcess && !engineProcess.killed) {
+    engineProcess.kill();
+    engineProcess = null;
+  }
+}
+
 function shutdown() {
   if (serverProcess && !serverProcess.killed) {
     serverProcess.kill();
     serverProcess = null;
   }
-  if (engineProcess && !engineProcess.killed) {
-    engineProcess.kill();
-    engineProcess = null;
-  }
+  shutdownEngine();
 }
 
 app.on('window-all-closed', () => {
