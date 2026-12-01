@@ -1,5 +1,6 @@
 "use client";
 
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import { useEffect, useState } from "react";
 import { Heart, ImageIcon, MessageCircle, Send, Sparkles, Video } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -93,13 +94,16 @@ export default function CommunityHighlightsPage() {
                 <div className="relative aspect-video overflow-hidden bg-slate-900">
                   {event.type === "video" ? (
                     isDirectVideoSource(event.url) ? (
-                      <video
-                        src={event.url}
-                        className="h-full w-full object-cover"
-                        controls
-                        playsInline
-                        preload="metadata"
-                      />
+                      <>
+                        <video
+                          src={event.url}
+                          className="h-full w-full object-cover"
+                          controls
+                          playsInline
+                          preload="metadata"
+                        />
+                        <CompressVideoButton url={event.url} />
+                      </>
                     ) : (
                       <VideoEmbed url={event.url} title={event.title} />
                     )

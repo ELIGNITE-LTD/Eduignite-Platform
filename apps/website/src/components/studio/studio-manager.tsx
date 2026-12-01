@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock3, Download, Loader2, Moon, Play, Trash2, Video, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, Download, Loader2, Moon, Play, Shrink, Trash2, Video, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -38,6 +38,45 @@ function LanguageSwitch({ value, onChange, label }: { value: StudioLanguage; onC
         </button>
       ))}
     </div>
+  );
+}
+
+function CompressControl({ job, format }: { job: StudioJob; format: StudioFormat }) {
+  const tr = useTr();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const state = job.compression?.[format];
+  const working = state?.state === "waiting" || state?.state === "running";
+  const run = useMutation({
+    mutationFn: () => studioService.compress(job.id, [format]),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["studio", "jobs"] }); },
+    onError: (e) => toast({ variant: "destructive", title: tr("Could not compress", "Compression impossible"), description: getApiErrorMessage(e) }),
+  });
+  if (working) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        {tr("Making it lighter...", "Allegement en cours...")}
+      </span>
+    );
+  }
+  if (state?.state === "done" && state.before && state.after) {
+    const pct = Math.round(100 * (1 - state.after / state.before));
+    return (
+      <span className="text-xs font-semibold text-emerald-700">
+        {tr(`Lighter: ${formatSize(state.before)} to ${formatSize(state.after)} (-${pct}%)`, `Allege : ${formatSize(state.before)} a ${formatSize(state.after)} (-${pct}%)`)}
+      </span>
+    );
+  }
+  if (state?.state === "skipped") {
+    return <span className="text-xs text-muted-foreground">{tr("Already light", "Deja leger")}</span>;
+  }
+  return (
+    <Button variant="outline" size="sm" className="gap-2" disabled={run.isPending} onClick={() => run.mutate()}
+      title={state?.state === "failed" ? state.note : undefined}>
+      {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shrink className="h-4 w-4" />}
+      {state?.state === "failed" ? tr("Try compressing again", "Reessayer de compresser") : tr("Compress", "Compresser")}
+    </Button>
   );
 }
 
@@ -77,6 +116,7 @@ function Player({ job }: { job: StudioJob }) {
               </a>
             </Button>
           ))}
+          <CompressControl job={job} format={format} />
           {job.files.includes("captions") && (
             <Button asChild variant="outline" size="sm" className="gap-2">
               <a href={studioService.downloadUrl(job.id, "captions", token.data)} download>
@@ -176,7 +216,7 @@ export function StudioManager() {
   const jobs = useQuery({
     queryKey: ["studio", "jobs"],
     queryFn: () => studioService.jobs(),
-    refetchInterval: (q) => ((q.state.data?.results ?? []).some((j) => isActive(j.status)) ? 5000 : 30000),
+    refetchInterval: (q) => ((q.state.data?.results ?? []).some((j) => isActive(j.status) || Object.values(j.compression ?? {}).some((c) => c?.state === "waiting" || c?.state === "running")) ? 5000 : 30000),
   });
 
   const language: StudioLanguage = lang ?? settings.data?.default_language ?? "en";

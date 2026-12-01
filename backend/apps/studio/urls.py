@@ -14,5 +14,6 @@ urlpatterns = [
     path('jobs/<uuid:pk>/token/', views.MediaTokenView.as_view(), name='job-token'),
     path('jobs/<uuid:pk>/stream/<str:kind>/', views.JobFileView.as_view(), name='job-stream'),
     path('jobs/<uuid:pk>/download/<str:kind>/', views.JobDownloadView.as_view(), name='job-download'),
+    path('jobs/<uuid:pk>/compress/', views.JobCompressView.as_view(), name='job-compress'),
     path('settings/', views.SettingsView.as_view(), name='settings'),
 ]

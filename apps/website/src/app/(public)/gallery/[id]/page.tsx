@@ -1,3 +1,4 @@
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -147,7 +148,7 @@ export default async function GalleryStoryPage({ params }: { params: Promise<{ i
                   {embed ? (
                     <VideoEmbed url={item.url} title={item.title} />
                   ) : (
-                    <video src={item.url} controls preload="metadata" className="h-full w-full object-contain" />
+                    <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-contain" /><CompressVideoButton url={item.url} /></div>
                   )}
                 </div>
               ) : (

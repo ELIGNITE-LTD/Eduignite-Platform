@@ -5,6 +5,7 @@ import re
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.http import Http404, HttpResponse, StreamingHttpResponse
+from django.utils.http import http_date
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.authentication import BaseAuthentication
@@ -48,7 +49,7 @@ class JobSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'kind', 'topic', 'topic_slug', 'title_en', 'title_fr', 'level', 'language', 'formats', 'status',
             'progress', 'stage', 'source', 'requested_by_name', 'created_at', 'started_at', 'finished_at',
-            'expires_at', 'days_left', 'run_now', 'error', 'files', 'sizes', 'duration_seconds',
+            'expires_at', 'days_left', 'run_now', 'error', 'files', 'sizes', 'duration_seconds', 'compression',
         ]
 
     def get_requested_by_name(self, obj):
@@ -253,7 +254,7 @@ class JobFileView(APIView):
         start, end = 0, size - 1
         partial = False
         header = request.headers.get('Range')
-        if header and not self.attachment:
+        if header:
             m = _RANGE.match(header.strip())
             if not m or (m.group(1) == '' and m.group(2) == ''):
                 return self._unsatisfiable(size)
@@ -271,7 +272,10 @@ class JobFileView(APIView):
                                      content_type=ctype)
         resp['Content-Length'] = str(length)
         resp['Accept-Ranges'] = 'bytes'
-        resp['Cache-Control'] = 'private, no-store'
+        # The address carries a short-lived signed token, so a private cache entry is safe and lets a seek or a retry reuse the bytes.
+        resp['Cache-Control'] = 'private, max-age=600'
+        resp['Last-Modified'] = http_date(path.stat().st_mtime)
+        resp['X-Accel-Buffering'] = 'no'
         if partial:
             resp['Content-Range'] = f'bytes {start}-{end}/{size}'
         name = f'{job.topic.slug}-{job.language}-{kind}{os.path.splitext(path.name)[1]}'
@@ -283,6 +287,33 @@ class JobFileView(APIView):
         resp = HttpResponse(status=416)
         resp['Content-Range'] = f'bytes */{size}'
         return resp
+
+
+class JobCompressView(APIView):
+    """POST {kinds?: ['laptop','phone']}: make this job's videos much lighter, in the background. Finished videos are
+    lightened automatically; this is for the ones made before that, and for trying again."""
+
+    permission_classes = PERMS
+
+    def post(self, request, pk):
+        from .tasks import compress_job_task
+
+        job = _job_or_404(pk)
+        if job.status != JobStatus.READY:
+            return Response({'detail': 'Only a finished video can be compressed.'}, status=status.HTTP_400_BAD_REQUEST)
+        kinds = [k for k in (request.data.get('kinds') or services.VIDEO_KINDS) if k in services.VIDEO_KINDS]
+        if not any((job.outputs or {}).get(k) for k in kinds):
+            return Response({'detail': 'This job has no video to compress.'}, status=status.HTTP_400_BAD_REQUEST)
+        # A failed or skipped video is tried again; one that is running or done is left alone.
+        compression = dict(job.compression or {})
+        for k in kinds:
+            if compression.get(k, {}).get('state') in ('failed', 'skipped'):
+                compression.pop(k)
+        compression.update({k: {'state': 'waiting'} for k in kinds if k not in compression and (job.outputs or {}).get(k)})
+        job.compression = compression
+        job.save(update_fields=['compression'])
+        compress_job_task.delay(str(job.id), kinds)
+        return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
 class JobDownloadView(JobFileView):

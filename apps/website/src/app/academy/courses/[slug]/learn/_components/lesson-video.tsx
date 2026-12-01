@@ -1,6 +1,7 @@
 "use client";
 
 import type { VideoProvider } from "../../../../start/_lib/api";
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 
 function toYouTubeEmbed(url: string): string | null {
   try {
@@ -57,14 +58,17 @@ export function LessonVideo({
 
   if (provider === "self_hosted") {
     return (
-      <video
-        key={url}
-        controls
-        className="aspect-video w-full rounded-3xl bg-black shadow-xl"
-        src={url}
-      >
-        Your browser does not support the video tag.
-      </video>
+      <div className="relative">
+        <video
+          key={url}
+          controls
+          className="aspect-video w-full rounded-3xl bg-black shadow-xl"
+          src={url}
+        >
+          Your browser does not support the video tag.
+        </video>
+        <CompressVideoButton url={url} />
+      </div>
     );
   }
 
