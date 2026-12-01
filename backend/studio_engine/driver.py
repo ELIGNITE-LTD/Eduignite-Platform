@@ -300,7 +300,7 @@ class Driver:
                 notes.append(f'{how}: {type(exc).__name__} state={st}')
                 await self.page.keyboard.press('Escape')
                 await self.page.wait_for_timeout(1200)
-        print(f"[studio] list {op['sel']!r} opened by: {opened or 'nothing worked'}", flush=True)
+        print(f"[studio] list {op['sel']!r} opened by: {opened or 'nothing worked'} | {'; '.join(notes)} | console: {self._console[-3:]}", flush=True)
         try:
             await self._visible(option.first, f"option {op['option']!r}")
         except StudioError as exc:
