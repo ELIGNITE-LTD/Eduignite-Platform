@@ -1,0 +1,168 @@
+name: Desktop - Microsoft Store package
+
+# Builds the Windows desktop app as a Microsoft Store package (MSIX family) and, only when asked and only when the owner has
+# connected a Partner Center account, submits it. Manual runs only: nothing here runs by itself, and nothing here touches the
+# direct-download installer (that is desktop.yml).
+#
+# What the owner sets up once (see docs/MICROSOFT_STORE.md):
+#   Repository variables : MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER, MS_STORE_PUBLISHER_DISPLAY_NAME   (Partner Center > Product identity)
+#   Repository secrets   : MS_STORE_TENANT_ID, MS_STORE_SELLER_ID, MS_STORE_CLIENT_ID, MS_STORE_CLIENT_SECRET, MS_STORE_PRODUCT_ID
+# Without them this workflow still builds a TEST package (identity EduIgnite.Test) so the packaging can be verified; a test
+# package can never be submitted.
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "Submit the package to Partner Center (needs the variables and secrets above)"
+        type: boolean
+        default: false
+      commit:
+        description: "When submitting: send it for certification. Leave off to keep it as a draft you review in Partner Center."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_PUBLIC_API_URL: https://api.eduignite.online/api/v1
+  NEXT_PUBLIC_APP_URL: https://eduignite.online
+
+concurrency:
+  group: desktop-store
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/desktop
+
+jobs:
+  package:
+    name: Build the Store package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      real_identity: ${{ steps.identity.outputs.real }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Derive version
+        working-directory: ${{ github.workspace }}
+        run: |
+          node scripts/release/derive-version.mjs --run "${{ github.run_number }}" | tee -a "$GITHUB_ENV"
+          V=$(node scripts/release/derive-version.mjs --run "${{ github.run_number }}" | sed -n 's/^APP_VERSION=//p')
+          echo "NEXT_PUBLIC_APP_VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Resolve the Store identity
+        id: identity
+        env:
+          NAME: ${{ vars.MS_STORE_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
+          DISPLAY: ${{ vars.MS_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if [ -n "$NAME" ] && [ -n "$PUBLISHER" ] && [ -n "$DISPLAY" ]; then
+            echo "real=true" >> "$GITHUB_OUTPUT"
+            echo "MS_STORE_IDENTITY_NAME=$NAME" >> "$GITHUB_ENV"
+            echo "MS_STORE_PUBLISHER=$PUBLISHER" >> "$GITHUB_ENV"
+            echo "MS_STORE_PUBLISHER_DISPLAY_NAME=$DISPLAY" >> "$GITHUB_ENV"
+            echo "Using the Partner Center identity."
+          else
+            echo "real=false" >> "$GITHUB_OUTPUT"
+            echo "MS_STORE_IDENTITY_NAME=EduIgnite.Test" >> "$GITHUB_ENV"
+            echo "MS_STORE_PUBLISHER=CN=EduIgniteTest" >> "$GITHUB_ENV"
+            echo "MS_STORE_PUBLISHER_DISPLAY_NAME=EduIgnite (test build)" >> "$GITHUB_ENV"
+            echo "No Partner Center identity is configured: building a TEST package that cannot be submitted."
+          fi
+          if [ "${{ inputs.submit }}" = "true" ] && [ -z "$NAME" ]; then
+            echo "::error::Submitting needs MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER and MS_STORE_PUBLISHER_DISPLAY_NAME (repository variables). See docs/MICROSOFT_STORE.md."
+            exit 1
+          fi
+
+      - name: Write build-info.json
+        working-directory: ${{ github.workspace }}
+        run: node scripts/release/build-info.mjs --app desktop --out apps/desktop/public/build-info.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Set package.json version to the release version
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = require('./package.json');
+            pkg.version = process.env.APP_VERSION;
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: Build Next.js (standalone) and prepare
+        run: npm run app:build
+
+      - name: Package the Store build (appx)
+        run: npx electron-builder --win appx -c electron-builder.store.yml --publish never
+
+      # Partner Center and the msstore tool look for .msix / .msixupload. An .appx is the same package format; only the
+      # extension differs, so give it the extension the tools search for.
+      - name: Name the package .msix
+        run: |
+          cd release
+          for f in *.appx; do mv "$f" "${f%.appx}.msix"; done
+          ls -la *.msix
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: eduignite-store-package
+          path: apps/desktop/release/*.msix
+          if-no-files-found: error
+          retention-days: 30
+
+  submit:
+    name: Submit to Partner Center
+    needs: package
+    if: inputs.submit == true && needs.package.outputs.real_identity == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    environment: microsoft-store
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the package
+        uses: actions/download-artifact@v4
+        with:
+          name: eduignite-store-package
+          path: package
+
+      # The Microsoft Store Developer CLI, from Microsoft's own action, pinned to a commit (v1.4).
+      - name: Set up the Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0
+
+      - name: Connect to Partner Center
+        env:
+          TENANT: ${{ secrets.MS_STORE_TENANT_ID }}
+          SELLER: ${{ secrets.MS_STORE_SELLER_ID }}
+          CLIENT: ${{ secrets.MS_STORE_CLIENT_ID }}
+          SECRET: ${{ secrets.MS_STORE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$TENANT" ] || [ -z "$SELLER" ] || [ -z "$CLIENT" ] || [ -z "$SECRET" ]; then
+            echo "::error::Partner Center credentials are not set. See docs/MICROSOFT_STORE.md."; exit 1
+          fi
+          msstore reconfigure --tenantId "$TENANT" --sellerId "$SELLER" --clientId "$CLIENT" --clientSecret "$SECRET"
+
+      - name: Upload the package and create the submission
+        env:
+          PRODUCT: ${{ secrets.MS_STORE_PRODUCT_ID }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ -z "$PRODUCT" ]; then echo "::error::MS_STORE_PRODUCT_ID is not set."; exit 1; fi
+          extra=""
+          if [ "$COMMIT" != "true" ]; then extra="--noCommit"; fi
+          msstore publish apps/desktop --appId "$PRODUCT" --inputDirectory package $extra
