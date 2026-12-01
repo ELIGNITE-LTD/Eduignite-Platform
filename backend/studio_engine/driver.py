@@ -232,7 +232,7 @@ class Driver:
 
         async def wait():
             try:
-                await loc.wait_for(state='visible', timeout=int(op.get('timeout', 20) * 1000))
+                await loc.first.wait_for(state='visible', timeout=int(op.get('timeout', 20) * 1000))
             except Exception as exc:
                 raise StudioError(f"expected to see {op['sel']!r} but it never appeared (page: {self.page.url})") from exc
         await self._dead(wait())
