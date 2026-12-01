@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { useDashboardRoutes } from "@/components/layout/dashboard-sidebar";
 import { useMyApps, useRouteAccess } from "@/lib/hooks/useRegistry";
 import { canOpenExecutiveRoute } from "@/lib/executive-modules";
-import { Boxes, CalendarDays, ChevronRight, Gift, HandHeart, PlaySquare, Quote } from "lucide-react";
+import { Boxes, CalendarDays, ChevronRight, Gift, PlaySquare, Quote } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const EXECUTIVE_ROLES: UserRole[] = ["SUPER_ADMIN", "CEO", "CTO", "COO", "INV", "DESIGNER", "SYSTEM_DEV"];
@@ -79,11 +79,6 @@ export default function MobileWorkspacePage() {
           href: "/dashboard/training",
           label: language === "en" ? "Training" : "Formation",
           icon: PlaySquare,
-        },
-        {
-          href: "/dashboard/support-us",
-          label: language === "en" ? "Support" : "Soutien",
-          icon: HandHeart,
         },
         {
           href: "/dashboard/testimony",

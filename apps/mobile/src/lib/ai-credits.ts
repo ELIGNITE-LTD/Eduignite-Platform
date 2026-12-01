@@ -55,31 +55,6 @@ export interface CreditTransaction {
   created_at: string;
 }
 
-export interface CreditQuote {
-  purchases_enabled: boolean;
-  currency: string;
-  min_purchase_credits: number;
-  max_purchase_credits: number;
-  credits?: number;
-  price?: number;
-  price_per_credit?: number;
-  minimum_payment?: number;
-  payable?: boolean;
-  message?: string;
-}
-
-export interface CreditPurchase {
-  transaction_id: string;
-  status: "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED";
-  processed: boolean;
-  credits: number;
-  amount: number;
-  currency: string;
-  reason: string;
-  created_at: string | null;
-  balance: CreditBalance;
-}
-
 export interface CreditUsageSummary {
   window_days: number;
   total_credits: number;

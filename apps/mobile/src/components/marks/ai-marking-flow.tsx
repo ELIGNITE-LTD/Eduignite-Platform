@@ -131,7 +131,7 @@ export function AiMarkingFlow({ open, onClose, title, scopeKey, columns, student
       const started = await aiMarkingService.start(job.id);
       setJob(started); setStep("marking");
     } catch (e: any) {
-      setError(e?.response?.status === 402 ? "You do not have enough AI credits for this. Buy credits or mark fewer scripts." : err(e, "Marking could not start. Nothing was charged."));
+      setError(e?.response?.status === 402 ? "You do not have enough AI credits for this. Try fewer scripts, or try again tomorrow." : err(e, "Marking could not start. Nothing was charged."));
     }
     setBusy("");
   };
@@ -262,7 +262,7 @@ export function AiMarkingFlow({ open, onClose, title, scopeKey, columns, student
               <p className="mt-1 text-sm text-muted-foreground">{job.script_count} scripts · {job.page_count} pages in total · out of {fmt(job.paper_total)}</p>
               <p className="mt-3 text-3xl font-black text-primary">about {job.estimate_credits.toLocaleString()} credits</p>
               <p className="text-xs text-muted-foreground">This is an estimate. You are charged only for what the AI actually uses, and nothing if the marking fails. {job.unlimited ? "" : `Your balance: ${(job.balance ?? 0).toLocaleString()} credits.`}</p>
-              {job.can_afford === false && <p className="mt-2 text-sm font-bold text-red-700">Your balance is lower than the estimate. Buy credits first, or mark fewer scripts.</p>}
+              {job.can_afford === false && <p className="mt-2 text-sm font-bold text-red-700">Your balance is lower than the estimate. Try fewer scripts, or try again tomorrow.</p>}
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <Button variant="outline" onClick={cancelJob} disabled={!!busy}>Cancel</Button>

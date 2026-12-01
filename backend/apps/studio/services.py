@@ -1,0 +1,237 @@
+"""Studio services: planning, the night runner, the engine call and cleanup.
+
+Rules enforced here: nothing runs outside the night window, never more than one job at a time, a job running for
+more than 3 hours is failed, and finished jobs are completely removed (files and rows) after 7 days.
+"""
+
+import datetime
+import logging
+import shutil
+from pathlib import Path
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from .models import (
+    FORMATS, RUNNING_STATUSES, JobStatus, Kind, Source, StudioSettings, TopicStatus, TutorialTopic, VideoJob,
+)
+
+logger = logging.getLogger(__name__)
+
+STUCK_AFTER = datetime.timedelta(hours=3)
+#: A topic produced within this many days is not picked again by the daily planner.
+RECENT_DAYS = 14
+ENGINE_MISSING = 'Video engine is not installed on this server'
+
+
+def min_free_bytes():
+    return int(getattr(settings, 'STUDIO_MIN_FREE_GB', 15)) * 1024 ** 3
+
+
+def studio_root() -> Path:
+    return Path(settings.STUDIO_ROOT)
+
+
+def job_dir(job_id) -> Path:
+    return studio_root() / str(job_id)
+
+
+def free_disk_bytes() -> int:
+    root = studio_root()
+    root.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(root).free
+
+
+def in_night_window(now=None, cfg=None) -> bool:
+    """True inside the (UTC) night window; handles a window that wraps midnight (22 to 4)."""
+    cfg = cfg or StudioSettings.load()
+    hour = (now or timezone.now()).astimezone(datetime.timezone.utc).hour
+    start, end = cfg.night_start_hour, cfg.night_end_hour
+    if start == end:
+        return False
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end
+
+
+def remove_job_files(job_id):
+    shutil.rmtree(job_dir(job_id), ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# Planning
+# ---------------------------------------------------------------------------
+
+def plan_daily(now=None):
+    """Create at most ONE automatic job per (UTC) day. Returns the job or None."""
+    now = now or timezone.now()
+    cfg = StudioSettings.load()
+    if not cfg.daily_enabled:
+        return None
+    today = now.astimezone(datetime.timezone.utc).date()
+    start = datetime.datetime.combine(today, datetime.time.min, tzinfo=datetime.timezone.utc)
+    if VideoJob.objects.filter(source=Source.AUTO, created_at__gte=start,
+                               created_at__lt=start + datetime.timedelta(days=1)).exists():
+        return None
+    recent = now - datetime.timedelta(days=RECENT_DAYS)
+    candidate = None
+    for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).order_by('order', 'slug'):
+        last = (VideoJob.objects.filter(topic=topic, language=cfg.default_language)
+                .exclude(status__in=(JobStatus.FAILED, JobStatus.CANCELLED))
+                .order_by('-created_at').values_list('created_at', flat=True).first())
+        if last is not None and last >= recent:
+            continue
+        # Never-produced topics first (catalogue order), then the one produced longest ago.
+        key = (last is not None, last or now, topic.order)
+        if candidate is None or key < candidate[0]:
+            candidate = (key, topic)
+    if candidate is None:
+        return None
+    topic = candidate[1]
+    return VideoJob.objects.create(
+        kind=Kind.TUTORIAL, topic=topic, level=topic.level, language=cfg.default_language,
+        formats=list(FORMATS), source=Source.AUTO, stage='Waiting for the night window')
+
+
+# ---------------------------------------------------------------------------
+# Running
+# ---------------------------------------------------------------------------
+
+def fail_stuck_jobs(now=None) -> int:
+    now = now or timezone.now()
+    n = 0
+    for job in VideoJob.objects.filter(status__in=RUNNING_STATUSES, started_at__lt=now - STUCK_AFTER):
+        _finish(job, JobStatus.FAILED, now, error='The job ran for more than 3 hours and was stopped.')
+        n += 1
+    return n
+
+
+def _finish(job, status, now, error=''):
+    job.status = status
+    job.error = error[:2000]
+    job.set_finished(now)
+    job.save(update_fields=['status', 'error', 'finished_at', 'expires_at'])
+    if status != JobStatus.READY:
+        remove_job_files(job.id)
+
+
+def _stage_status(percent):
+    if percent < 20:
+        return JobStatus.STUDYING
+    if percent < 70:
+        return JobStatus.RECORDING
+    return JobStatus.EDITING
+
+
+def run_next(now=None):
+    """Start the oldest queued job when allowed. Returns a short outcome string."""
+    now = now or timezone.now()
+    fail_stuck_jobs(now)
+    cfg = StudioSettings.load()
+    night = in_night_window(now, cfg)
+    if not night and not VideoJob.objects.filter(status=JobStatus.QUEUED, run_now=True).exists():
+        return 'outside-window'
+    if free_disk_bytes() < min_free_bytes():
+        logger.warning('Studio: not enough free disk, job not started')
+        return 'low-disk'
+    with transaction.atomic():
+        # Locking the settings row serialises runners: only one can pick a job at a time.
+        StudioSettings.objects.select_for_update().get(pk=cfg.pk)
+        if VideoJob.objects.filter(status__in=RUNNING_STATUSES).exists():
+            return 'busy'
+        queued = VideoJob.objects.filter(status=JobStatus.QUEUED)
+        if not night:  # only an explicit "run now" job may start in the daytime
+            queued = queued.filter(run_now=True)
+        job = queued.order_by('created_at').first()
+        if job is None:
+            return 'idle'
+        job.status = JobStatus.STUDYING
+        job.progress = 0
+        job.stage = 'Starting'
+        job.started_at = now
+        job.save(update_fields=['status', 'progress', 'stage', 'started_at'])
+    execute_job(job)
+    return 'ran'
+
+
+def execute_job(job):
+    workdir = job_dir(job.id)
+    workdir.mkdir(parents=True, exist_ok=True)
+    try:
+        from studio_engine import run_job  # the other half of the contract
+    except Exception:  # ImportError, or a broken install
+        _finish(job, JobStatus.FAILED, timezone.now(), error=ENGINE_MISSING)
+        return
+
+    def progress(percent, stage):
+        percent = max(0, min(100, int(percent)))
+        VideoJob.objects.filter(pk=job.pk, status__in=RUNNING_STATUSES).update(
+            progress=percent, stage=str(stage)[:200], status=_stage_status(percent))
+
+    spec = {
+        'job_id': str(job.id), 'kind': job.kind, 'topic_slug': job.topic.slug, 'level': job.level,
+        'language': job.language, 'formats': list(job.formats),
+    }
+    try:
+        result = run_job(spec, str(workdir), progress)
+        outputs, sizes = _collect_outputs(job, workdir, result)
+    except Exception as exc:  # the engine may fail in any way; the worker must survive
+        logger.exception('Studio job %s failed', job.id)
+        _finish(job, JobStatus.FAILED, timezone.now(), error=str(exc) or exc.__class__.__name__)
+        return
+    job.refresh_from_db()
+    job.outputs, job.sizes = outputs, sizes
+    job.duration_seconds = int(result.get('duration_seconds') or 0) or None
+    job.progress = 100
+    job.stage = 'Ready'
+    job.status = JobStatus.READY
+    job.set_finished(timezone.now())
+    job.save(update_fields=['outputs', 'sizes', 'duration_seconds', 'progress', 'stage', 'status',
+                            'finished_at', 'expires_at'])
+
+
+def _collect_outputs(job, workdir, result):
+    files = dict((result or {}).get('files') or {})
+    if (result or {}).get('study_notes'):
+        files['study_notes'] = result['study_notes']
+    root = workdir.resolve()
+    outputs, sizes = {}, {}
+    for key, rel in files.items():
+        path = (root / str(rel)).resolve()
+        if root not in path.parents or not path.is_file():
+            continue
+        outputs[key] = path.relative_to(root).as_posix()
+        sizes[key] = path.stat().st_size
+    for key in job.formats:
+        if key not in outputs:
+            raise ValueError(f'The engine did not produce the {key} video')
+    return outputs, sizes
+
+
+# ---------------------------------------------------------------------------
+# Cleanup
+# ---------------------------------------------------------------------------
+
+def cleanup(now=None):
+    """Delete every expired job (files and rows) and orphan folders. Returns (jobs deleted, orphans deleted)."""
+    now = now or timezone.now()
+    fail_stuck_jobs(now)
+    expired = list(VideoJob.objects.filter(expires_at__isnull=False, expires_at__lte=now)
+                   .exclude(status__in=RUNNING_STATUSES))
+    for job in expired:
+        remove_job_files(job.id)
+        job.delete()
+    orphans = 0
+    root = studio_root()
+    if root.is_dir():
+        known = {str(pk) for pk in VideoJob.objects.values_list('pk', flat=True)}
+        for child in root.iterdir():
+            if child.name in known:
+                continue
+            if child.is_dir():
+                shutil.rmtree(child, ignore_errors=True)
+            else:
+                child.unlink(missing_ok=True)
+            orphans += 1
+    return len(expired), orphans

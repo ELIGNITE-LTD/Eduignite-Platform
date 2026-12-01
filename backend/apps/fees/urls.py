@@ -18,6 +18,14 @@ from .fapshi_views import (
     fapshi_webhook,
 )
 
+from .paylink_views import (
+    pay_link_create,
+    pay_link_detail,
+    pay_link_pay,
+    pay_link_revoke,
+    pay_link_status,
+)
+
 router = DefaultRouter()
 router.register(r'fee-structures', FeeStructureViewSet, basename='fee-structure')
 router.register(r'payments', PaymentViewSet, basename='payment')
@@ -33,6 +41,12 @@ urlpatterns = [
     path('fapshi/school-subscription/', fapshi_school_subscription, name='fapshi-school-subscription'),
     path('fapshi/status/<str:transaction_id>/', fapshi_status, name='fapshi-status'),
     path('fapshi/webhook/', fapshi_webhook, name='fapshi-webhook'),
+    # Pay links: one authenticated endpoint to get a link, and the public page's API.
+    path('pay-links/', pay_link_create, name='pay-link-create'),
+    path('pay-links/revoke/', pay_link_revoke, name='pay-link-revoke'),
+    path('pay-links/<str:token>/', pay_link_detail, name='pay-link-detail'),
+    path('pay-links/<str:token>/pay/', pay_link_pay, name='pay-link-pay'),
+    path('pay-links/<str:token>/status/<str:transaction>/', pay_link_status, name='pay-link-status'),
     path('verify-receipt/<str:token>/', verify_receipt, name='verify-receipt'),
     path('', include(router.urls)),
 ]

@@ -5,14 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Brain, Gift, Scale, Sparkles } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BuyCredits } from "@/components/ai-credits/buy-credits";
 import { CreditHistory, CreditUsage } from "@/components/ai-credits/credit-activity";
 import { CreditBalanceCard, LowCreditNotice, OutOfCreditsPanel } from "@/components/ai-credits/credit-summary";
 import { ConnectTelegram } from "@/components/ai-credits/connect-telegram";
 import { useAiCreditBalance } from "@/lib/hooks/useAiCredits";
 
-type Tab = "overview" | "buy" | "usage" | "history";
-const TABS: Tab[] = ["overview", "buy", "usage", "history"];
+type Tab = "overview" | "usage" | "history";
+const TABS: Tab[] = ["overview", "usage", "history"];
 
 const HOW_IT_WORKS = [
   {
@@ -27,8 +26,8 @@ const HOW_IT_WORKS = [
   },
   {
     icon: Brain,
-    title: "Buy any amount you need",
-    text: "When today's free credits run out, buy exactly as many as you want. Bought credits never expire at midnight.",
+    title: "Resets every morning",
+    text: "When today's free credits run out, they are refreshed the next morning.",
   },
 ];
 
@@ -56,7 +55,7 @@ function AiCreditsContent() {
         </div>
         <div>
           <h1 className="text-2xl font-black tracking-tight text-primary">AI Credits</h1>
-          <p className="text-sm text-muted-foreground">What you have, what you&apos;ve used, and buying more.</p>
+          <p className="text-sm text-muted-foreground">What you have and what you&apos;ve used.</p>
         </div>
       </div>
 
@@ -68,9 +67,6 @@ function AiCreditsContent() {
       <Tabs value={tab} onValueChange={(value) => select(value as Tab)}>
         <TabsList className="h-11 rounded-2xl">
           <TabsTrigger value="overview" className="rounded-xl font-bold">How it works</TabsTrigger>
-          {balance?.unlimited ? null : (
-            <TabsTrigger value="buy" className="rounded-xl font-bold">Buy</TabsTrigger>
-          )}
           <TabsTrigger value="usage" className="rounded-xl font-bold">Usage</TabsTrigger>
           <TabsTrigger value="history" className="rounded-xl font-bold">History</TabsTrigger>
         </TabsList>
@@ -86,13 +82,9 @@ function AiCreditsContent() {
             ))}
           </div>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Free credits are always used before bought ones. For a bigger request you are shown the likely cost before
-            it starts, and if a request fails you are not charged for it.
+            For a bigger request you are shown the likely cost before it starts, and if a request fails you are not
+            charged for it.
           </p>
-        </TabsContent>
-
-        <TabsContent value="buy" className="mt-5">
-          <BuyCredits onDone={() => select("history")} />
         </TabsContent>
 
         <TabsContent value="usage" className="mt-5">

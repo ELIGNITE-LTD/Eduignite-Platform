@@ -122,6 +122,7 @@ api_v1_patterns = [
     path('ai-marking/', include('apps.ai_marking.urls', namespace='ai_marking')),
     path('watch/', include('apps.watch.urls', namespace='watch')),
     path('outreach/', include('apps.outreach.urls', namespace='outreach')),
+    path('studio/', include('apps.studio.urls', namespace='studio')),
     path('customer-care/', include('apps.customer_care.urls', namespace='customer_care')),
 ]
 
@@ -206,7 +207,16 @@ else:
 from django.urls import re_path
 from django.views.static import serve as _media_serve
 
+from django.http import Http404
+
+
+def _studio_media_blocked(request, path=''):
+    # Studio videos are private: only the permission-checked /api/v1/studio/ endpoints may serve them.
+    raise Http404
+
+
 urlpatterns += [
+    re_path(r'^media/studio(?:/(?P<path>.*))?$', _studio_media_blocked),
     re_path(r'^media/(?P<path>.*)$', _media_serve, {'document_root': settings.MEDIA_ROOT}),
 ]
 

@@ -41,27 +41,66 @@ def apply_successful_transaction(txn: GatewayTransaction):
         return None
 
     beneficiary = txn.beneficiary
+    is_pay_link = bool(txn.pay_link_id)
+    # A pay-link payment is split over the fees it settles (oldest first) so the
+    # per-fee screens read it correctly. Worked out BEFORE the payment exists,
+    # so the new money does not count against itself.
+    if is_pay_link and txn.student_id:
+        from .paylinks import allocate
+
+        allocations = allocate(txn.student, txn.amount)
+    else:
+        allocations = [(None, txn.amount)]
     payment = Payment.objects.create(
         school=txn.school,
         # School subscriptions and app purchases have no beneficiary student: the
         # school administrator who paid is the payer (payer is NOT NULL, so this
         # used to fail after the money had been collected).
         payer=beneficiary or txn.initiated_by,
-        fee_structure=None,
+        # A pay-link payment is tied to the pupil (which also covers a pupil
+        # with no login) and says where it came from.
+        student=txn.student if txn.purpose == GatewayTransaction.PURPOSE_SCHOOL_FEES else None,
+        source=Payment.SOURCE_PAY_LINK if txn.pay_link_id else '',
+        fee_structure=allocations[0][0],
         bursar=txn.initiated_by if (txn.initiated_by and txn.initiated_by.role in STAFF_ROLES) else None,
-        amount=txn.amount,
+        amount=allocations[0][1],
         currency=txn.currency,
         payment_method='mobile_money',
         reference_number=generate_reference_number(),
         status='confirmed',
         payment_date=date.today(),
         receipt_number=generate_receipt_number(),
-        notes=f'{txn.get_provider_display()} mobile money ({txn.gateway or "MOMO"}) ref {txn.provider_transaction_id}',
+        notes=(
+            f'{txn.get_provider_display()} mobile money ({txn.gateway or "MOMO"}) ref {txn.provider_transaction_id}'
+            + (f' via pay link [{txn.transaction_id}]' if is_pay_link else '')
+            + (f' (paid by {txn.payer_name})' if txn.payer_name else '')
+        ),
     )
+    payments = [payment]
+    for fee, part in allocations[1:]:
+        extra = Payment.objects.create(
+            school=txn.school, payer=payment.payer, student=payment.student, source=payment.source,
+            fee_structure=fee, amount=part, currency=txn.currency, payment_method='mobile_money',
+            reference_number=generate_reference_number(), status='confirmed', payment_date=date.today(),
+            receipt_number=generate_receipt_number(), notes=payment.notes,
+        )
+        Invoice.objects.get_or_create(
+            payment=extra, defaults={'invoice_number': generate_invoice_number(), 'issued_by': None},
+        )
+        payments.append(extra)
     Invoice.objects.get_or_create(
         payment=payment,
         defaults={'invoice_number': generate_invoice_number(), 'issued_by': txn.initiated_by},
     )
+
+    # School fees paid through a pay link go onto the pupil's fee ledger, so the
+    # next time the link (or the bursar's Fee Records tab) is read the balance
+    # is already down. Same function the bursar's confirm uses.
+    if txn.purpose == GatewayTransaction.PURPOSE_SCHOOL_FEES and txn.student_id:
+        from .ledger import credit_payment_to_school_fees
+
+        for part_payment in payments:
+            credit_payment_to_school_fees(part_payment)
 
     # Settling the platform subscription activates the student account.
     if txn.purpose == GatewayTransaction.PURPOSE_PLATFORM and beneficiary:

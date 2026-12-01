@@ -84,9 +84,6 @@ function SecondaryParentDashboard() {
           <Button asChild variant="outline" className="h-12 px-6 rounded-2xl font-bold border-primary/10 bg-white gap-2">
             <Link href="/dashboard/children"><Baby className="w-4 h-4 text-primary" /> Manage Children</Link>
           </Button>
-          <Button asChild className="h-12 px-8 shadow-xl font-black uppercase tracking-widest text-[10px] gap-2 bg-primary text-white">
-            <Link href="/dashboard/subscription"><Wallet className="w-4 h-4 text-secondary" /> Pay Licenses</Link>
-          </Button>
         </div>
       </div>
 

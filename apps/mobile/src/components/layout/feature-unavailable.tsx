@@ -14,11 +14,11 @@ import { useI18n } from "@/lib/i18n-context";
  * open the App Store to add the app; everyone can contact support or go home.
  * (The server refuses the app's API regardless; this is only the explanation.)
  */
-export function FeatureUnavailable({ homeHref = "/dashboard" }: { homeHref?: string }) {
+export function FeatureUnavailable({ homeHref = "/dashboard", neutral = false }: { homeHref?: string; neutral?: boolean }) {
   const { user } = useAuth();
   const { language } = useI18n();
   const fr = language === "fr";
-  const isAdmin = user?.role === "SCHOOL_ADMIN" || user?.role === "SUB_ADMIN";
+  const isAdmin = !neutral && (user?.role === "SCHOOL_ADMIN" || user?.role === "SUB_ADMIN");
 
   return (
     <Card className="mx-auto mt-6 max-w-lg rounded-3xl border-none shadow-xl">
@@ -30,7 +30,11 @@ export function FeatureUnavailable({ homeHref = "/dashboard" }: { homeHref?: str
           {fr ? "Cette fonction n'est pas encore activee pour votre ecole" : "This feature is not available for your school"}
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {isAdmin
+          {neutral
+            ? fr
+              ? "Cette fonction n'est pas disponible pour le moment. Veuillez contacter l'administrateur de votre ecole."
+              : "This feature is not available right now. Please contact your school administrator."
+            : isAdmin
             ? fr
               ? "Elle ne fait pas partie des applications activees pour votre ecole. Ouvrez la boutique d'applications pour l'ajouter, ou contactez le support EduIgnite pour la faire activer."
               : "It is not among the apps switched on for your school. Open the App Store to add it, or contact EduIgnite support to have it activated."

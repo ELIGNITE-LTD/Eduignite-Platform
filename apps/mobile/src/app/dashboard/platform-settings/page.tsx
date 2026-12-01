@@ -8,7 +8,6 @@ import { usePlatformSettings, usePlatformFees, usePublicEvents, useUpdatePlatfor
 import { useQueryClient } from "@tanstack/react-query";
 import { platformService } from "@/lib/api/services/platform.service";
 import { PublicSitePanel } from "@/components/dashboard/public-site-panel";
-import { PlatformBillingPanel } from "@/components/dashboard/platform-billing-panel";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -413,7 +412,7 @@ export default function PlatformSettingsPage() {
         )}
       </div>
 
-      <Tabs defaultValue={canManagePlatformIdentity && !isDesigner ? "branding" : !hasPortfolio && canBilling ? "revenue" : "marketing"} className="w-full">
+      <Tabs defaultValue={canManagePlatformIdentity && !isDesigner ? "branding" : "marketing"} className="w-full">
         <TabsList className={cn("grid w-full mb-10 bg-white shadow-sm border h-auto p-1.5 rounded-3xl", isDesigner ? "grid-cols-1 md:w-[300px]" : canManagePlatformIdentity ? "grid-cols-4 md:w-[900px]" : "grid-cols-2 md:w-[520px]")}>
           {!isDesigner && (
             <>
@@ -424,9 +423,6 @@ export default function PlatformSettingsPage() {
                     <Layout className="w-4 h-4" /> <span className="hidden sm:inline">Identity</span>
                   </TabsTrigger>
                   )}
-                  <TabsTrigger value="revenue" className="gap-2 py-3 rounded-2xl font-bold text-xs sm:text-sm">
-                    <Coins className="w-4 h-4" /> <span className="hidden sm:inline">Revenue</span>
-                  </TabsTrigger>
                 </>
               )}
               <TabsTrigger value="training" className="gap-2 py-3 rounded-2xl font-bold text-xs sm:text-sm">
@@ -511,52 +507,6 @@ export default function PlatformSettingsPage() {
               </Card>
             </TabsContent>}
 
-            {(canManageAnnualLicense || canBilling) && <TabsContent value="revenue" className="space-y-8">
-              <PlatformBillingPanel canEdit={canBilling} />
-              {canManageAnnualLicense && <Card className="border-none shadow-xl overflow-hidden rounded-[2.5rem]">
-                <CardHeader className="bg-primary/5 border-b p-10">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-2xl font-black text-primary flex items-center gap-3">
-                        <Coins className="w-6 h-6 text-secondary" />
-                        Annual License Structures
-                      </CardTitle>
-                      <CardDescription>Set the platform access fees for non-executive roles (XAF).</CardDescription>
-                    </div>
-                    {canManageAnnualLicense && (
-                      <Button onClick={handleSaveFees} disabled={isSavingFees} className="h-12 px-8 font-black uppercase tracking-widest text-xs gap-2 rounded-2xl bg-primary text-white">
-                        {isSavingFees ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        Save Fees
-                      </Button>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent className="p-10">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {FEE_ROLES.map(({ role, label, icon: Icon }) => (
-                      <div key={role} className="space-y-3 p-4 rounded-2xl bg-accent/30 border border-accent">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <Icon className="w-3.5 h-3.5 text-primary" />
-                          {label}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-black text-muted-foreground shrink-0">XAF</span>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={feeAmounts[role] ?? ""}
-                            onChange={(e) => setFeeAmounts((prev) => ({ ...prev, [role]: e.target.value }))}
-                            placeholder="0"
-                            disabled={!canManageAnnualLicense}
-                            className="bg-white border-none h-12 rounded-xl font-black text-primary"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>}
-            </TabsContent>}
 
             <TabsContent value="training" className="space-y-8">
               <Card className="border-none shadow-xl overflow-hidden rounded-[2.5rem]">
