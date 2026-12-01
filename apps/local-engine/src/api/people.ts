@@ -17,7 +17,7 @@ export function gradeLetter(score: number): string {
   return score >= 16 ? 'A' : score >= 14 ? 'B' : score >= 12 ? 'C' : score >= 10 ? 'D' : 'F';
 }
 
-function serializeGrade(db: Db, g: Row): Row {
+export function serializeGrade(db: Db, g: Row): Row {
   const student = one<Row>(db, 'SELECT name, admission_number FROM students_student WHERE id = ?', g.student_id) ?? {};
   const subject = one<Row>(db, 'SELECT * FROM grades_subject WHERE id = ?', g.subject_id) ?? {};
   const seq = one<Row>(db, 'SELECT * FROM grades_sequence WHERE id = ?', g.sequence_id) ?? {};

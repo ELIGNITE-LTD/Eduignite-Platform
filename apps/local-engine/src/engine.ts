@@ -10,6 +10,7 @@ import { registerLists } from './api/lists';
 import { registerPeople } from './api/people';
 import { registerStudents } from './api/students';
 import { registerAttendance } from './api/attendance';
+import { registerGrades } from './api/grades';
 
 export interface EngineOptions {
   /** Folder holding the encrypted database, its key and the signing secret. */
@@ -34,6 +35,7 @@ export function buildRouter(): Router {
   registerPeople(router);
   registerStudents(router);
   registerAttendance(router);
+  registerGrades(router);
   registerShell(router);
   return router;
 }
