@@ -1,0 +1,32 @@
+# Studio image: the backend image plus what the tutorial-video engine needs (ffmpeg, open fonts,
+# Chromium + its system libraries, Playwright, Piper). Built FROM the backend image so the
+# engine, Django and the Studio task always run the same code as the live site.
+#
+#   docker build -f Dockerfile.studio -t eduignite-studio:current .   (from backend/, after the backend image exists)
+ARG BASE_IMAGE=eduignite-backend:current
+FROM ${BASE_IMAGE}
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers \
+    STUDIO_MODELS_DIR=/var/cache/studio/models \
+    PYTHONPATH=/app
+
+USER root
+# ffmpeg: video/audio editing.  fonts-inter + fonts-noto-core: open-licensed (OFL) fonts for cards and captions.
+# util-linux provides ionice; fontconfig lets libass/Chromium find the fonts.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ffmpeg fonts-inter fonts-noto-core fontconfig util-linux ca-certificates \
+    && fc-cache -f \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-studio.txt ./requirements-studio.txt
+RUN pip install --no-cache-dir -r requirements-studio.txt \
+    # Chromium plus every system library it needs (Debian 12 is what Playwright supports; see the base image note).
+    && playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /var/cache/studio/models /studio
+
+# The project code is mounted/copied by the base image's COPY . . ; re-copy so a rebuild of only this layer sees the engine.
+COPY . .
+
+# Heavy work runs at the lowest CPU and disk priority; compose adds hard cpu/memory limits on top.
+CMD ["nice", "-n", "19", "ionice", "-c", "3", "celery", "-A", "config", "worker", "-l", "info", "-Q", "studio", "--concurrency", "1", "-n", "studio@%h"]

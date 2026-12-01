@@ -1,0 +1,132 @@
+# Studio stack: a SEPARATE compose project from the live site (project name eduignite-studio).
+#
+#   Nothing here is started by the live deploy. infra/studio/start.sh brings it up at the start of the
+#   night window and infra/studio/stop.sh takes it down at the end, so by day it uses no memory at all.
+#
+# Safety layout
+#   studio-demo   private network, internal: true  -> no route to the internet. demo-db, demo-backend and
+#                 demo-frontend live ONLY here, with fake data and no real credentials of any kind.
+#   backend_default (the live project's network)   -> only studio-worker joins it, to talk to the live
+#                 redis (celery queue "studio") and database (job rows). The recording browser inside the
+#                 worker is held by the request guard to the demo hosts; it can never open the live site.
+#
+#   docker compose -p eduignite-studio -f docker-compose.studio.yml up -d --build
+name: eduignite-studio
+
+x-demo-env: &demo-env
+  DJANGO_SETTINGS_MODULE: apps.studio_demo.settings
+  ENVIRONMENT: demo
+  DJANGO_SECRET_KEY: demo-only-not-a-secret-demo-only-not-a-secret-0123456789
+  DB_HOST: demo-db
+  DB_PORT: "5432"
+  DB_NAME: demo
+  DB_USER: demo
+  DB_PASSWORD: ${STUDIO_DEMO_DB_PASSWORD:-demo-only-password}
+  DB_SSLMODE: disable
+  DB_CONN_MAX_AGE: "0"
+  DEMO_FRONTEND_URL: http://demo-frontend:3000
+  DEMO_API_PUBLIC_URL: http://demo-backend:5000
+
+services:
+  demo-db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${STUDIO_DEMO_DB_PASSWORD:-demo-only-password}
+    volumes:
+      - demo-pgdata:/var/lib/postgresql/data
+    networks: [studio-demo]
+    cpus: 0.5
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  demo-backend:
+    image: eduignite-studio:current
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+    restart: unless-stopped
+    # No env_file on purpose: this container must never see a real credential.
+    environment:
+      <<: *demo-env
+    # reset_demo (slow form) migrates, seeds the fake school and saves the snapshot that the worker restores before every take.
+    command: >
+      sh -c "python manage.py reset_demo &&
+             exec nice -n 19 gunicorn config.wsgi:application --bind 0.0.0.0:5000 --workers 2 --threads 4 --timeout 120"
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    networks: [studio-demo]
+    cpus: 1
+    mem_limit: 768m
+
+  demo-frontend:
+    image: eduignite-studio-frontend:current
+    build:
+      context: ../apps/website
+      dockerfile: Dockerfile
+      args:
+        # Baked in at build time: the browser talks to the DEMO backend, never to the real API.
+        NEXT_PUBLIC_API_URL: http://demo-backend:5000/api/v1
+        NEXT_PUBLIC_APP_URL: http://demo-frontend:3000
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on: [demo-backend]
+    networks: [studio-demo]
+    cpus: 1
+    mem_limit: 768m
+
+  studio-worker:
+    image: eduignite-studio:current
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+    restart: unless-stopped
+    env_file: .env            # live database/redis settings for the job rows; see docs/STUDIO.md
+    environment:
+      STUDIO_DEMO_FRONTEND_URL: http://demo-frontend:3000
+      STUDIO_DEMO_API_URL: http://demo-backend:5000
+      # Where finished videos are written. The `web` service of the live stack mounts the same host folder
+      # (/opt/eduignite/studio) at /app/studio_data and streams from there; the two paths must be the same folder.
+      STUDIO_ROOT: /studio
+      # Put the demo database back to its seeded state before each take (runs against demo-db only).
+      STUDIO_RESET_CMD: >-
+        env DJANGO_SETTINGS_MODULE=apps.studio_demo.settings ENVIRONMENT=demo DB_HOST=demo-db DB_PORT=5432
+        DB_NAME=demo DB_USER=demo DB_PASSWORD=${STUDIO_DEMO_DB_PASSWORD:-demo-only-password} DB_SSLMODE=disable
+        DB_CONN_MAX_AGE=0 REDIS_URL= python manage.py reset_demo --fast
+      STUDIO_RESET_CWD: /app
+      STUDIO_MIN_FREE_GB: "8"
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    volumes:
+      - /opt/eduignite/studio:/studio          # finished videos (7-day retention, see docs/STUDIO.md)
+      - studio-models:/var/cache/studio/models  # Piper voices, downloaded once
+      - studio-scratch:/tmp/studio-scratch      # wiped after every job
+    depends_on: [demo-backend, demo-frontend]
+    networks: [studio-demo, live]
+    # Hard limits: the live site always wins.
+    cpus: 2
+    mem_limit: 3g
+    memory_swap: 3g
+    pids_limit: 512
+    shm_size: 512m
+    stop_grace_period: 30s
+
+networks:
+  studio-demo:
+    internal: true
+  live:
+    external: true
+    name: ${LIVE_NETWORK:-backend_default}
+
+volumes:
+  demo-pgdata:
+  studio-models:
+  studio-scratch:

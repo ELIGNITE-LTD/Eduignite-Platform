@@ -95,6 +95,7 @@ INSTALLED_APPS = [
     'apps.watch',
     'apps.outreach',
     'apps.studio',
+    'apps.studio_demo',
 ]
 
 MIDDLEWARE = [
