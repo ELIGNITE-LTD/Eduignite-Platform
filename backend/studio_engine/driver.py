@@ -234,7 +234,11 @@ class Driver:
             try:
                 await loc.first.wait_for(state='visible', timeout=int(op.get('timeout', 20) * 1000))
             except Exception as exc:
-                raise StudioError(f"expected to see {op['sel']!r} but it never appeared (page: {self.page.url})") from exc
+                try:
+                    seen = (await self.page.evaluate("() => { const d=document.querySelector('[role=dialog]'); const t=document.querySelector('[role=status],[data-radix-toast-viewport]'); return 'dialog=' + (d ? d.innerText.slice(0,160) : 'none') + ' | toast=' + (t ? t.innerText.slice(0,120) : 'none'); }")).replace(chr(10), ' ')
+                except Exception:  # noqa: BLE001
+                    seen = ''
+                raise StudioError(f"expected to see {op['sel']!r} but it never appeared (page: {self.page.url}) {seen}") from exc
         await self._dead(wait())
         await self._pause(0.3)
 
