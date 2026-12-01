@@ -9,7 +9,7 @@
     "build": "next build",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "tsx --test src/lib/platform-capabilities.test.ts src/lib/no-in-app-payments.test.ts",
+    "test:unit": "tsx --test src/lib/offline-pack.test.ts src/lib/platform-capabilities.test.ts src/lib/no-in-app-payments.test.ts",
     "check:payments": "node scripts/check-no-payments.mjs --out",
     "sync": "npm run build && npx cap sync"
   },
