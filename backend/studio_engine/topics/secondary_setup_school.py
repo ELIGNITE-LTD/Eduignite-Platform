@@ -283,8 +283,7 @@ STEPS = [
     Step('subj-apply', 'subjects', [
         {'op': 'check_all', 'sel': 'dlg>role:checkbox'},
         click('dlg>text:=Add|Ajouter'),
-        expect('text:subject|matière', 20),
-        {'op': 'hold', 's': 1.2},
+        {'op': 'hold', 's': 2.5},  # the dialog closes by itself; the confirmation is a short toast
     ], T(
         "Below, tick the other classes of this section, so they get the same subjects in one go. "
         "You can change a single class afterwards. Press Add, and the subjects are linked to every ticked class.",
