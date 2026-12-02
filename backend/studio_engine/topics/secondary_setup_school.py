@@ -110,6 +110,26 @@ STEPS = [
         "et de quelle délégation elle dépend."),
         notes={'fields': {'Region': 'required list of the ten regions', 'Division': 'required text', 'Sub-division / town': 'required text'}}),
 
+    Step('request-about', 'request', [
+        type_('css:#address', 'Carrefour Bonamoussadi, près du marché'),
+        type_('css:#principal-name', PRINCIPAL),
+        choose('css:#education-category', 'Secondary|Secondaire'),
+        choose('css:#subsystem', 'Bilingual|Bilingue'),
+        type_('css:#classes-offered', 'Form 1 to Upper Sixth / 6ème à Terminale'),
+        type_('css:#student-count', '420'),
+        type_('css:#teacher-count', '31'),
+        choose('css:#preferred-language', 'Fran[cç]ais'),
+    ], T(
+        "Next, tell us about the school: its address, the principal, the education level and the subsystem. "
+        "Then list the classes you teach, how many students and teachers you have, and the language you want for our emails. "
+        "These details let the platform team set the school up correctly the first time.",
+        "Ensuite, parlez-nous de l'école : son adresse, le proviseur, le niveau d'enseignement et le sous-système. "
+        "Puis indiquez les classes enseignées, le nombre d'élèves et d'enseignants, et la langue souhaitée pour nos e-mails. "
+        "Ces informations permettent à l'équipe de la plateforme de configurer l'école correctement dès le départ."),
+        why=T("Without them the team would have to call back to ask.", "Sans elles, l'équipe devrait vous rappeler pour les demander."),
+        notes={'fields': {'Education level': 'required: nursery/primary, secondary or higher', 'Subsystem': 'required: anglophone, francophone or bilingual',
+                          'Classes offered, students, teachers': 'required', 'Language': 'required: English or French, used for emails and onboarding'}}),
+
     Step('request-submit', 'request', [
         {'op': 'check', 'sel': 'role:checkbox'},
         click('role:button:Submit school request|Soumettre'),
