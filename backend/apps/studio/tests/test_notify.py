@@ -21,9 +21,8 @@ def test_ready_email_goes_to_ceo_and_cto_only():
 
 
 @pytest.mark.django_db
-def test_daily_planner_never_picks_the_commercial():
-    from apps.studio.models import TopicStatus, TutorialTopic, VideoJob
-    TutorialTopic.objects.exclude(slug='commercial-eduignite').update(status=TopicStatus.PLANNED)
-    assert TutorialTopic.objects.filter(slug='commercial-eduignite', status=TopicStatus.READY).exists()
-    assert services.plan_daily() is None
-    assert not VideoJob.objects.exists()
+def test_daily_planner_picks_a_commercial_only_when_tutorials_are_recent():
+    from apps.studio.models import Kind, TopicStatus, TutorialTopic
+    TutorialTopic.objects.exclude(slug__startswith='commercial-').update(status=TopicStatus.PLANNED)
+    job = services.plan_daily()
+    assert job is not None and job.kind == Kind.COMMERCIAL and job.topic.slug.startswith('commercial-')

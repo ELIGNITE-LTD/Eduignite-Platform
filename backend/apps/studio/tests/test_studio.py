@@ -108,8 +108,10 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         topics = self.client.get(BASE + 'topics/').json()
         by_slug = {t['slug']: t for t in topics}
         self.assertEqual(by_slug['secondary-setup-school']['status'], 'ready')
-        self.assertEqual(len(topics), 10)  # nine tutorials and the commercial
-        self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'), ['commercial-eduignite', 'secondary-setup-school'])
+        self.assertEqual(len(topics), 14)  # nine tutorials and five commercials
+        self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'),
+                         ['commercial-eduignite', 'commercial-fees-families', 'commercial-report-cards', 'commercial-school-records',
+                          'commercial-teachers', 'secondary-principal-report-cards', 'secondary-setup-school', 'secondary-teacher-marks'])
         self.assertEqual([t['level'] for t in topics][:5], ['secondary'] * 5)
 
     def test_request_defaults_and_validation(self):
@@ -174,6 +176,7 @@ class PlannerTests(StudioBase):
         self.assertIsNotNone(first)
         self.assertEqual((first.source, first.language, first.topic.slug),
                          (Source.AUTO, 'en', 'secondary-setup-school'))
+        VideoJob.objects.filter(pk=first.pk).update(created_at=NIGHT)
         self.assertIsNone(services.plan_daily(NIGHT + datetime.timedelta(minutes=30)))
         self.assertEqual(VideoJob.objects.filter(source=Source.AUTO).count(), 1)
 
@@ -187,10 +190,25 @@ class PlannerTests(StudioBase):
         job = services.plan_daily(NIGHT)
         self.assertEqual(job.language, 'fr')
         VideoJob.objects.filter(pk=job.pk).update(created_at=NIGHT - datetime.timedelta(days=1))
-        # The only ready topic was produced yesterday: nothing to plan today.
-        self.assertIsNone(services.plan_daily(NIGHT))
-        VideoJob.objects.filter(pk=job.pk).update(created_at=NIGHT - datetime.timedelta(days=20))
-        self.assertIsNotNone(services.plan_daily(NIGHT))
+        # The same video (topic and language) is never planned again within two weeks.
+        again = services.plan_daily(NIGHT)
+        self.assertIsNotNone(again)
+        self.assertNotEqual((again.topic_id, again.language), (job.topic_id, job.language))
+
+    def test_every_day_is_a_different_video(self):
+        seen = set()
+        for day in range(1, 15):
+            when = NIGHT + datetime.timedelta(days=day)
+            job = services.plan_daily(when)
+            self.assertIsNotNone(job)
+            VideoJob.objects.filter(pk=job.pk).update(created_at=when)
+            key = (job.topic.slug, str(job.language))
+            self.assertNotIn(key, seen, f'{key} repeated on day {day}')
+            seen.add(key)
+        slugs = {k[0] for k in seen}
+        self.assertTrue(any(x.startswith('commercial-') for x in slugs))
+        self.assertIn('secondary-teacher-marks', slugs)
+        self.assertEqual({k[1] for k in seen}, {'en', 'fr'})
 
 
 @override_settings(STUDIO_MIN_FREE_GB=15)

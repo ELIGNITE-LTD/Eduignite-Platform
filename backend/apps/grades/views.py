@@ -2278,7 +2278,7 @@ class GradeViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=['get'],
-        url_path=r'verify-report-card/(?P<admission_number>[^/]+)/(?P<academic_year>[^/]+(?:/[^/]+)?)/(?P<key>[^/.]+)',
+        url_path=r'verify-report-card/(?P<admission_number>.+?)/(?P<academic_year>\d{4}[-/]\d{4}|[^/]+)/(?P<key>[^/.]+)',
         permission_classes=[permissions.AllowAny],
         authentication_classes=[],
         throttle_classes=[verification.PublicVerifyThrottle],
@@ -2364,7 +2364,7 @@ class GradeViewSet(viewsets.ModelViewSet):
     @action(
         detail=False,
         methods=['get'],
-        url_path=r'verify-report-card-page/(?P<admission_number>[^/]+)/(?P<academic_year>[^/]+(?:/[^/]+)?)/(?P<key>[^/.]+)',
+        url_path=r'verify-report-card-page/(?P<admission_number>.+?)/(?P<academic_year>\d{4}[-/]\d{4}|[^/]+)/(?P<key>[^/.]+)',
         permission_classes=[permissions.AllowAny],
         authentication_classes=[],
         throttle_classes=[verification.PublicVerifyThrottle],

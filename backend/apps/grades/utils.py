@@ -349,6 +349,10 @@ def build_report_card_verification(student, academic_year, term=None, sequence=N
     # Academic years like "2025/2026" contain a slash that proxies decode back
     # into a path separator (a 404 on scan): use a dash slug. The verify
     # endpoints and the website route accept both forms.
+    if not academic_year and sequence is not None:
+        # A sequence card is asked for without a year: use the sequence's own, never an empty path segment
+        # (an empty segment is collapsed by browsers and proxies, which broke the scan).
+        academic_year = getattr(sequence, 'academic_year', '') or ''
     year = str(academic_year or '').replace('/', '-')
     key = f'seq-{sequence.id}' if sequence is not None else f'term-{term}'
     # Admission numbers repeat across schools, so the scan must say which school.

@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr]
 
 concurrency:
   group: studio-server
@@ -83,6 +83,15 @@ jobs:
             logs)
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 1500 --no-color studio-worker 2>&1 | grep -viE 'password|secret|token|key=|authorization' | grep -E '\[studio\]' | cut -c1-1200 | tail -12"
               new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'echo code-has-diagnostics: $(grep -c \"open attempts\" /app/studio_engine/driver.py); ls -l --time-style=+%H:%M /app/studio_engine/driver.py'; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -c .; docker compose -p eduignite-studio -f docker-compose.studio.yml logs --tail 3000 --no-color studio-worker 2>&1 | grep -iE 'opened by|list .css' | cut -c1-1200 | tail -5"
+              ;;
+            request-tutorials|request-commercials-more)
+              # Owner request: the teacher-marks and principal-report-card tutorials, or the four extra commercials,
+              # each in English and French, laptop (YouTube) and phone (TikTok). One job at a time, in this order.
+              if [ "$STAGE" = request-tutorials ]; then SLUGS="secondary-teacher-marks secondary-principal-report-cards"; KIND=TUTORIAL;
+              else SLUGS="commercial-report-cards commercial-teachers commercial-fees-families commercial-school-records"; KIND=COMMERCIAL; fi
+              CODE=$'from apps.studio.models import VideoJob, TutorialTopic, Kind, Source\nfrom django.contrib.auth import get_user_model\nu = get_user_model().objects.filter(role="CEO").order_by("date_joined").first()\nfor slug in "'"$SLUGS"$'".split():\n    t = TutorialTopic.objects.get(slug=slug)\n    for lang in ("en", "fr"):\n        if VideoJob.objects.filter(topic=t, language=lang).exclude(status__in=("ready", "failed", "cancelled")).exists():\n            print("already queued", slug, lang)\n            continue\n        j = VideoJob.objects.create(kind=Kind.'"$KIND"$', topic=t, level=t.level, language=lang, formats=["laptop", "phone"], source=Source.REQUESTED, requested_by=u, run_now=True, stage="Starting soon")\n        print("queued", slug, lang, str(j.id)[:8])\n'
+              B64=$(printf '%s' "$CODE" | base64 -w0)
+              new "cd /opt/eduignite/backend && echo $B64 | base64 -d | docker compose -f docker-compose.prod.yml exec -T web python manage.py shell"
               ;;
             request-commercial-fr)
               # The same commercial in French.
