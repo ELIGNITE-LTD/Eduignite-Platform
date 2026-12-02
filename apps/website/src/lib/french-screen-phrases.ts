@@ -2061,4 +2061,13 @@ export const FRENCH_SCREEN_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["A normal mark sheet with your 58 students and a box for Exam mark /20. Write each mark in its box the way you normally write it, for example 14.5. Tick ABS for an absent student.", "Une feuille de notes classique avec vos 58 élèves et une case pour la note d'examen /20. Écrivez chaque note dans sa case comme d'habitude, par exemple 14,5. Cochez ABS pour un élève absent."],
   ["A normal mark sheet with your 59 students and a box for Exam mark /20. Write each mark in its box the way you normally write it, for example 14.5. Tick ABS for an absent student.", "Une feuille de notes classique avec vos 59 élèves et une case pour la note d'examen /20. Écrivez chaque note dans sa case comme d'habitude, par exemple 14,5. Cochez ABS pour un élève absent."],
   ["A normal mark sheet with your 60 students and a box for Exam mark /20. Write each mark in its box the way you normally write it, for example 14.5. Tick ABS for an absent student.", "Une feuille de notes classique avec vos 60 élèves et une case pour la note d'examen /20. Écrivez chaque note dans sa case comme d'habitude, par exemple 14,5. Cochez ABS pour un élève absent."],
+  ["Check every mark. Change any box that is wrong, then confirm.", "Vérifiez chaque note. Corrigez toute case erronée, puis confirmez."],
+  ["Scan marks from paper or import from Excel", "Scanner les notes d'une feuille papier ou les importer depuis Excel"],
+  ["Upload an Excel or CSV file, or paste the marks: the mark.", "Téléversez un fichier Excel ou CSV, ou collez les notes : matricule ou nom, puis la note."],
+  ["Upload an Excel or CSV file, or paste the marks: matricule or name, then the mark.", "Téléversez un fichier Excel ou CSV, ou collez les notes : matricule ou nom, puis la note."],
+  ["Paste here, for example: M123 10", "Collez ici, par exemple : M123 10"],
+  ["Good Progress", "Bons progrès"],
+  ["Needs Improvement", "Peut mieux faire"],
+  ["Excellent Work", "Excellent travail"],
+  ["Fair Effort", "Efforts moyens"],
 ];
