@@ -96,3 +96,13 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - WhatsApp outreach: waiting on the owner's Meta template and credentials.
 - Refresh tokens last 7 days (`backend/config/settings/base.py`): a school offline longer than that must sign in again when back online.
   The outbox waits safely; consider a longer lifetime for installed apps.
+
+## Block: French default and French tutorial (2026-12-02)
+
+- PR 295: francophone schools open in French by default (`SchoolLanguageSync`; a language chosen by hand always wins; bilingual schools are not changed).
+  `subsystem` is now returned in the school info of the user serializer. 1,600+ exact French phrases in `src/lib/french-screen-phrases.ts`
+  (students, staff, classes, subjects, fees, marks, report cards, transcripts, timetable, parent view, school request form).
+  About 2,900 strings on founder/admin pages are still English (list kept in the session scratchpad); translate them in later blocks.
+- Studio French tutorial: `stud-open` locator now matches the translated "Register Élève" button (PR 293); new `request-about` step fills the upgraded request form.
+  Stage `request-test-fr` queues the job; follow it with `jobs` and `peek`. Job f6a194d5 was queued after the install of PR 295.
+- Open: confirm the French tutorial reaches Ready; calibrate brief duration estimates (brief job took 381 s against 151 s estimated).
