@@ -6,7 +6,10 @@ import { createEngine } from './engine';
  */
 const dataDir = process.env.EDUIGNITE_DATA_DIR || './data';
 const port = Number(process.env.EDUIGNITE_ENGINE_PORT || 34614);
-const host = process.env.EDUIGNITE_ENGINE_HOST || '127.0.0.1';
+// Server mode (EDUIGNITE_SERVER_MODE=on) listens on the school network; other computers must be paired first (src/lan/pairing.ts).
+const serverMode = process.env.EDUIGNITE_SERVER_MODE === 'on';
+const host = process.env.EDUIGNITE_ENGINE_HOST || (serverMode ? '0.0.0.0' : '127.0.0.1');
+if (serverMode) process.env.EDUIGNITE_ENGINE_HOST = host;
 
 const engine = createEngine({ dataDir });
 engine.server.listen(port, host, () => console.log(`[local-engine] listening on http://${host}:${port}/api/v1`));

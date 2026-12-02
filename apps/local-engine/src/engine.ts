@@ -18,6 +18,7 @@ import { registerAnnouncements } from './api/announcements';
 import { registerClasses } from './api/classes';
 import { registerLicence } from './api/licence';
 import { registerBackup } from './api/backup';
+import { registerServerMode } from './api/server-mode';
 import { applyPendingRestore, startAutoBackup } from './backup/backup';
 import { registerLevels } from './api/levels';
 import { registerFees } from './api/fees';
@@ -39,7 +40,7 @@ export interface Engine {
   close(): Promise<void>;
 }
 
-export function buildRouter(dataDir?: string): Router {
+export function buildRouter(dataDir?: string, port = 34614): Router {
   const router = new Router();
   registerAuth(router);
   registerSchools(router);
@@ -57,6 +58,7 @@ export function buildRouter(dataDir?: string): Router {
   registerLevels(router);
   registerFees(router);
   registerBackup(router, dataDir);
+  registerServerMode(router, port);
   registerShell(router);
   return router;
 }
@@ -66,7 +68,7 @@ export function createEngine(options: EngineOptions): Engine {
   applyPendingRestore(options.dataDir);
   const db = openDatabase({ dbPath: path.join(options.dataDir, 'school.sqlite'), keyFilePath: path.join(options.dataDir, 'school.key') });
   const secret = loadSecret(path.join(options.dataDir, 'token.secret'));
-  const router = buildRouter(options.dataDir);
+  const router = buildRouter(options.dataDir, Number(process.env.EDUIGNITE_ENGINE_PORT || 34614));
   const server = createHttpServer({ db, secret, router, extraOrigins: options.extraOrigins });
   const autoBackup = options.autoBackup ?? process.env.EDUIGNITE_AUTO_BACKUP !== 'off';
   const stopAutoBackup = autoBackup ? startAutoBackup(db, options.dataDir, { log: (m) => console.log(`[engine] ${m}`) }) : () => undefined;
