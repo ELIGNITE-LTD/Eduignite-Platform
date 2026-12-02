@@ -195,3 +195,8 @@ compare the response shape and check the effect in the database. Use `insertRow`
   all claims are things the demo footage shows (no invented figures or testimonials). New footage clips: tmarks, rcard, verify, idc, trans, web.
 - Lighter videos: compression profile 2 (CRF 30, 24 fps, capped 900k, 1280 px long side), auto-queued after every render, redoes stuck and older-profile videos (PR 329).
 - Workflow stages `request-tutorials` (marks + report cards, EN+FR) and `request-commercials-more` (four commercials, EN+FR); duplicates are skipped.
+- French lesson (PR 331): hand-written phrases (`french-screen-phrases.ts`) now win over a machine translation that arrives later from the provider (`translateRuntimeText`, `translateText`), and text that a component builds
+  from several pieces (`Scan {unit}s from ...`) must be one template string, because the translator matches whole text nodes only. Verified by recording both tutorials in French (laptop); phone checked in English.
+  Still mixed in French: sentences with a class name or sequence glued in (for example "Sequence 1 - First Term. Sequence report cards use the selected sequence only.") and the small footer count line of the scan dialog.
+- Deploy: `install` of the studio server was dispatched from main after PR 332 (the teacher tutorial must wait for the class list on phones, where the sidebar is hidden). After it: `startloop.sh`, then `compress-all`,
+  `request-tutorials`, `request-commercials-more`, `peek`, `media-check`.
