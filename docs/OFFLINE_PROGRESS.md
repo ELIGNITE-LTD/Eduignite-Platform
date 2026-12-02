@@ -106,3 +106,11 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - Studio French tutorial: `stud-open` locator now matches the translated "Register Élève" button (PR 293); new `request-about` step fills the upgraded request form.
   Stage `request-test-fr` queues the job; follow it with `jobs` and `peek`. Job f6a194d5 was queued after the install of PR 295.
 - Open: confirm the French tutorial reaches Ready; calibrate brief duration estimates (brief job took 381 s against 151 s estimated).
+
+## Block: fees and payments offline (2026-12-02)
+
+- PR 297: `apps/local-engine/src/api/fees.ts`: fee structure create/edit/delete (class's section wins, unique name per year, year defaults to the school year),
+  payments (record for a pupil record or login, instalments allowed, overpay and already-paid refused, pending counts), confirm into `REC-YYYYMMDD-NNNNN`
+  receipts, reject. Tests in `tests/fees.test.ts` (90 engine tests pass).
+- Not yet offline: invoices, crediting the pupil's school-fee ledger (`student-school-fees` stays neutral), parent notification, QR verification, Fapshi.
+- Next: bulk pupil upload, classes CRUD, primary setup paths, then licensing/sync/backup.
