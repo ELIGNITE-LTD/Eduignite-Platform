@@ -1096,7 +1096,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (typeof document === "undefined" || !rootRef.current) return;
 
-    const root = rootRef.current;
+    // Dialogs, menus and toasts render in portals directly under <body>, outside this wrapper, so translate the whole body.
+    const root: HTMLElement = document.body ?? rootRef.current;
 
     const translateAttribute = (element: Element, attribute: (typeof TRANSLATABLE_ATTRIBUTES)[number]) => {
       const currentValue = element.getAttribute(attribute);

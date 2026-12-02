@@ -1651,6 +1651,7 @@ export const FRENCH_SCREEN_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Node Provisioned", "Établissement créé"],
   ["Official Contact", "Contact officiel"],
   ["Onboard Institution", "Ajouter un établissement"],
+  ["Support & Orders", "Assistance et commandes"],
   ["Paid or free keeps every account active. Unpaid deactivates them (parents excepted) until settled.", "Payé ou gratuit : tous les comptes restent actifs. Impayé : ils sont désactivés (sauf les parents) jusqu'au règlement."],
   ["Platform Integrity Notice", "Avis d'intégrité de la plateforme"],
   ["Platform Registrar", "Greffier de la plateforme"],
