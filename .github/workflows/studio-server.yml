@@ -136,7 +136,7 @@ jobs:
               ;;
             peek)
               # QA: a small contact sheet of the newest finished video, printed as base64 so it can be looked at.
-              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'd=\$(ls -td /studio/*/ | while read x; do [ -f \${x}video-laptop.mp4 ] && echo \$x && break; done); for f in laptop phone; do v=\$d/video-\$f.mp4; [ -f \$v ] || continue; if [ \$f = laptop ]; then t=4x3; w=480; else t=6x2; w=270; fi; ffmpeg -loglevel error -y -i \$v -vf fps=1/6,scale=\$w:-1,tile=\$t -frames:v 1 -q:v 7 /tmp/sheet-\$f.jpg && echo SHEET-\$f-BEGIN && base64 -w0 /tmp/sheet-\$f.jpg && echo && echo SHEET-\$f-END; done'"
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'd=\$(ls -td /studio/*/ | while read x; do ls \${x}video-*.mp4 >/dev/null 2>&1 && echo \$x && break; done); for f in laptop phone; do v=\$d/video-\$f.mp4; [ -f \$v ] || continue; if [ \$f = laptop ]; then t=4x3; w=480; else t=6x2; w=270; fi; ffmpeg -loglevel error -y -i \$v -vf fps=1/6,scale=\$w:-1,tile=\$t -frames:v 1 -q:v 7 /tmp/sheet-\$f.jpg && echo SHEET-\$f-BEGIN && base64 -w0 /tmp/sheet-\$f.jpg && echo && echo SHEET-\$f-END; done'"
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
