@@ -100,3 +100,26 @@ export function applyPendingRestore(dataDir: string): boolean {
   fs.renameSync(pending, live);
   return true;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Daily automatic backup. A first check shortly after start and then every few hours: when the newest backup is more than a day old
+ * (or there is none), one is made with the label "auto". It never throws: a failed backup is logged and retried at the next check.
+ * Returns a function that stops the timer.
+ */
+export function startAutoBackup(db: Db, dataDir: string, opts: { firstCheckMs?: number; everyMs?: number; log?: (m: string) => void } = {}): () => void {
+  const log = opts.log ?? (() => undefined);
+  const check = async () => {
+    try {
+      const newest = listBackups(dataDir)[0];
+      if (newest && Date.now() - Date.parse(newest.created_at) < DAY_MS) return;
+      const made = await createBackup(db, dataDir, 'auto');
+      log(`automatic backup ${made.name}`);
+    } catch (err) { log(`automatic backup failed: ${(err as Error).message}`); }
+  };
+  const first = setTimeout(check, opts.firstCheckMs ?? 60_000);
+  const every = setInterval(check, opts.everyMs ?? 6 * 60 * 60 * 1000);
+  first.unref(); every.unref();
+  return () => { clearTimeout(first); clearInterval(every); };
+}

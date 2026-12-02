@@ -52,3 +52,29 @@ test('a backup is made, verified, and a restore brings the old data back after a
   await engine.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('the automatic backup runs when the newest backup is more than a day old, and not otherwise', async () => {
+  const { startAutoBackup, listBackups, createBackup } = await import('../src/backup/backup');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-auto-'));
+  const engine = createEngine({ dataDir: dir, autoBackup: false });
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const stop = startAutoBackup(engine.db, dir, { firstCheckMs: 10, everyMs: 100000 });
+  await wait(300);
+  stop();
+  assert.equal(listBackups(dir).length, 1);
+  assert.equal(listBackups(dir)[0].label, 'auto');
+  const again = startAutoBackup(engine.db, dir, { firstCheckMs: 10, everyMs: 100000 });
+  await wait(300);
+  again();
+  assert.equal(listBackups(dir).length, 1, 'a fresh backup means no new one');
+  // Age the newest backup by two days: the next check makes another.
+  const info = listBackups(dir)[0];
+  fs.writeFileSync(path.join(dir, 'backups', `${info.name}.json`), JSON.stringify({ ...info, created_at: new Date(Date.now() - 2 * 86400000).toISOString() }));
+  const third = startAutoBackup(engine.db, dir, { firstCheckMs: 10, everyMs: 100000 });
+  await wait(300);
+  third();
+  assert.equal(listBackups(dir).length, 2);
+  void createBackup;
+  await engine.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
