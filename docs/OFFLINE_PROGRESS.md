@@ -135,3 +135,14 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - PR 306 adds 126 exact French phrases (founder schools page and Onboard Institution dialog, public primary/secondary pages, school directory). About 2,700 strings on other founder/admin pages remain English.
 - `peek` now samples one frame every 40 s (whole video) in a smaller sheet; the old 6 s sampling returned nothing for long videos.
 - Open: re-record the French tutorial on the rebuilt demo (queue `request-test-fr` after `install` + `start`), then `peek` to confirm every dialog is in French; keep translating admin pages.
+
+## Block: licence gate in the engine (2026-12-02)
+
+- `apps/local-engine/src/licence/licence.ts` (+ `src/api/licence.ts`): the engine itself enforces the offline licence. First-year-free term stamped once; a signed certificate
+  (ECDSA P-256 / SHA-256 over canonical JSON, embedded public key in `src/licence/public-key.ts`, same key as `offline-desktop`) is checked against the school and the device;
+  7 days of grace; then read-only: reads work, writes return 403 `licence_read_only`; a clock wound back more than 5 minutes also means read-only. State lives in `engine_licence`.
+- Endpoints: `GET /offline/licence/status/`, `GET /offline/licence/device/` (device id and school id for the activation challenge), `POST /offline/licence/activate/` (school admin).
+  The shell can set `EDUIGNITE_DEVICE_ID` (hardware based); otherwise an id is derived from a random install id.
+- 100 engine tests pass. Not yet: the Companion QR challenge/redeem flow end to end, the desktop Licensing page calling these endpoints, and renewal reminders in the UI.
+- Studio: `start` after `install` is mandatory (the worker keeps old topic code and the demo keeps the old frontend until the containers are recreated). It is skipped when load > 3.0, so retry until it prints "stack started".
+- Next: backup (encrypted export/import of the engine database, restore check), then LAN school-server mode, then the desktop/mobile publishing prep.
