@@ -195,6 +195,7 @@ def execute_job(job):
     job.save(update_fields=['outputs', 'sizes', 'duration_seconds', 'progress', 'stage', 'status',
                             'finished_at', 'expires_at'])
     notify_ready(job)
+    queue_compression(job)
 
 
 VIDEO_KINDS = ('laptop', 'phone')
@@ -213,10 +214,16 @@ def compress_job(job_id, kinds=None) -> dict:
     root = job_dir(job.id).resolve()
     for kind in wanted:
         state = (job.compression or {}).get(kind, {})
-        if state.get('state') in ('done', 'running'):
+        # Only one compression runs at a time (the task holds a lock), so a "running" state seen here is left over from a
+        # worker that died: it is redone instead of being skipped forever. A video made with an older, heavier recipe is redone too.
+        if state.get('state') in ('done', 'skipped') and int(state.get('profile') or 1) >= video_compress.PROFILE:
             continue
         rel = job.outputs[kind]
         src = (root / rel).resolve()
+        # Always start from the untouched original when it is still there, so redoing never compresses a compressed copy.
+        original = src.with_name(src.name.replace('-light.mp4', '.mp4')) if src.name.endswith('-light.mp4') else src
+        if original.is_file():
+            src = original
         if root not in src.parents or not src.is_file():
             continue
         VideoJob.objects.filter(pk=job.pk).update(compression={**(job.compression or {}), kind: {'state': 'running'}})
@@ -228,15 +235,24 @@ def compress_job(job_id, kinds=None) -> dict:
                 job.refresh_from_db()
                 job.outputs = {**job.outputs, kind: str(dst.relative_to(root))}
                 job.sizes = {**job.sizes, kind: result.after}
-                job.compression = {**job.compression, kind: {'state': 'done', 'before': result.before, 'after': result.after}}
+                job.compression = {**job.compression, kind: {'state': 'done', 'before': result.before, 'after': result.after, 'profile': video_compress.PROFILE}}
             else:
                 job.refresh_from_db()
-                job.compression = {**job.compression, kind: {'state': 'skipped', 'before': result.before, 'after': result.before, 'note': result.note}}
+                job.compression = {**job.compression, kind: {'state': 'skipped', 'before': result.before, 'after': result.before, 'note': result.note, 'profile': video_compress.PROFILE}}
         except video_compress.CompressError as exc:
             job.refresh_from_db()
             job.compression = {**job.compression, kind: {'state': 'failed', 'note': str(exc)}}
         job.save(update_fields=['outputs', 'sizes', 'compression'])
     return job.compression
+
+
+def queue_compression(job):
+    """Lighten a finished video by itself, on the site's media queue, so nobody has to press the button. Never raises."""
+    try:
+        from .tasks import compress_job_task
+        compress_job_task.apply_async(args=[str(job.id)], queue='media', countdown=60)
+    except Exception:  # noqa: BLE001 - a queue problem must not undo a finished video
+        logger.exception('Studio: could not queue compression for job %s', job.id)
 
 
 def notify_ready(job):
