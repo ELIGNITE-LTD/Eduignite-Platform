@@ -192,7 +192,62 @@ function assignLevel(ctx: Ctx) {
   return { status: 200, body: serializeClass(ctx.db, one(ctx.db, 'SELECT * FROM school_classes WHERE id = ?', c.id) as Row) };
 }
 
+// ---------- primary quick setup ----------
+
+const SECTION_NAME: Record<string, string> = { en: 'English Section', fr: 'French Section' };
+const NURSERY_NAMES: Record<string, string[]> = { en: LADDER.en.slice(0, 3), fr: LADDER.fr.slice(0, 3) };
+const PRIMARY_NAMES: Record<string, string[]> = { en: LADDER.en.slice(3), fr: LADDER.fr.slice(3) };
+
+function sectionFor(db: Ctx['db'], schoolId: string, lang: 'en' | 'fr'): Row {
+  const found = all(db, 'SELECT * FROM sub_schools WHERE school_id = ? ORDER BY name', schoolId).find((s) => sectionLanguage(db, schoolId, str(s.name)) === lang && (lang === 'fr' ? /fran[cç]|franco|french/i : /engl|anglo/i).test(str(s.name)));
+  return found ?? insertRow(db, 'sub_schools', { school_id: schoolId, name: SECTION_NAME[lang] });
+}
+
+/** Wizard for an empty school: languages and class range give the levels and one class per level. No subjects are created. */
+function quickSetup(ctx: Ctx) {
+  const { db } = ctx;
+  if (!head(ctx)) return forbidden('Only the head of the school can run the quick setup.');
+  const kind = schoolKind(db, school(ctx));
+  if (!kind) return badRequest({ detail: 'The hierarchy setup hub is only for nursery and primary schools.' });
+  const b = ctx.body ?? {};
+  const langs = [...new Set((Array.isArray(b.languages) ? b.languages : []).filter((x: unknown) => x === 'en' || x === 'fr') as ('en' | 'fr')[])];
+  if (!langs.length) return badRequest({ detail: 'Choose English, French or both.' });
+  const flag = (k: string, d: boolean) => (k in b ? b[k] === true || b[k] === 'true' : d);
+  const nursery = flag('nursery', kind !== 'primary');
+  const primary = flag('primary', kind !== 'nursery');
+  if (!nursery && !primary) return badRequest({ detail: 'Choose nursery, primary or both.' });
+  const out = { created: [] as string[], existing: [] as string[], sections: [] as { id: string | null; name: string }[] };
+  db.transaction(() => {
+    ensureDefaultLevels(db, school(ctx), langs, nursery, primary);
+    for (const lang of langs) {
+      const section = sectionFor(db, school(ctx), lang);
+      out.sections.push({ id: uuidOut(section.id), name: str(section.name) });
+      const names = [...(nursery ? NURSERY_NAMES[lang] : []), ...(primary ? PRIMARY_NAMES[lang] : [])];
+      for (const name of names) {
+        if (one(db, 'SELECT id FROM school_classes WHERE school_id = ? AND lower(name) = lower(?)', school(ctx), name)) { out.existing.push(name); continue; }
+        const f = findLevelForClassName(db, school(ctx), name);
+        const taken = f && one(db, 'SELECT id FROM school_classes WHERE school_id = ? AND level_id = ? AND lower(stream) = lower(?)', school(ctx), f.level.id, f.stream);
+        const level = f && !taken ? f.level : undefined;
+        insertRow(db, 'school_classes', {
+          school_id: school(ctx), sub_school_id: section.id, name, cycle: level ? level.cycle : /^(nurs|matern|petite|moyenne|grande)/i.test(name) ? 'nursery' : 'primary',
+          level_id: level?.id ?? null, stream: level ? f!.stream : '',
+        });
+        out.created.push(name);
+      }
+    }
+  })();
+  const count = (sql: string) => Number((one(db, sql, school(ctx)) as Row).n);
+  return {
+    status: out.created.length ? 201 : 200,
+    body: {
+      sections: out.sections, classes_created: out.created, classes_existing: out.existing,
+      summary: { sections: count('SELECT COUNT(*) AS n FROM sub_schools WHERE school_id = ?'), classes: count('SELECT COUNT(*) AS n FROM school_classes WHERE school_id = ?'), levels: count('SELECT COUNT(*) AS n FROM school_class_levels WHERE school_id = ?') },
+    },
+  };
+}
+
 export function registerLevels(router: Router): void {
+  router.post('/schools/hierarchy/setup/quick/', quickSetup);
   router.get('/schools/hierarchy/levels/', listLevels);
   router.post('/schools/hierarchy/levels/', createLevel);
   router.post('/schools/hierarchy/levels/seed/', seed);
