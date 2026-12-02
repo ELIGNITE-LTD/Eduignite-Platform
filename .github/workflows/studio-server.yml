@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief]
 
 concurrency:
   group: studio-server
@@ -113,6 +113,10 @@ jobs:
             brief-check)
               # Run the real brief interpreter on the sample prompts inside the live site (queues nothing).
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio import brief; [print(lang, '|', it['title'], '->', (lambda p: (p['kind'], p['languages'], p['formats'], p['estimate_label'], [c['id'] for c in p['chapters']], p['can_run'], len(p['warnings'])))(brief.interpret(it['prompt'], ui_language=lang))) for lang, items in brief.SAMPLE_PROMPTS.items() for it in items]\" 2>&1 | tail -8"
+              ;;
+            request-brief)
+              # End-to-end test of the prompt feature: post a real request to the live endpoint as the CEO, run now (English, focused, phone only).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from rest_framework.test import APIClient; from django.contrib.auth import get_user_model; u=get_user_model().objects.filter(role='CEO').order_by('date_joined').first(); c=APIClient(); c.force_authenticate(u); r=c.post('/api/v1/studio/brief/', {'prompt':'Make a 3 minute tutorial in English for TikTok that shows a principal how to set up the school structure: creating sections and classes, then adding subjects with their coefficients. Do not cover account creation.','run_now':True}, format='json', HTTP_HOST='api.eduignite.online'); print('status', r.status_code); d=r.json(); print('chapters', [c['id'] for c in d['plan']['chapters']], d['plan']['estimate_label'], 'jobs', [j['id'][:8] for j in d['jobs']]) if r.status_code==201 else print(d)\" 2>&1 | tail -6"
               ;;
             compress-all)
               # Lighten every finished video that has not been lightened yet (one at a time on the media queue).
