@@ -55,3 +55,21 @@ test('classes are streams of a level, a typed name finds its level, and a level 
   const unused = levels.find((l: any) => l.name === 'CM2');
   assert.equal((await send('DELETE', `/schools/hierarchy/levels/${unused.id}/`)).status, 204);
 });
+
+test('the quick setup builds sections, levels and one class per level, and running it again changes nothing', async () => {
+  r.engine.db.prepare('DELETE FROM school_classes').run();
+  r.engine.db.prepare('DELETE FROM school_class_levels').run();
+  r.engine.db.prepare('DELETE FROM sub_schools').run();
+  assert.equal((await send('POST', '/schools/hierarchy/setup/quick/', {})).status, 400);
+  const first = await send('POST', '/schools/hierarchy/setup/quick/', { languages: ['fr', 'en'], nursery: true, primary: true });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.classes_created.length, 18);
+  assert.deepEqual(first.body.sections.map((s: any) => s.name).sort(), ['English Section', 'French Section']);
+  const classes = (await send('GET', '/schools/hierarchy/classes/')).body.results;
+  const cp = classes.find((c: any) => c.name === 'CP');
+  assert.equal(cp.level_name, 'CP');
+  assert.equal(cp.sub_school_name, 'French Section');
+  const again = await send('POST', '/schools/hierarchy/setup/quick/', { languages: ['fr', 'en'] });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.classes_created.length, 0);
+});
