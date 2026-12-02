@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { checkLicence } from '../licence/licence';
 import type { Db } from '../db/connection';
 import { nowStamp } from '../db/rows';
 import { verify } from '../auth/jwt';
@@ -116,6 +117,11 @@ export function createHttpServer(options: EngineHttpOptions): http.Server {
         }
       }
       if (!found.route.public && !user) return send(res, 401, { detail: 'Authentication credentials were not provided or have expired.', code: 'token_not_valid' }, cors);
+
+      if (user && !['GET', 'HEAD', 'OPTIONS'].includes(req.method ?? 'GET') && !path.startsWith('/auth/') && !path.startsWith('/offline/licence/')) {
+        const gate = checkLicence(db);
+        if (gate.readOnly) return send(res, 403, { detail: gate.message, code: 'licence_read_only' }, cors);
+      }
 
       const key = String(req.headers['idempotency-key'] ?? '');
       const isWrite = !['GET', 'HEAD'].includes(req.method ?? 'GET');
