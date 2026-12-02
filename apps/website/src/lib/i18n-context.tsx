@@ -6,6 +6,7 @@ import {
   translateText as translateOfflineText,
   type Language,
 } from "./offline-translations";
+import { FRENCH_SCREEN_PHRASES } from "./french-screen-phrases";
 import { translationService } from "@/lib/api/services/translation.service";
 
 export type { Language } from "./offline-translations";
@@ -829,6 +830,11 @@ const buildPhraseMap = () => {
 
 const phraseTranslations = buildPhraseMap();
 
+/** Whole-text French for everyday screens (see french-screen-phrases.ts); never used for partial replacement. */
+const exactFrenchPhrases = new Map<string, string>(
+  FRENCH_SCREEN_PHRASES.map(([en, fr]) => [normalizeTranslationLookup(en), fr] as [string, string]),
+);
+
 const replacementPhrases = Array.from(phraseTranslations.values())
   .map(cleanEntry)
   .filter((entry, index, entries) => entries.findIndex((candidate) => candidate.en === entry.en && candidate.fr === entry.fr) === index)
@@ -847,6 +853,10 @@ const translateKnownText = (value: string, language: Language) => {
   }
 
   const normalized = normalizeTranslationLookup(repairedBody);
+  if (language === "fr") {
+    const exactFrench = exactFrenchPhrases.get(normalized);
+    if (exactFrench) return `${leading}${exactFrench}${trailing}`;
+  }
   const exactEntry = phraseTranslations.get(normalized);
   if (exactEntry) {
     const translated = cleanEntry(exactEntry)[language];
