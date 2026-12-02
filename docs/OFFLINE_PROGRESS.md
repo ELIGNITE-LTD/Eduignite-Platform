@@ -120,3 +120,10 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - Bulk pupil upload (`/students/students/bulk_upload/`): list text or form upload, header optional, `,` `;` tab `|`, per-row results. The engine now parses multipart forms (`parseMultipart` in `src/http/server.ts`). Activation-matricule batches stay online-only.
 - Classes (`src/api/classes.ts`): create, rename (pupils follow), move section, class master from staff, remove only when empty of pupils and marks. Class levels (nursery/primary) are refused until the primary setup lands.
 - 93 engine tests pass. Next: primary/basic setup paths (levels, streams, one-section schools), then licensing/sync/backup.
+
+## Block: class levels and streams offline (2026-12-02)
+
+- `apps/local-engine/src/api/levels.ts` and `src/domain/levels.ts`: ladders (Nursery 1 to Class 6; Petite section to CM2), seeded lazily per section language,
+  level create/rename/reorder/delete, `assign-level`, and classes as streams of a level ("CP A"). A typed name ("CE1 B") finds its level; renaming a level renames its classes and pupils' class labels.
+- `serializeClass` now returns `level`, `level_name`, `level_order`. 95 engine tests pass.
+- Next: primary quick setup (one call that creates sections, levels and first streams like the cloud `quick-setup` for basic schools), then licensing/sync/backup.
