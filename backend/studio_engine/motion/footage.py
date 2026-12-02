@@ -29,12 +29,14 @@ async def record_clips(cfg: Config, language: str, form: str, clips: dict, out_d
             logged_in = None
             for i, (cid, (user, ops)) in enumerate(clips.items()):
                 if logged_in != user:
+                    if logged_in is not None:
+                        await driver.run({'op': 'clear_session'})
                     await driver.run({'op': 'login', 'user': user, 'password': '{demo_password}'})
                     logged_in = user
                 ops = list(ops)
                 # Page loads are not footage: do them first, then start the clip once the page is settled.
                 lead = []
-                while ops and ops[0]['op'] in ('goto', 'expect'):
+                while ops and ops[0]['op'] in ('goto', 'expect', 'goto_verify'):
                     lead.append(ops.pop(0))
                 for op in lead:
                     await driver.run(op)

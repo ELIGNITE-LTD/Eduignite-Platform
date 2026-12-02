@@ -64,6 +64,7 @@ def _audio_for(plan: dict, starts: dict, narr: dict, work: Path, form: str) -> t
 
 def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dict:
     cfg = Config()
+    script = commercial.get_script(spec.get('topic_slug'))
     out_dir = Path(workdir)
     out_dir.mkdir(parents=True, exist_ok=True)
     work = out_dir / '_scratch'
@@ -78,10 +79,10 @@ def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dic
         # ---- STUDY: read the screens' code, then record the real app. A failure here costs minutes, not an hour.
         t = time.monotonic()
         progress(3, 'Study: reading the screens')
-        notes = {'topic': commercial.SLUG, 'language': language, 'sources_read': len(SOURCES)}
+        notes = {'topic': script.SLUG, 'language': language, 'sources_read': len(script.SOURCES)}
         try:
             class _T:  # study.read_sources only needs the list of source files
-                sources = SOURCES
+                sources = script.SOURCES
             notes['sources'] = study.read_sources(cfg, _T)
         except Exception as exc:  # noqa: BLE001 - notes are a bonus, not a gate
             notes['sources_error'] = str(exc)[:200]
@@ -89,7 +90,7 @@ def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dic
         for k, form in enumerate(('phone', 'laptop')):
             progress(5 + k * 14, f'Study: resetting the demo school ({form})')
             reset_demo(cfg)
-            clips.update(asyncio.run(footage.record_clips(cfg, language, form, commercial.CLIPS, work / 'footage', progress, 6 + k * 14, 18 + k * 14)))
+            clips.update(asyncio.run(footage.record_clips(cfg, language, form, script.CLIPS, work / 'footage', progress, 6 + k * 14, 18 + k * 14)))
         metrics['stages']['footage'] = round(time.monotonic() - t, 1)
         reset_demo(cfg)
 
@@ -97,9 +98,9 @@ def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dic
         t = time.monotonic()
         narrator = voice.Narrator(cfg.voice_for(language), cfg.models_dir)
         narr = {}
-        for i, sc in enumerate(commercial.SCENES):
+        for i, sc in enumerate(script.SCENES):
             narr[sc['id']] = narrator.narrate(sc['vo'][language])
-            progress(34 + int(5 * (i + 1) / len(commercial.SCENES)), f'Voice {i + 1}/{len(commercial.SCENES)}')
+            progress(34 + int(5 * (i + 1) / len(script.SCENES)), f'Voice {i + 1}/{len(script.SCENES)}')
         metrics['stages']['voice'] = round(time.monotonic() - t, 1)
 
         # ---- STAGE render + AUDIO + captions, one format at a time
@@ -107,7 +108,7 @@ def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dic
         span = 50 // len(formats)
         for k, form in enumerate(formats):
             p0 = 40 + k * span
-            plan, starts = commercial.build_plan(language, form, narr, clips, KEY[form])
+            plan, starts = commercial.build_plan(language, form, narr, clips, KEY[form], script.SCENES)
             silent = work / f'{form}-silent.mp4'
             t = time.monotonic()
             asyncio.run(render.render_video(cfg, plan, work, silent, progress, p0, p0 + span - 6))
@@ -135,15 +136,15 @@ def run(spec: dict, workdir: str, progress, language: str, formats: list) -> dic
         progress(96, 'Thumbnail')
         from ..pipeline import _thumbnail
         main = formats[0]
-        feat = next(s for s in results[main]['plan']['scenes'] if s['id'] == 'marks')
+        feat = next(s for s in results[main]['plan']['scenes'] if s['id'] == script.THUMB)
         thumb = out_dir / 'thumbnail.jpg'
-        _thumbnail(cfg, out_dir / results[main]['video'], feat['start'] + 3.6, commercial.TITLE[language], thumb, work, main)
+        _thumbnail(cfg, out_dir / results[main]['video'], feat['start'] + 3.6, script.TITLE[language], thumb, work, main)
         (out_dir / f'captions-{main}.srt').rename(out_dir / 'captions.srt')
         for form in formats[1:]:
             (out_dir / f'captions-{form}.srt').unlink(missing_ok=True)
         notes.update({'run_metrics': {**metrics, 'wall_seconds': round(time.monotonic() - t_job, 1)},
                       'scenes': [{k: v for k, v in s.items() if k in ('id', 'type', 'start', 'dur')} for s in results[main]['plan']['scenes']],
-                      'voice_over': {sc['id']: sc['vo'][language] for sc in commercial.SCENES},
+                      'voice_over': {sc['id']: sc['vo'][language] for sc in script.SCENES},
                       'loudness': {f: results[f]['loudness'] for f in formats}})
         (out_dir / 'study_notes.json').write_text(json.dumps(notes, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
         files = {'thumbnail': thumb.name, 'captions': 'captions.srt'}

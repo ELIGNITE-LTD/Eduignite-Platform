@@ -5,6 +5,8 @@ from ..errors import StudioError
 
 _MODULES = {
     'secondary-setup-school': 'studio_engine.topics.secondary_setup_school',
+    'secondary-teacher-marks': 'studio_engine.topics.teacher_enter_marks',
+    'secondary-principal-report-cards': 'studio_engine.topics.principal_report_cards',
 }
 
 

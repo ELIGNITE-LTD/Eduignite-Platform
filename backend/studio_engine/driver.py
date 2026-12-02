@@ -68,6 +68,10 @@ class Driver:
             page.on('console', lambda m: self._console.append(f'{m.type} {m.text[:120]}') if m.type == 'error' else None)
         except Exception:  # noqa: BLE001 - diagnostics only
             pass
+        try:   # remember the QR verification link the app receives with a report card (used by goto_verify)
+            page.on('response', lambda r: asyncio.ensure_future(self._note_verify(r)))
+        except Exception:  # noqa: BLE001 - diagnostics only
+            pass
         self.base = base_url.rstrip('/')
         self.lang = language
         self.human = human
@@ -80,6 +84,19 @@ class Driver:
         self.observed: list = []   # study: what each op saw
 
     # ------------------------------------------------------------------ helpers
+    async def _note_verify(self, response):
+        try:
+            if 'json' not in (response.headers.get('content-type') or ''):
+                return
+            text = await response.text()
+            m = re.search(r'"verify_url"\s*:\s*"([^"]+/verify/report-card/[^"]+)"', text)
+            if m:
+                from urllib.parse import urlsplit
+                u = urlsplit(m.group(1).replace('\\u0026', '&'))
+                self.vars['verify_path'] = u.path + ('?' + u.query if u.query else '')
+        except Exception:  # noqa: BLE001 - the page may have closed
+            pass
+
     @staticmethod
     def init_script(touch: bool) -> str:
         return CURSOR_JS.replace('%TOUCH%', 'true' if touch else 'false')
@@ -226,6 +243,17 @@ class Driver:
             await self.page.wait_for_timeout(1200)   # let the page finish starting up (slow on a busy server)
             await self.page.evaluate('([x,y]) => window.__studioPlace && window.__studioPlace(x,y)', list(self.pos))
         await self._dead(go())
+
+    async def op_goto_verify(self, op):
+        """Open the page a phone shows after scanning the QR of the report card seen last."""
+        for _ in range(60):   # the response body is read in the background
+            if self.vars.get('verify_path'):
+                break
+            await asyncio.sleep(0.5)
+        path = self.vars.get('verify_path')
+        if not path:
+            raise StudioError('no report card verification link was received yet')
+        await self.op_goto({'path': path})
 
     async def op_expect(self, op):
         loc = self._resolve(op['sel'])

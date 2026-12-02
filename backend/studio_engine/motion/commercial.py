@@ -19,6 +19,21 @@ CLIPS = {
     'fees': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/fees'}, {'op': 'hold', 's': 2.2}, {'op': 'scroll_by', 'px': 420, 's': 3.6}, {'op': 'hold', 's': 2.6}]),
     'stats': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/statistics'}, {'op': 'hold', 's': 2.4}, {'op': 'scroll_by', 'px': 520, 's': 4.2}, {'op': 'hold', 's': 2.0}]),
     'ai': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/ai-assistant'}, {'op': 'hold', 's': 3.0}, {'op': 'scroll_by', 'px': 200, 's': 3.0}, {'op': 'hold', 's': 3.0}]),
+    # Teacher: pick a class and show the mark entry sheet (English run: Form 1 Mathematics; French run: 6ème).
+    'tmarks': ('DEMO-TEACHER', [{'op': 'goto', 'path': '/dashboard/grades'}, {'op': 'hold', 's': 1.4},
+                                {'op': 'click', 'sel': {'en': 'text:=Mathematics', 'fr': 'text:=6ème@0'}}, {'op': 'hold', 's': 2.0},
+                                {'op': 'scroll_by', 'px': 420, 's': 3.6}, {'op': 'hold', 's': 3.0}]),
+    # Principal: open a class, choose Sequence 1, open a student's report card and scroll it (the dialog scrolls).
+    'rcard': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/grades'}, {'op': 'hold', 's': 1.0},
+                             {'op': 'click', 'sel': {'en': 'text:=Form 1@1', 'fr': 'text:=6ème@1'}}, {'op': 'hold', 's': 1.4},
+                             {'op': 'choose', 'sel': 'css:button[role=combobox]@1', 'option': {'en': 'Sequence 1', 'fr': 'Séquence 1'}}, {'op': 'hold', 's': 1.4},
+                             {'op': 'click', 'sel': 'text:View / Generate|Voir / Générer@0'}, {'op': 'hold', 's': 2.0},
+                             {'op': 'scroll_by', 'px': 700, 's': 4.0}, {'op': 'hold', 's': 2.0}]),
+    # What a phone shows after scanning the QR of that report card (the clip before must have opened it).
+    'verify': ('DEMO-ADMIN', [{'op': 'goto_verify'}, {'op': 'hold', 's': 2.5}, {'op': 'scroll_by', 'px': 700, 's': 4.0}, {'op': 'hold', 's': 2.0}]),
+    'idc': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/id-cards'}, {'op': 'hold', 's': 2.4}, {'op': 'scroll_by', 'px': 380, 's': 3.4}, {'op': 'hold', 's': 3.0}]),
+    'trans': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/transcripts'}, {'op': 'hold', 's': 2.4}, {'op': 'scroll_by', 'px': 380, 's': 3.4}, {'op': 'hold', 's': 3.0}]),
+    'web': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/school-website'}, {'op': 'hold', 's': 2.4}, {'op': 'scroll_by', 'px': 360, 's': 3.4}, {'op': 'hold', 's': 3.0}]),
 }
 
 # type, minimum duration (s), voice-over, on-screen copy. 'both' = laptop and phone shown together.
@@ -87,13 +102,44 @@ SCENES = [
      'sub': {'en': 'Built in Cameroon, for African schools', 'fr': 'Conçu au Cameroun, pour les écoles africaines'}},
 ]
 
+FIRST_SOURCES = [
+    'apps/website/src/app/dashboard/report-cards/page.tsx', 'apps/website/src/app/dashboard/attendance/page.tsx',
+    'apps/website/src/app/dashboard/fees/page.tsx', 'apps/website/src/app/dashboard/announcements/page.tsx',
+    'apps/website/src/app/dashboard/statistics/page.tsx', 'apps/website/src/app/dashboard/ai-assistant/page.tsx',
+]
+
+
+class Script:
+    """One commercial: slug, title, the scenes, the clips it needs (in recording order) and the scene its thumbnail shows."""
+
+    def __init__(self, slug, title, scenes, thumb, sources):
+        self.SLUG, self.TITLE, self.SCENES, self.THUMB, self.SOURCES = slug, title, scenes, thumb, sources
+        used = {c for sc in scenes for _, c in sc.get('devices', [])}
+        self.CLIPS = {k: v for k, v in CLIPS.items() if k in used}
+
+
+def slugs() -> list:
+    from .scripts import SCRIPTS
+    return [SLUG] + sorted(SCRIPTS)
+
+
+def get_script(slug: str = None) -> Script:
+    from .scripts import SCRIPTS
+    if slug in (None, SLUG):
+        return Script(SLUG, TITLE, SCENES, 'marks', FIRST_SOURCES)
+    if slug not in SCRIPTS:
+        raise KeyError(f'Unknown commercial {slug!r}. Known: {", ".join(slugs())}')
+    d = SCRIPTS[slug]
+    return Script(slug, d['title'], d['scenes'], d['thumb'], d['sources'])
+
+
 LEAD, TAIL = 0.35, 0.8      # seconds of picture before the voice starts and after it ends, inside a scene
 
 
-def plan_scenes(language: str, narration: dict) -> tuple:
+def plan_scenes(language: str, narration: dict, scenes=None) -> tuple:
     """-> (scene specs for the stage, voice start times). `narration` maps scene id -> the Narrator result (duration, sentences)."""
     specs, starts, t = [], {}, 0.0
-    for sc in SCENES:
+    for sc in (scenes or SCENES):
         nar = narration[sc['id']]
         dur = max(sc['min'], LEAD + nar['duration'] + TAIL)
         spec = {'id': sc['id'], 'type': sc['type'], 'start': round(t, 3), 'dur': round(dur, 3)}
@@ -119,9 +165,9 @@ def plan_scenes(language: str, narration: dict) -> tuple:
     return specs, starts, t
 
 
-def build_plan(language: str, form: str, narration: dict, clips: dict, name: str) -> tuple:
+def build_plan(language: str, form: str, narration: dict, clips: dict, name: str, scenes=None) -> tuple:
     """-> (plan for the stage, voice start times). `clips`: clip id ('marks_p', 'marks_l' ...) -> [[t, file url], ...]."""
-    specs, starts, total = plan_scenes(language, narration)
+    specs, starts, total = plan_scenes(language, narration, scenes)
     W, H = (1080, 1920) if form == 'phone' else (1920, 1080)
     plan = {'name': name, 'W': W, 'H': H, 'total': round(total, 3), 'lang': language, 'scenes': specs,
             'clips': {k: {'frames': v} for k, v in clips.items()}}

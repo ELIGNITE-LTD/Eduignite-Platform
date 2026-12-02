@@ -179,3 +179,19 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - Studio tutorial (`secondary_setup_school.py`): because dropdowns are now translated, exact English option names must list the French label too (`=Principal|Proviseur . Directeur`, `PTA|APEE`) (PR 324). `peek` prints the job folder and sheets for one job (PRs 318 to 321).
 - Studio deploy lesson: `install` is slow on a loaded server (about 40 minutes on 2 December). The workflow group cancels pending runs when a newer one is dispatched, so never loop `start` while `install` is running. Wait for install, then `start`.
 - Play Store: the bundle build now raises the Android target and compile SDK to 35 (Capacitor 6 scaffolds 34, below Google Play's requirement); verified in the build log (PR 317). The Microsoft Store test package builds.
+
+## Block: Studio variety, marks and report-card tutorials, lighter videos (2026-12-02)
+
+- Why the same video kept coming: only one topic was registered and the daily planner excludes recent ones, so it repeated. There are now 3 tutorials and 5 commercials, each in English and French
+  (16 videos). `plan_daily` picks never-produced (topic, language) pairs first (tutorials before commercials, default language first), then the one produced longest ago; 14-day window for
+  tutorials, 10 for commercials. Test `test_every_day_is_a_different_video` proves 14 days give 14 different videos.
+- New tutorials (`studio_engine/topics/teacher_enter_marks.py`, `principal_report_cards.py`; slugs `secondary-teacher-marks`, `secondary-principal-report-cards`; migration `0007_seed_more_topics`, which renames the two old planned rows):
+  teacher: class cards, term/sequence, counters, the sheet, PDF download, scan/import dialog (paper scan, Excel/CSV, paste) with the review step, manual entry with auto-save, Save marks, AI marking, My Marks Summary;
+  principal: Academic Governance (deadline, cycles), class control room, Sequence 1, one student's card explained part by part, whole-class PDF, publish, then the QR scan page (`goto_verify` driver op).
+  French runs use the francophone class (6ème) and French phrases (`french-screen-phrases.ts`, +170 entries). Both pass the local dry run in English; French check below.
+- Two real bugs found by recording the QR scan: (1) a sequence report card's QR had an empty academic-year segment (`//`) that browsers collapse, so the scan said "Not valid"; the year now comes from the sequence;
+  (2) admission numbers containing `/` (like LBM/26/003) broke the public verify route; the URL patterns now accept them (`apps/grades/views.py`, `utils.py`).
+- Commercials (`studio_engine/motion/commercial.py` registry + `scripts.py`): `commercial-eduignite`, `commercial-report-cards`, `commercial-teachers`, `commercial-fees-families`, `commercial-school-records`;
+  all claims are things the demo footage shows (no invented figures or testimonials). New footage clips: tmarks, rcard, verify, idc, trans, web.
+- Lighter videos: compression profile 2 (CRF 30, 24 fps, capped 900k, 1280 px long side), auto-queued after every render, redoes stuck and older-profile videos (PR 329).
+- Workflow stages `request-tutorials` (marks + report cards, EN+FR) and `request-commercials-more` (four commercials, EN+FR); duplicates are skipped.

@@ -56,3 +56,31 @@ def test_stage_html_embeds_plan_and_is_self_contained():
 def test_commercial_spec_is_accepted():
     assert validate_spec({'job_id': 'x', 'kind': 'commercial', 'topic_slug': commercial.SLUG, 'language': 'fr',
                           'formats': ['laptop', 'phone']}) == ('fr', ['laptop', 'phone'])
+
+
+def test_every_commercial_script_builds_a_plan_in_both_languages():
+    import pytest
+    for slug in commercial.slugs():
+        script = commercial.get_script(slug)
+        assert script.THUMB in script.CLIPS, slug
+        for sc in script.SCENES:
+            for _, clip in sc.get('devices', []):
+                assert clip in commercial.CLIPS, (slug, clip)
+        for lang in ('en', 'fr'):
+            for form in ('laptop', 'phone'):
+                narr = {sc['id']: _narr(sc['vo'][lang]) for sc in script.SCENES}
+                clips = {f'{c}_{f}': [[0.0, 'file:///x.jpg']] for c in commercial.CLIPS for f in 'pl'}
+                plan, starts = commercial.build_plan(lang, form, narr, clips, 'test', script.SCENES)
+                assert [s['id'] for s in plan['scenes']] == [sc['id'] for sc in script.SCENES]
+                assert 25 < plan['total'] < 90, (slug, lang, plan['total'])
+    with pytest.raises(KeyError):
+        commercial.get_script('commercial-nope')
+
+
+def test_new_tutorials_are_registered_and_bilingual():
+    from studio_engine.topics import known_slugs, load_topic
+    for slug in ('secondary-teacher-marks', 'secondary-principal-report-cards'):
+        assert slug in known_slugs()
+        topic = load_topic(slug)
+        for step in topic.steps:
+            assert step.narration['en'] and step.narration['fr'] and step.narration['fr'] != step.narration['en'], step.id

@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 STUCK_AFTER = datetime.timedelta(hours=3)
 #: A topic produced within this many days is not picked again by the daily planner.
 RECENT_DAYS = 14
+COMMERCIAL_RECENT_DAYS = 10
 ENGINE_MISSING = 'Video engine is not installed on this server'
 
 
@@ -74,23 +75,27 @@ def plan_daily(now=None):
     if VideoJob.objects.filter(source=Source.AUTO, created_at__gte=start,
                                created_at__lt=start + datetime.timedelta(days=1)).exists():
         return None
-    recent = now - datetime.timedelta(days=RECENT_DAYS)
     candidate = None
-    for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).exclude(slug__startswith='commercial-').order_by('order', 'slug'):
-        last = (VideoJob.objects.filter(topic=topic, language=cfg.default_language)
-                .exclude(status__in=(JobStatus.FAILED, JobStatus.CANCELLED))
-                .order_by('-created_at').values_list('created_at', flat=True).first())
-        if last is not None and last >= recent:
-            continue
-        # Never-produced topics first (catalogue order), then the one produced longest ago.
-        key = (last is not None, last or now, topic.order)
-        if candidate is None or key < candidate[0]:
-            candidate = (key, topic)
+    other = 'fr' if cfg.default_language == 'en' else 'en'
+    for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).order_by('order', 'slug'):
+        commercial = topic.slug.startswith('commercial-')
+        window = now - datetime.timedelta(days=COMMERCIAL_RECENT_DAYS if commercial else RECENT_DAYS)
+        for rank, language in enumerate((cfg.default_language, other)):
+            last = (VideoJob.objects.filter(topic=topic, language=language)
+                    .exclude(status__in=(JobStatus.FAILED, JobStatus.CANCELLED))
+                    .order_by('-created_at').values_list('created_at', flat=True).first())
+            if last is not None and last >= window:
+                continue
+            # Never-produced first; then the one produced longest ago. Tutorials before commercials, the default
+            # language before the other one, so the same video is never made twice in a row.
+            key = (last is not None, last or now, commercial, rank, topic.order)
+            if candidate is None or key < candidate[0]:
+                candidate = (key, topic, language, commercial)
     if candidate is None:
         return None
-    topic = candidate[1]
+    _, topic, language, commercial = candidate
     return VideoJob.objects.create(
-        kind=Kind.TUTORIAL, topic=topic, level=topic.level, language=cfg.default_language,
+        kind=Kind.COMMERCIAL if commercial else Kind.TUTORIAL, topic=topic, level=topic.level, language=language,
         formats=list(FORMATS), source=Source.AUTO, stage='Waiting for the night window')
 
 
