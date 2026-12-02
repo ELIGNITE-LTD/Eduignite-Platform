@@ -293,6 +293,7 @@ class UserDetailSerializer(serializers.ModelSerializer):
                 'teacher_count': obj.school.teacher_count,
                 'matricule': obj.school.matricule,
                 'education_category': obj.school.education_category,
+                'subsystem': obj.school.subsystem,
                 'school_kind': school_kind(obj.school),
             }
         return None
