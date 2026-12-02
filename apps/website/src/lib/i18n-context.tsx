@@ -922,7 +922,8 @@ const isCapitalizedToken = (token: string) =>
 const shouldPreserveIdentityText = (value: string) => {
   const text = repairMojibake(value).trim();
   if (!text || text.length > 140) return false;
-  if (phraseTranslations.has(normalizeTranslationLookup(text))) return false;
+  const lookup = normalizeTranslationLookup(text);
+  if (phraseTranslations.has(lookup) || exactFrenchPhrases.has(lookup)) return false;
   if (IDENTITY_PATTERNS.some((pattern) => pattern.test(text))) return true;
   if (CLASS_NAME_PATTERNS.some((pattern) => pattern.test(text))) return true;
 
