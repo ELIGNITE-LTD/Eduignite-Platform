@@ -20,6 +20,8 @@ PRINCIPAL = 'Atangana Paul Mekongo'
 EMAIL = 'direction@cbb.demo.invalid'
 PHONE = '+237 677 12 34 56'
 NEW_PASSWORD = 'Bonamoussadi#2026'
+# The French page translates "Student" to "Élève" inside the button label, so match the verb and any word for the learner.
+REGISTER_LEARNER = 'role:button:(REGISTER|ENREGISTRER|INSCRIRE).*(STUDENT|PUPIL|[EÉ]L[EÈ]VE)|INSCRIRE'
 
 
 def T(en, fr=None):
@@ -324,8 +326,8 @@ STEPS = [
         notes={'result': 'The teacher appears in the staff list with a generated matricule.'}),
 
     Step('stud-open', 'people', [
-        goto('/dashboard/students'), expect('role:button:REGISTER STUDENT|REGISTER PUPIL|INSCRIRE', 90),
-        click('role:button:REGISTER STUDENT|REGISTER PUPIL|INSCRIRE'),
+        goto('/dashboard/students'), expect(REGISTER_LEARNER, 90),
+        click(REGISTER_LEARNER),
         expect('dlg>css:input@0'),
     ], T(
         "Now the learners. Open Students, and press Register student.",
