@@ -131,7 +131,7 @@ STEPS = [
                           'Classes offered, students, teachers': 'required', 'Language': 'required: English or French, used for emails and onboarding'}}),
 
     Step('request-submit', 'request', [
-        {'op': 'check', 'sel': 'role:checkbox'},
+        {'op': 'check', 'sel': 'css:#request-consent'},
         click('role:button:Submit school request|Soumettre|Envoyer la demande|Envoyer'),
         expect('text:Request submitted|Demande envoy|Demande soumise|Request'),
     ], T(
