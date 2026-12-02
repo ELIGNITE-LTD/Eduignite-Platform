@@ -132,7 +132,7 @@ STEPS = [
 
     Step('request-submit', 'request', [
         {'op': 'check', 'sel': 'role:checkbox'},
-        click('role:button:Submit school request|Soumettre'),
+        click('role:button:Submit school request|Soumettre|Envoyer la demande|Envoyer'),
         expect('text:Request submitted|Demande envoy|Demande soumise|Request'),
     ], T(
         "Last, tick the consent box. It says the platform may use these details to answer you. Then press Submit. "
@@ -165,9 +165,9 @@ STEPS = [
         notes={'pitfall': 'The location line of the order card shows only a comma in this version; check region and town in the request message instead.'}),
 
     Step('prov-open', 'provision', [
-        goto('/dashboard/schools'), expect('text:PROVISION NEW NODE|Provision New Node'),
-        click('text:PROVISION NEW NODE|Provision New Node'),
-        click('dlg>text:^Secondary school'),
+        goto('/dashboard/schools'), expect('text:PROVISION NEW NODE|Provision New Node|Créer un nouvel établissement'),
+        click('text:PROVISION NEW NODE|Provision New Node|Créer un nouvel établissement'),
+        click('dlg>text:^(Secondary school|École secondaire)'),
     ], T(
         "Next, open Schools. Press Provision new node, and choose the kind of institution. Our school is a secondary school.",
         "Ensuite, on ouvre Écoles. On appuie sur Provision new node, et on choisit le type d'établissement. Notre école est un établissement secondaire."),
@@ -185,7 +185,7 @@ STEPS = [
         notes={'fields': {'Full school name': 'required, unique', 'Short code': 'required, max 8 letters, upper case', 'Principal name': 'required'}}),
 
     Step('prov-config', 'provision', [
-        choose('dlg>css:button[role=combobox]@1', 'Bilingual'),
+        choose('dlg>css:button[role=combobox]@1', 'Bilingual|Bilingue'),
         choose('dlg>css:button[role=combobox]@2', '=Littoral'),
         choose('dlg>css:button[role=combobox]@3', '=Wouri'),
     ], T(
@@ -196,8 +196,8 @@ STEPS = [
         notes={'fields': {'School type': 'General / Technical / Mixed', 'Education subsystem': 'Francophone, Anglophone or Bilingual', 'Division': 'depends on the region'}}),
 
     Step('prov-contact', 'provision', [
-        type_('dlg>ph:e.g. Douala', 'Douala'),
-        type_('dlg>ph:Education Avenue', 'Carrefour Bonamoussadi'),
+        type_('dlg>ph:e.g. Douala|ex. Douala', 'Douala'),
+        type_('dlg>ph:Education Avenue|avenue de l.Éducation', 'Carrefour Bonamoussadi'),
         type_('dlg>css:input[type=email]', EMAIL),
         type_('dlg>ph:6XX XXX XXX', PHONE),
     ], T(
@@ -206,7 +206,7 @@ STEPS = [
         notes={'validation': 'City and official email are required.'}),
 
     Step('prov-submit', 'provision', [
-        click('dlg>text:PROVISION NODE|Provision Node'),
+        click('dlg>text:PROVISION NODE|Provision Node|Créer l.établissement'),
         expect('css:#activation-receipt', 30),
         {'op': 'capture', 'sel': 'css:#activation-receipt', 'var': 'matricule', 'regex': r'\b([A-Z]{2,8}[0-9]{4})\b'},
         {'op': 'hold', 's': 1.5},
