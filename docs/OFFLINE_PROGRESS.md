@@ -114,3 +114,9 @@ compare the response shape and check the effect in the database. Use `insertRow`
   receipts, reject. Tests in `tests/fees.test.ts` (90 engine tests pass).
 - Not yet offline: invoices, crediting the pupil's school-fee ledger (`student-school-fees` stays neutral), parent notification, QR verification, Fapshi.
 - Next: bulk pupil upload, classes CRUD, primary setup paths, then licensing/sync/backup.
+
+## Block: bulk upload and classes offline (2026-12-02)
+
+- Bulk pupil upload (`/students/students/bulk_upload/`): list text or form upload, header optional, `,` `;` tab `|`, per-row results. The engine now parses multipart forms (`parseMultipart` in `src/http/server.ts`). Activation-matricule batches stay online-only.
+- Classes (`src/api/classes.ts`): create, rename (pupils follow), move section, class master from staff, remove only when empty of pupils and marks. Class levels (nursery/primary) are refused until the primary setup lands.
+- 93 engine tests pass. Next: primary/basic setup paths (levels, streams, one-section schools), then licensing/sync/backup.
