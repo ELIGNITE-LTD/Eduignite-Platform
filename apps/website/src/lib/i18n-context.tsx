@@ -1065,6 +1065,9 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const translateRuntimeText = useCallback((value: string) => {
     const repaired = repairMojibake(value);
     if (language === "en" || shouldPreserveIdentityText(repaired)) return repaired;
+    // Hand-written French always wins over a machine translation that arrives later from the provider.
+    const curated = language === "fr" ? exactFrenchPhrases.get(normalizeTranslationLookup(repaired)) : undefined;
+    if (curated) return applyOriginalWhitespace(value, curated);
     const remote = getRemoteTranslation(value, language);
     if (remote) return applyOriginalWhitespace(value, remote);
     const translated = translateKnownText(value, language);
@@ -1247,6 +1250,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const normalized = value.trim().toLowerCase().replace(/[.!?]+$/, "");
     const repaired = repairMojibake(value);
     if (shouldPreserveIdentityText(repaired)) return repaired;
+    const curated = language === "fr" ? exactFrenchPhrases.get(normalizeTranslationLookup(repaired)) : undefined;
+    if (curated) return curated;
     const remote = getRemoteTranslation(value, language);
     if (remote) return repairMojibake(remote);
     if (language !== "en") queueRemoteTranslation(value);
