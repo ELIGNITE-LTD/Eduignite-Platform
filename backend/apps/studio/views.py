@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 
-from . import services
+from . import brief, services
 from .models import (
     FORMATS, RUNNING_STATUSES, JobStatus, Language, Kind, Source, StudioSettings, TopicStatus, TutorialTopic,
     VideoJob,
@@ -49,7 +49,7 @@ class JobSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'kind', 'topic', 'topic_slug', 'title_en', 'title_fr', 'level', 'language', 'formats', 'status',
             'progress', 'stage', 'source', 'requested_by_name', 'created_at', 'started_at', 'finished_at',
-            'expires_at', 'days_left', 'run_now', 'error', 'files', 'sizes', 'duration_seconds', 'compression',
+            'expires_at', 'days_left', 'run_now', 'error', 'files', 'sizes', 'duration_seconds', 'compression', 'brief',
         ]
 
     def get_requested_by_name(self, obj):
@@ -126,6 +126,67 @@ class JobListCreateView(APIView):
             formats=ser.validated_data.get('formats') or list(FORMATS),
             source=Source.REQUESTED, requested_by=request.user, run_now=run_now, stage='Starting within 10 minutes' if run_now else 'Waiting for the night window')
         return Response(JobSerializer(job).data, status=status.HTTP_201_CREATED)
+
+
+class BriefSerializer(serializers.Serializer):
+    prompt = serializers.CharField(min_length=8, max_length=2000)
+    language = serializers.ChoiceField(choices=['auto', 'en', 'fr', 'both'], required=False, default='auto')
+    formats = serializers.ListField(child=serializers.ChoiceField(choices=list(FORMATS)), required=False, allow_empty=True)
+    duration_minutes = serializers.FloatField(required=False, allow_null=True, min_value=0.5, max_value=20)
+    ui_language = serializers.ChoiceField(choices=['en', 'fr'], required=False, default='en')
+    run_now = serializers.BooleanField(required=False, default=False)
+
+
+def _plan_from(request):
+    ser = BriefSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    d = ser.validated_data
+    plan = brief.interpret(d['prompt'], language=d['language'], formats=d.get('formats'),
+                           duration_minutes=d.get('duration_minutes'), ui_language=d['ui_language'])
+    return plan, d
+
+
+class BriefSampleView(APIView):
+    permission_classes = PERMS
+
+    def get(self, request):
+        return Response({'samples': brief.SAMPLE_PROMPTS, 'tips': brief.WRITING_TIPS})
+
+
+class BriefPreviewView(APIView):
+    """Show what the Studio understood and what it will make. Queues nothing."""
+    permission_classes = PERMS
+
+    def post(self, request):
+        plan, _ = _plan_from(request)
+        return Response(plan)
+
+
+class BriefCreateView(APIView):
+    """Queue the videos described by a free-text request (one job per language)."""
+    permission_classes = PERMS
+
+    def post(self, request):
+        plan, d = _plan_from(request)
+        if not plan.get('can_run', True):
+            return Response({'detail': 'The Studio cannot record the area you asked for yet.', 'plan': plan},
+                            status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        run_now = d.get('run_now', False)
+        if run_now and getattr(request.user, 'role', None) not in FOUNDER_ROLES:
+            return Response({'detail': 'Only the CEO and CTO can start a video immediately.'}, status=status.HTTP_403_FORBIDDEN)
+        if VideoJob.objects.filter(status=JobStatus.QUEUED).count() + len(plan['languages']) > MAX_ACTIVE_JOBS:
+            return Response({'detail': 'Too many videos are already waiting. Try again tomorrow.'},
+                            status=status.HTTP_429_TOO_MANY_REQUESTS)
+        try:
+            topic = TutorialTopic.objects.get(slug=plan['topic_slug'])
+        except TutorialTopic.DoesNotExist:
+            return Response({'detail': 'The matching tutorial is not in the catalogue yet.'}, status=status.HTTP_404_NOT_FOUND)
+        stored = {k: plan[k] for k in ('prompt', 'kind', 'chapters', 'target_seconds', 'estimate_seconds', 'understood', 'warnings')}
+        jobs = [VideoJob.objects.create(
+            kind=Kind.COMMERCIAL if plan['kind'] == 'commercial' else Kind.TUTORIAL, topic=topic, level=topic.level, language=lang,
+            formats=plan['formats'], source=Source.REQUESTED, requested_by=request.user, run_now=run_now, brief=stored,
+            stage='Starting within 10 minutes' if run_now else 'Waiting for the night window') for lang in plan['languages']]
+        return Response({'plan': plan, 'jobs': JobSerializer(jobs, many=True).data}, status=status.HTTP_201_CREATED)
 
 
 def _window():

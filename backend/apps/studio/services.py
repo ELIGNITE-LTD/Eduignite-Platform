@@ -173,6 +173,11 @@ def execute_job(job):
         'job_id': str(job.id), 'kind': job.kind, 'topic_slug': job.topic.slug, 'level': job.level,
         'language': job.language, 'formats': list(job.formats),
     }
+    brief = job.brief or {}
+    if brief.get('chapters'):
+        spec['chapters'] = [c['id'] if isinstance(c, dict) else c for c in brief['chapters']]
+    if brief.get('target_seconds'):
+        spec['target_seconds'] = int(brief['target_seconds'])
     try:
         result = run_job(spec, str(workdir), progress)
         outputs, sizes = _collect_outputs(job, workdir, result)

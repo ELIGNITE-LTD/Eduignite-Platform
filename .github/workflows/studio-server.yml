@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded, media-check, compress-all]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check]
 
 concurrency:
   group: studio-server
@@ -105,6 +105,14 @@ jobs:
               new "cd /opt/eduignite/backend && grep -c 'celery,media' docker-compose.prod.yml | xargs echo 'compose has media queue:'; docker compose -f docker-compose.prod.yml exec -T worker sh -c 'ffmpeg -version | head -1; ls /app/studio_data | wc -l | xargs echo studio job folders visible in worker:'; docker compose -f docker-compose.prod.yml exec -T worker celery -A config inspect active_queues 2>&1 | grep -E \"'name'|OK|Error\" | head -6"
               new "ls -l /opt/eduignite/studio/*/*.mp4 2>/dev/null | awk '{printf \"%.1f MB %s\\n\", \$5/1048576, \$9}' | head -30"
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; [print(str(j.id)[:8], j.status, j.language, j.compression, j.sizes) for j in VideoJob.objects.filter(status='ready')]\""
+              ;;
+            mail-check)
+              # Which email route is active, whether a mailbox is saved (never its password), and what is waiting in the outbox. No addresses printed.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.platform import runtime_config as rc, email_outbox as eo; from apps.platform.models import IntegrationSecrets as S; s=S.objects.first(); print('active route:', rc.email_provider()); print('mailbox saved:', bool(getattr(s,'smtp_email','')), '| password saved:', bool(getattr(s,'smtp_password','')), '| host:', getattr(s,'smtp_host','') or '-'); print('brevo key saved:', bool(getattr(s,'brevo_api_key','') if s else False)); print('outbox:', eo.counts())\" 2>&1 | tail -8"
+              ;;
+            brief-check)
+              # Run the real brief interpreter on the sample prompts inside the live site (queues nothing).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio import brief; [print(lang, '|', it['title'], '->', (lambda p: (p['kind'], p['languages'], p['formats'], p['estimate_label'], [c['id'] for c in p['chapters']], p['can_run'], len(p['warnings'])))(brief.interpret(it['prompt'], ui_language=lang))) for lang, items in brief.SAMPLE_PROMPTS.items() for it in items]\" 2>&1 | tail -8"
               ;;
             compress-all)
               # Lighten every finished video that has not been lightened yet (one at a time on the media queue).

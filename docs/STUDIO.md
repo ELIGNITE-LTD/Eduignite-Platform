@@ -84,3 +84,16 @@ python manage.py test apps.studio_demo                                      # de
 * The French UI of EduIgnite is a runtime text translation and is only partly complete: the principal's screens are largely French, the public request form and the platform (founder) screens are a mix of French and English. The French video shows the app exactly as it is.
 * Piper voices are good but not human; word highlighting inside a sentence is estimated.
 * The "Fees" setup step needs the Fees app switched on for the school (App Store), so the tutorial mentions it instead of showing it.
+
+## Describing a video in your own words (the brief)
+
+In the Studio tab, "Describe the video you want" takes free text (English or French), plus optional language and length.
+`apps/studio/brief.py` reads it with rules (kind, languages, formats, length, the areas to cover and the ones to leave out;
+an optional language model only adds hints when `GEMINI_API_KEY` or `GROQ_API_KEY` is set) and returns a plan that is shown
+before anything is queued: chapters with their estimated seconds, steps that run hidden because later chapters depend on them,
+warnings, and anything the Studio cannot record yet (it never pretends). Confirming creates one job per language with the plan
+stored on `VideoJob.brief`; the engine reads `chapters` from the spec (`pipeline.select_chapters`): chapters after the last
+requested one are never run, earlier ones the flow needs run hidden (their time is cut like any dead time) and are not narrated.
+Length is honoured by choosing areas, never by talking faster. Commercials keep their fixed 55 to 85 seconds.
+
+Endpoints: `GET brief/sample/`, `POST brief/preview/` (queues nothing), `POST brief/`. Server checks: stages `brief-check`, `mail-check`.
