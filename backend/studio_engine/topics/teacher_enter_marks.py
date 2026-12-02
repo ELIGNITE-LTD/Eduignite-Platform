@@ -62,7 +62,7 @@ CHAPTERS = [
 STEPS = [
     Step('login', 'open', [
         {'op': 'login', 'user': 'DEMO-TEACHER', 'password': '{demo_password}'},
-        goto('/dashboard/grades'), expect('text:Enter marks|Saisir les notes'), hold(2),
+        goto('/dashboard/grades'), expect('text:Choose a class|Choisissez une classe'), hold(2),
     ], T(
         "Welcome. In this video a teacher enters the marks of a class on EduIgnite. The teacher signs in and opens the Enter Marks tab in the menu. "
         "Here the teacher only sees what is theirs: the classes and subjects assigned to them, one card for each.",
