@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { checkLicence } from '../licence/licence';
+import { deviceGate } from '../lan/pairing';
 import type { Db } from '../db/connection';
 import { nowStamp } from '../db/rows';
 import { verify } from '../auth/jwt';
@@ -15,6 +16,7 @@ export interface Ctx {
   params: Record<string, string>;
   user: Row | null;
   origin: string;                     // http://host:port as the client addressed us, for pagination links
+  remote?: string;                    // the client's network address
 }
 export interface Result {
   status: number;
@@ -59,7 +61,7 @@ export class Router {
 }
 
 const API_PREFIX = '/api/v1';
-const ALLOWED_HEADERS = 'Authorization, Content-Type, Idempotency-Key, X-Offline-Recorded-At, x-eduignite-replay, X-AI-Credits-Client, X-AI-Credits-Confirm';
+const ALLOWED_HEADERS = 'Authorization, Content-Type, Idempotency-Key, X-Offline-Recorded-At, x-eduignite-replay, X-AI-Credits-Client, X-AI-Credits-Confirm, X-EduIgnite-Device';
 
 /** The UI runs from the local app address or, in server mode, from another computer on the school network. */
 function allowedOrigin(origin: string | undefined, extra: string[]): string | null {
@@ -108,6 +110,9 @@ export function createHttpServer(options: EngineHttpOptions): http.Server {
       const found = router.match(req.method ?? 'GET', path);
       if (!found) return send(res, 404, { detail: 'Not found.' }, cors);
 
+      const refused = deviceGate(db, req.socket.remoteAddress, path, String(req.headers['x-eduignite-device'] ?? '') || undefined);
+      if (refused) return send(res, refused.status, refused.body, cors);
+
       let user: Row | null = null;
       const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ''));
       if (bearer) {
@@ -144,7 +149,7 @@ export function createHttpServer(options: EngineHttpOptions): http.Server {
       }
 
       const host = req.headers.host ?? 'localhost';
-      const ctx: Ctx = { db, secret, method: req.method ?? 'GET', path, query: url.searchParams, body, params: found.params, user, origin: `http://${host}` };
+      const ctx: Ctx = { db, secret, method: req.method ?? 'GET', path, query: url.searchParams, body, params: found.params, user, origin: `http://${host}`, remote: req.socket.remoteAddress };
       const result = await found.route.handler(ctx);
       if (isWrite && key && result.status < 500) {
         db.prepare('INSERT OR IGNORE INTO engine_idempotency (key, status, body, created_at) VALUES (?, ?, ?, ?)')
