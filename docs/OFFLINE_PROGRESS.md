@@ -64,10 +64,10 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 ## WRITES in the engine
 
 DONE (PR 279, 280; 81 tests): students (create, patch, delete), attendance (daily register, bulk record), marks and sequences, school setup (`/setup/`),
-secondary class ladder quick-setup, typed class subjects (custom/copy), subject teacher across classes. The first-run chooser (online / offline / school
+secondary class ladder quick-setup, typed class subjects (custom/copy), subject teacher across classes, staff accounts (PR 282, matricules like the cloud, temporary password shown once), announcements create/edit/delete (PR 283). 87 engine tests. The first-run chooser (online / offline / school
 network) and the school-network menu are in the desktop shell (PR 279); the Windows Store build passes with the engine smoke test.
 
-STILL TO BUILD, in this order: staff accounts (create users with matricule), fee structures and cash/bank payments with receipts, announcements create,
+STILL TO BUILD, in this order: fee structures and cash/bank payments with receipts, 
 bulk pupil upload, classes CRUD (class masters), primary/basic-education setup paths, then licensing/sync/backup.
 
 Original list, for reference:
