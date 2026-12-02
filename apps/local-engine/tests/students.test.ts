@@ -76,3 +76,22 @@ test('removing a pupil removes their account and updates the count', async () =>
   const school = await api(r.base, token, `/schools/schools/${r.ids.school}/`);
   assert.equal(school.body.student_count, 6);
 });
+
+test('a pasted list creates pupils row by row, reports the bad rows, and works as a form upload', async () => {
+  const dashed = (h: string) => h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  const csv = 'name;gender;guardian_phone\nAbena Claire;F;670111222\n;;\nMbarga Paul;male;670333444\n';
+  const r1 = await fetch(`${r.base}/students/students/bulk_upload/`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ school_class: dashed(r.ids.klass), file: csv }) });
+  const j1: any = await r1.json();
+  assert.equal(r1.status, 201);
+  assert.equal(j1.created_count, 2);
+  assert.equal(j1.failed_count, 0);
+  const form = new FormData();
+  form.set('school_class', dashed(r.ids.klass));
+  form.set('file', new Blob(['Nom,Email\nTchoua Ange,\nTchoua Ange,\n'], { type: 'text/csv' }), 'pupils.csv');
+  const r2 = await fetch(`${r.base}/students/students/bulk_upload/`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+  const j2: any = await r2.json();
+  assert.equal(r2.status, 201);
+  assert.equal(j2.created_count, 2);
+  const none = await fetch(`${r.base}/students/students/bulk_upload/`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ school_class: dashed(r.ids.klass) }) });
+  assert.equal(none.status, 400);
+});

@@ -129,7 +129,9 @@ export function createHttpServer(options: EngineHttpOptions): http.Server {
       let body: any = undefined;
       if (chunks.length) {
         try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+          const raw = Buffer.concat(chunks);
+          const type = String(req.headers['content-type'] ?? '');
+          body = type.startsWith('multipart/form-data') ? parseMultipart(raw, type) : JSON.parse(raw.toString('utf-8'));
         } catch {
           return send(res, 400, { detail: 'The request body is not valid JSON.' }, cors);
         }
@@ -148,4 +150,27 @@ export function createHttpServer(options: EngineHttpOptions): http.Server {
       send(res, 500, { detail: 'The local engine could not complete this request.' }, cors);
     }
   });
+}
+
+/** Form fields become strings; an uploaded file becomes its text under its field name (the engine only reads text files such as CSV). */
+export function parseMultipart(raw: Buffer, contentType: string): Record<string, string> {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType);
+  if (!boundary) throw new Error('no boundary');
+  const delimiter = Buffer.from(`--${boundary[1] ?? boundary[2]}`);
+  const out: Record<string, string> = {};
+  let at = raw.indexOf(delimiter);
+  while (at !== -1) {
+    const start = at + delimiter.length;
+    const next = raw.indexOf(delimiter, start);
+    if (next === -1) break;
+    const part = raw.subarray(start, next);
+    const split = part.indexOf('\r\n\r\n');
+    if (split !== -1) {
+      const head = part.subarray(0, split).toString('utf-8');
+      const name = /name="([^"]*)"/.exec(head)?.[1];
+      if (name) out[name] = part.subarray(split + 4, part.length - 2).toString('utf-8').replace(/^\uFEFF/, '');
+    }
+    at = next;
+  }
+  return out;
 }
