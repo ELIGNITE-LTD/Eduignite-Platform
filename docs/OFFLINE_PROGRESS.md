@@ -168,3 +168,14 @@ compare the response shape and check the effect in the database. Use `insertRow`
   `GET /offline/server/status/` gives the addresses to type on the other computers, `GET /offline/server/info/` is public (school name) for a connection check.
 - 104 engine tests pass. Not yet: the UI for pairing (administrator page and the "connect to school server" screen on other computers), automatic discovery on the network (mDNS), HTTPS on the LAN, and keeping the device token in the browser client.
 - Next: desktop and mobile publish prep (Microsoft Store MSIX, Play Store AAB) and the unified first-run wizard.
+
+## Block: French quality, tutorial video, store builds (2026-12-02)
+
+- French translator (`apps/website/src/lib/i18n-context.tsx`): it now watches the whole page, not only its wrapper. Dialogs, dropdowns and menus render under `<body>` and were never translated (PR 323).
+  The guard that keeps people's and schools' names untranslated also caught two or three capitalised UI words (Onboard Institution, Create Staff Account, Far North, ICT Coordinator); it now also respects the French screen phrases (PR 326).
+- Phrases (`src/lib/french-screen-phrases.ts`): request page intro, consent, options and regions; about 140 whole-sentence translations for the marketing home page and the main navigation (PR 327). Word-by-word fallback gives mixed text, so exact sentences are needed.
+  Local check: run `NEXT_PUBLIC_API_URL=http://127.0.0.1:9/api/v1 npx next dev -p 3111` in `apps/website`, open a page with `localStorage.eduignite_lang=fr` in Playwright and print `document.body.innerText`. Pages behind login (dashboard) need the backend and are checked in the Studio video.
+  Not yet translated: About, Contact and most other marketing pages, and about 2,700 founder and admin strings.
+- Studio tutorial (`secondary_setup_school.py`): because dropdowns are now translated, exact English option names must list the French label too (`=Principal|Proviseur . Directeur`, `PTA|APEE`) (PR 324). `peek` prints the job folder and sheets for one job (PRs 318 to 321).
+- Studio deploy lesson: `install` is slow on a loaded server (about 40 minutes on 2 December). The workflow group cancels pending runs when a newer one is dispatched, so never loop `start` while `install` is running. Wait for install, then `start`.
+- Play Store: the bundle build now raises the Android target and compile SDK to 35 (Capacitor 6 scaffolds 34, below Google Play's requirement); verified in the build log (PR 317). The Microsoft Store test package builds.
