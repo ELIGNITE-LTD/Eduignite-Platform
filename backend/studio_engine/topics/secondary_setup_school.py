@@ -80,7 +80,7 @@ STEPS = [
 
     Step('request-who', 'request', [
         type_('label:Representative|Nom complet|full name', PRINCIPAL),
-        choose('css:button[role=combobox]@0', '=Principal'),
+        choose('css:button[role=combobox]@0', '=Principal|Proviseur . Directeur'),
     ], T(
         "First, who is asking. Type the full name of the person who represents the school, and choose their role. Here it is the principal.",
         "D'abord, qui fait la demande. On tape le nom complet du représentant de l'école, puis on choisit son rôle. Ici, c'est le proviseur."),
@@ -265,7 +265,7 @@ STEPS = [
 
     Step('struct-classes', 'structure', [
         click('text:Create standard classes|Créer.*classes'),
-        choose('dlg>css:button[role=combobox]@0', 'Anglophone'),
+        choose('dlg>css:button[role=combobox]@0', 'Anglophone|Anglophone'),
         {'op': 'hold', 's': 0.8},
         click('dlg>text:=Create classes|Créer.*classes'),
         expect('text:class\\(es\\) created|classe', 20),
@@ -328,7 +328,7 @@ STEPS = [
         type_('dlg>css:input@0', 'Tchamba Joseph Kamga'),
         type_('dlg>css:input[type=email]', 'joseph.tchamba@cbb.demo.invalid'),
         type_('dlg>css:input@2', '+237 691 22 33 44'),
-        choose('dlg>css:button[role=combobox]@1', 'PTA'),
+        choose('dlg>css:button[role=combobox]@1', 'PTA|APEE'),
     ], T(
         "Enter the full name, a real email address, and the phone number. The role is already Teacher. "
         "Then say whether the teacher is a civil servant or paid by the parents' association, the PTA. The password can stay empty: the teacher will activate later.",
