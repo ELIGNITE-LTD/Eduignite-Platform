@@ -324,8 +324,8 @@ STEPS = [
         notes={'result': 'The teacher appears in the staff list with a generated matricule.'}),
 
     Step('stud-open', 'people', [
-        goto('/dashboard/students'), expect('role:button:REGISTER STUDENT|INSCRIRE|Register student'),
-        click('role:button:REGISTER STUDENT|INSCRIRE|Register student'),
+        goto('/dashboard/students'), expect('role:button:REGISTER STUDENT|REGISTER PUPIL|INSCRIRE', 90),
+        click('role:button:REGISTER STUDENT|REGISTER PUPIL|INSCRIRE'),
         expect('dlg>css:input@0'),
     ], T(
         "Now the learners. Open Students, and press Register student.",
