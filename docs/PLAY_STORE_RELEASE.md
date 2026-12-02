@@ -11,7 +11,7 @@ A Play build never publishes to the website, the download host or the backend, a
 
 ## Before uploading, check these in the log
 - **versionCode** must be higher than the highest code already uploaded to any Play track. If it is not, change the numbering before building.
-- **targetSdkVersion** must meet Google Play's current requirement for new apps and updates. If the console rejects it, raise the target level in the generated Android project and rebuild.
+- **targetSdkVersion** must meet Google Play's current requirement for new apps and updates. The Play bundle build already raises it to 35 if the generated project is lower; check the log line to confirm.
 - **Signing key**: the bundle is signed with the release key stored in the repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`). With Play App Signing, this must be the **upload key** registered for the app. If the first upload was signed with a different key, Play rejects the file.
 
 ## Upload

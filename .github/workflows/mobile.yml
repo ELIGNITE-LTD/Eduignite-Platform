@@ -167,6 +167,19 @@ jobs:
       - name: Sync web assets into Android
         run: npx cap sync android
 
+      # Capacitor 6 scaffolds target SDK 34; Google Play requires 35 or higher for new apps and updates.
+      - name: Raise Android target SDK for Google Play
+        if: ${{ inputs.play_bundle }}
+        run: |
+          set -e
+          V=android/variables.gradle
+          for k in targetSdkVersion compileSdkVersion; do
+            cur=$(grep -oE "$k *= *[0-9]+" "$V" | grep -oE "[0-9]+$" || echo 0)
+            if [ "${cur:-0}" -lt 35 ]; then sed -i -E "s/($k *= *)[0-9]+/\135/" "$V"; fi
+          done
+          echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
+          grep -E "SdkVersion" "$V"
+
       - name: Decode release keystore
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/eduignite-release.jks
         env:
