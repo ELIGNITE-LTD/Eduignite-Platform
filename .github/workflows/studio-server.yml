@@ -136,7 +136,7 @@ jobs:
               ;;
             peek)
               # QA: a small contact sheet of the newest finished video, printed as base64 so it can be looked at.
-              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'd=\$(ls -d /studio/46147510*/ | head -1); rm -f /tmp/sheet-*.jpg; echo PEEK-DIR=\$d; for f in laptop phone; do v=\$d/video-\$f.mp4; [ -f \$v ] || continue; if [ \$f = laptop ]; then t=4x3; w=360; else t=6x2; w=200; fi; ffmpeg -loglevel warning -y -i \$v -vf fps=1/40,scale=\$w:-1,tile=\$t -frames:v 1 -q:v 12 /tmp/sheet-\$f.jpg 2>&1 | tail -3; [ -s /tmp/sheet-\$f.jpg ] && echo SHEET-\$f-BEGIN && base64 -w0 /tmp/sheet-\$f.jpg && echo && echo SHEET-\$f-END; done; true'"
+              new "cd /opt/eduignite/studio-src/backend && docker compose -p eduignite-studio -f docker-compose.studio.yml exec -T studio-worker sh -c 'd=\$(ls -d /studio/4826ad76*/ | head -1); rm -f /tmp/sheet-*.jpg; echo PEEK-DIR=\$d; for f in laptop phone; do v=\$d/video-\$f.mp4; [ -f \$v ] || continue; if [ \$f = laptop ]; then t=4x3; w=360; else t=6x2; w=200; fi; ffmpeg -loglevel warning -y -i \$v -vf fps=1/40,scale=\$w:-1,tile=\$t -frames:v 1 -q:v 12 /tmp/sheet-\$f.jpg 2>&1 | tail -3; [ -s /tmp/sheet-\$f.jpg ] && echo SHEET-\$f-BEGIN && base64 -w0 /tmp/sheet-\$f.jpg && echo && echo SHEET-\$f-END; done; true'"
               ;;
             status)
               new "docker compose -p eduignite-studio ps --format '{{.Service}} {{.State}}' 2>/dev/null || echo 'studio not installed'"
