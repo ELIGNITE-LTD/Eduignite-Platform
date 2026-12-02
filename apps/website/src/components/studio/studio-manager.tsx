@@ -20,6 +20,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTr } from "@/components/school-website/shared";
+import { StudioPromptPanel } from "./studio-prompt-panel";
 
 const LEVEL_LABELS: Record<string, [string, string]> = {
   secondary: ["Secondary schools", "Etablissements secondaires"],
@@ -304,6 +305,8 @@ export function StudioManager() {
           </span>
         </p>
       </header>
+
+      <StudioPromptPanel isFounder={isFounder} />
 
       <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">

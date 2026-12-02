@@ -103,6 +103,8 @@ class VideoJob(models.Model):
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
     #: kind -> {"state": "waiting|running|done|skipped|failed", "before": bytes, "after": bytes, "note": str} for the compress button.
     compression = models.JSONField(default=dict, blank=True)
+    #: The founders' free-text request and what the Studio understood from it ({"prompt", "chapters", "target_seconds", ...}).
+    brief = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['-created_at']

@@ -90,7 +90,8 @@ class Capture:
                 self._task.cancel()
 
 
-async def record_form(cfg: Config, topic, language: str, form: str, narration: dict, out_dir: Path, progress, p0: int, p1: int) -> dict:
+async def record_form(cfg: Config, topic, language: str, form: str, narration: dict, out_dir: Path, progress, p0: int, p1: int,
+                      hidden=frozenset()) -> dict:
     """Record one format ('laptop' or 'phone'). `narration` maps step id -> Narrator.narrate() result."""
     reset_demo(cfg)
     tl = Timeline()
@@ -109,6 +110,20 @@ async def record_form(cfg: Config, topic, language: str, form: str, narration: d
             await asyncio.sleep(0.6)
             n = len(topic.steps)
             for i, step in enumerate(topic.steps):
+                if step.id in hidden:
+                    # Needed to reach the state the next chapter starts from, but not part of this video: run it and cut its time.
+                    t_hidden = tl.now()
+                    for op in step.ops:
+                        try:
+                            await driver.run(op)
+                        except GuardViolation:
+                            raise
+                        except Exception as exc:
+                            raise RecordFailed(f'Recording failed at step "{step.id}" ({form}): {str(exc).splitlines()[0][:240]}') from exc
+                        guard.raise_if_violated()
+                    tl.dead(t_hidden, tl.now())
+                    progress(p0 + int((p1 - p0) * (i + 1) / n), f'Recording {form}: step {i + 1}/{n}')
+                    continue
                 nar = narration[step.id]
                 rec = {'id': step.id, 'chapter': step.chapter, 'start': tl.now()}
                 ops = list(step.ops)

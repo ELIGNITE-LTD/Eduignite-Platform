@@ -47,6 +47,26 @@ def _cpu_seconds() -> float:
     return c.ru_utime + c.ru_stime + s.ru_utime + s.ru_stime
 
 
+def select_chapters(topic, wanted):
+    """Return (topic cut after the last wanted chapter, ids of steps that run but stay out of the video).
+
+    ``wanted`` is a list of chapter ids (None or empty = the whole flow). Chapters before the last wanted one that were not
+    asked for are still executed, because each chapter builds on the state the previous one left behind.
+    """
+    if not wanted:
+        return topic, set()
+    order = [c.id for c in topic.chapters]
+    unknown = [w for w in wanted if w not in order]
+    if unknown:
+        raise StudioError(f'Unknown chapter(s) in the brief: {", ".join(unknown)}.', stage='study')
+    last = max(order.index(w) for w in wanted)
+    keep = set(order[:last + 1])
+    from dataclasses import replace
+    run = replace(topic, steps=[s for s in topic.steps if s.chapter in keep])
+    hidden = {s.id for s in run.steps if s.chapter not in wanted}
+    return run, hidden
+
+
 def _chapter_index(topic, chapters_with_steps: list) -> dict:
     return {cid: i for i, cid in enumerate(chapters_with_steps)}
 
@@ -205,6 +225,10 @@ def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> d
         # ---------------------------------------------------------------- STUDY
         t = time.monotonic()
         progress(3, 'Study: reading the code')
+        # A brief may ask for only some chapters. Later chapters are never run; earlier ones the flow depends on still run,
+        # but hidden (their time is cut from the video and they are not narrated).
+        topic_run, hidden_ids = select_chapters(topic, spec.get('chapters'))
+        full_topic, topic = topic, topic_run
         sources = study.read_sources(cfg, topic)
         progress(6, 'Study: resetting demo data')
         reset_demo(cfg)
@@ -215,6 +239,10 @@ def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> d
             res_dry = asyncio.run(study.dry_run(cfg, topic, language, out_dir, progress, form))
             dry = dry or res_dry
         notes = study.build_notes(topic, language, sources, dry)
+        topic_run = topic
+        if hidden_ids:
+            from dataclasses import replace as _replace
+            topic = _replace(topic, steps=[s for s in topic.steps if s.id not in hidden_ids])
         notes['dry_run_formats'] = list(formats)
         metrics['stages']['study'] = round(time.monotonic() - t, 1)
 
@@ -243,7 +271,7 @@ def run_job(spec: dict, workdir: str, progress: Callable[[int, str], None]) -> d
         span = 36 // len(formats)
         for k, form in enumerate(formats):
             p0 = 41 + k * span
-            recs[form] = asyncio.run(recorder.record_form(cfg, topic, language, form, narr, work, progress, p0, p0 + span))
+            recs[form] = asyncio.run(recorder.record_form(cfg, topic_run, language, form, narr, work, progress, p0, p0 + span, hidden_ids))
         metrics['stages']['record'] = round(time.monotonic() - t, 1)
         reset_demo(cfg)   # leave the demo clean
 
