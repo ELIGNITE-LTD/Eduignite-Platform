@@ -18,7 +18,7 @@ import { registerAnnouncements } from './api/announcements';
 import { registerClasses } from './api/classes';
 import { registerLicence } from './api/licence';
 import { registerBackup } from './api/backup';
-import { applyPendingRestore } from './backup/backup';
+import { applyPendingRestore, startAutoBackup } from './backup/backup';
 import { registerLevels } from './api/levels';
 import { registerFees } from './api/fees';
 
@@ -27,6 +27,8 @@ export interface EngineOptions {
   dataDir: string;
   /** Extra browser origins allowed to call the engine (the school server's own address in server mode). */
   extraOrigins?: string[];
+  /** Make a daily backup in the background. On by default; set EDUIGNITE_AUTO_BACKUP=off or pass false to disable (tests do). */
+  autoBackup?: boolean;
 }
 
 export interface Engine {
@@ -66,8 +68,10 @@ export function createEngine(options: EngineOptions): Engine {
   const secret = loadSecret(path.join(options.dataDir, 'token.secret'));
   const router = buildRouter(options.dataDir);
   const server = createHttpServer({ db, secret, router, extraOrigins: options.extraOrigins });
+  const autoBackup = options.autoBackup ?? process.env.EDUIGNITE_AUTO_BACKUP !== 'off';
+  const stopAutoBackup = autoBackup ? startAutoBackup(db, options.dataDir, { log: (m) => console.log(`[engine] ${m}`) }) : () => undefined;
   return {
     db, server, secret, router,
-    close: () => new Promise<void>((resolve) => { server.close(() => { db.close(); resolve(); }); }),
+    close: () => new Promise<void>((resolve) => { stopAutoBackup(); server.close(() => { db.close(); resolve(); }); }),
   };
 }
