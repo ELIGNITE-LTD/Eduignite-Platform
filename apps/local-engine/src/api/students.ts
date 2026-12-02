@@ -129,6 +129,93 @@ function createStudent(ctx: Ctx) {
   return { status: 201, body: serializeStudentDetail(db, row, { student_matricule: matricule, parent_matricule: parentMatricule }) };
 }
 
+// ---------- bulk upload (CSV) ----------
+
+function splitLine(line: string, delimiter: string): string[] {
+  const cells: string[] = []; let cur = ''; let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i += 1; } else if (ch === '"') quoted = false; else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delimiter) { cells.push(cur); cur = ''; } else cur += ch;
+  }
+  cells.push(cur);
+  return cells.map((c) => c.trim());
+}
+
+const NAME_COLUMNS = ['name', 'student_name', 'full_name', 'fullname', 'student', 'learner_name', 'nom', 'noms', 'student names'];
+
+/** Rows of a pasted or uploaded list, with or without a header line, in comma, semicolon, tab or pipe form. */
+export function readRows(text: string): { index: number; row: Record<string, string> }[] {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const delimiter = [',', ';', '\t', '|'].map((d) => ({ d, n: lines[0].split(d).length })).sort((a, b) => b.n - a.n)[0].d;
+  const first = splitLine(lines[0], delimiter).map((c) => c.toLowerCase());
+  const known = [...NAME_COLUMNS, 'email', 'phone', 'admission_number', 'guardian_name', 'gender', 'section'];
+  const hasHeader = first.some((c) => known.includes(c));
+  const header = hasHeader ? first : ['name', 'email', 'phone'];
+  return lines.slice(hasHeader ? 1 : 0).map((line, i) => {
+    const cells = splitLine(line, delimiter);
+    const row: Record<string, string> = {};
+    header.forEach((h, k) => { row[h] = cells[k] ?? ''; });
+    return { index: i + (hasHeader ? 2 : 1), row };
+  });
+}
+
+function rowName(row: Record<string, string>): string {
+  for (const c of NAME_COLUMNS) if (row[c]?.trim()) return row[c].trim();
+  for (const v of Object.values(row)) {
+    const t = String(v ?? '').trim();
+    if (!t || t.includes('@')) continue;
+    const digits = t.replace(/\D/g, '');
+    if (digits && digits.length >= Math.max(6, t.length - 2)) continue;
+    return t;
+  }
+  return '';
+}
+
+function flatten(body: unknown): string {
+  if (!body || typeof body !== 'object') return String(body ?? '');
+  return Object.values(body as Record<string, unknown>).map((v) => (Array.isArray(v) ? v.join(' ') : String(v))).join(' | ');
+}
+
+function bulkUpload(ctx: Ctx) {
+  const { db, user, body } = ctx;
+  if (!ADMINS.includes(String(user?.role))) return forbidden('Only school administrators and sub-admins can bulk register students.');
+  if (Number(body?.generation_count || body?.count || 0)) return badRequest('Generating activation matricules is not available offline yet. Upload a list with names instead.');
+  const text = typeof body?.file === 'string' ? body.file : typeof body?.csv === 'string' ? body.csv : '';
+  if (!text.trim()) return badRequest('Provide generation_count to generate matricules or upload a CSV file.');
+  const schoolId = String(user?.school_id ?? '');
+  const klass = findClass(db, schoolId, body ?? {});
+  if (body?.school_class && !klass) return badRequest('Selected class was not found in your school.');
+  const studentClass = klass ? str(klass.name) : String(body?.student_class ?? '').trim();
+  if (!studentClass) return badRequest('student_class is required for bulk upload.');
+  const created: Row[] = []; const failed: Row[] = [];
+  for (const { index, row } of readRows(text)) {
+    if (!Object.values(row).some((v) => v.trim())) continue;
+    const pick = (...keys: string[]) => keys.map((k) => row[k]?.trim()).find(Boolean) ?? '';
+    const gender = pick('gender', 'sex').toLowerCase();
+    const payload: Record<string, unknown> = {
+      school_class: klass ? String(klass.id) : undefined, student_class: studentClass, name: rowName(row), email: pick('email', 'student_email'),
+      phone: pick('phone', 'telephone'), whatsapp: pick('whatsapp', 'whatsapp_number'), admission_number: pick('admission_number', 'admission_no'),
+      gender: ['male', 'female', 'other'].includes(gender) ? gender : gender.startsWith('m') || gender === 'garçon' ? 'male' : gender.startsWith('f') ? 'female' : 'other',
+      date_of_birth: pick('date_of_birth', 'dob') || undefined, place_of_birth: pick('place_of_birth'),
+      guardian_name: pick('guardian_name', 'parent_name') || String(body?.guardian_name ?? ''), guardian_phone: pick('guardian_phone', 'parent_phone') || String(body?.guardian_phone ?? ''),
+      guardian_whatsapp: pick('guardian_whatsapp', 'parent_whatsapp') || String(body?.guardian_whatsapp ?? ''), admission_date: body?.admission_date,
+      class_level: pick('class_level', 'level', 'form') || undefined, section: pick('section', 'department', 'stream') || undefined,
+    };
+    const r = createStudent({ ...ctx, body: payload }) as { status: number; body: any };
+    if (r.status === 201) created.push({ id: r.body.id, name: str(r.body.name ?? payload.name), matricule: str(r.body.matricule ?? r.body.student_matricule), admission_number: str(r.body.admission_number) });
+    else failed.push({ row: index, name: payload.name, reason: flatten(r.body) || 'This row failed validation.', errors: r.body });
+  }
+  const detail = failed.length ? `${created.length} students created. ${failed.length} rows failed.` : `${created.length} students created successfully.`;
+  return {
+    status: created.length ? 201 : 400,
+    body: { created_count: created.length, failed_count: failed.length, created_students: created, failed_rows: failed, detail, activation_sheet_url: `/api/v1/students/students/activation_sheet/?class_name=${studentClass}` },
+  };
+}
+
 function updateStudent(ctx: Ctx) {
   const { db, user, body, params } = ctx;
   if (!ADMINS.includes(String(user?.role))) return forbidden('Only school administrators and sub-admins can edit students.');
@@ -162,6 +249,7 @@ function updateStudent(ctx: Ctx) {
 
 export function registerStudents(router: Router): void {
   router.post('/students/students/', createStudent);
+  router.post('/students/students/bulk_upload/', bulkUpload);
   router.post('/schools/{id}/students/', (ctx) => (ctx.params.id === String(ctx.user?.school_id) ? createStudent(ctx) : forbidden()));
   router.get('/students/students/{id}/', ({ db, user, params }) => {
     const s = one<Row>(db, 'SELECT * FROM students_student WHERE id = ? AND school_id = ?', uuidIn(params.id), user?.school_id);
