@@ -156,3 +156,15 @@ compare the response shape and check the effect in the database. Use `insertRow`
   (`applyPendingRestore`) and keeps the old file as `school.before-restore.sqlite`. 101 engine tests pass.
 - Not yet: a scheduled automatic backup (daily, on close), copy-out to a USB drive or Companion upload, and the Backup page in the desktop UI.
 - Studio tutorial fixes found by the French run: Submit label (PR 309) and the consent box now found by id because the request form has module checkboxes (PR 312).
+
+## Block: automatic backup and school server mode (2026-12-02)
+
+- Automatic backup (`startAutoBackup` in `src/backup/backup.ts`): first check one minute after the engine starts, then every 6 hours; a backup labelled `auto` is made when the newest is over a day old.
+  It never throws and stops on close. `EDUIGNITE_AUTO_BACKUP=off` (or `autoBackup: false`) disables it.
+- School server mode (`src/lan/pairing.ts`, `src/api/server-mode.ts`): `EDUIGNITE_SERVER_MODE=on` makes `main.ts` listen on `0.0.0.0` (otherwise loopback only).
+  A request from another machine needs the header `X-EduIgnite-Device: <token>` of a paired device (403 `device_not_paired` otherwise); requests from this computer are never gated.
+  Pairing: the school administrator calls `POST /offline/server/pairing-code/` (a one-time `XXXX-XXXX` code, 10 minutes); the other computer calls `POST /offline/pair/` with the code and a device name and receives a token
+  (only its sha256 is stored). Wrong codes are rate limited per client (5 in 10 minutes, then 429). `GET /offline/server/devices/` lists, `DELETE /offline/server/devices/{id}/` revokes,
+  `GET /offline/server/status/` gives the addresses to type on the other computers, `GET /offline/server/info/` is public (school name) for a connection check.
+- 104 engine tests pass. Not yet: the UI for pairing (administrator page and the "connect to school server" screen on other computers), automatic discovery on the network (mDNS), HTTPS on the LAN, and keeping the device token in the browser client.
+- Next: desktop and mobile publish prep (Microsoft Store MSIX, Play Store AAB) and the unified first-run wizard.
