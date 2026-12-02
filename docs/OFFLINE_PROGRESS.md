@@ -146,3 +146,13 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - 100 engine tests pass. Not yet: the Companion QR challenge/redeem flow end to end, the desktop Licensing page calling these endpoints, and renewal reminders in the UI.
 - Studio: `start` after `install` is mandatory (the worker keeps old topic code and the demo keeps the old frontend until the containers are recreated). It is skipped when load > 3.0, so retry until it prints "stack started".
 - Next: backup (encrypted export/import of the engine database, restore check), then LAN school-server mode, then the desktop/mobile publishing prep.
+
+## Block: backups in the engine (2026-12-02)
+
+- `apps/local-engine/src/backup/backup.ts` and `src/api/backup.ts` (school administrator only): `GET/POST /offline/backups/`, `POST /offline/backups/{name}/verify/`, `POST .../restore/`, `DELETE .../`.
+  A backup is a consistent copy made with `VACUUM INTO` while the engine runs, still encrypted with the school's key (a backup is useless without `school.key`: keep them on different media).
+  Each has a manifest with its sha256; the last 30 are kept. Verify opens the copy with the key, checks the hash and `PRAGMA integrity_check`, and returns row counts.
+- Restore is staged: it checks the backup, saves the current data as a `beforerestore` backup, copies the file to `restore-pending.sqlite`; the next start swaps it in before the database is opened
+  (`applyPendingRestore`) and keeps the old file as `school.before-restore.sqlite`. 101 engine tests pass.
+- Not yet: a scheduled automatic backup (daily, on close), copy-out to a USB drive or Companion upload, and the Backup page in the desktop UI.
+- Studio tutorial fixes found by the French run: Submit label (PR 309) and the consent box now found by id because the request form has module checkboxes (PR 312).
