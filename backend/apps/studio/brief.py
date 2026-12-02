@@ -24,8 +24,8 @@ CHAPTER_KEYWORDS = {
                 'demander', 'inscription de l ecole', 'formulaire de demande'],
     'provision': ['provision', 'create the school', 'creates the school', 'founder', 'ceo', 'approve', 'approval',
                   'creer l ecole', 'creation de l ecole', 'fondateur', 'valider la demande'],
-    'activate': ['activate', 'activation', 'first login', 'first sign in', 'log in', 'login', 'password', 'principal account',
-                 'activer', 'connexion', 'mot de passe', 'proviseur', 'directeur', 'premiere connexion'],
+    'activate': ['activate', 'activation', 'first login', 'first sign in', 'log in', 'login', 'password',
+                 'activer', 'connexion', 'mot de passe', 'premiere connexion'],
     'structure': ['section', 'sections', 'class', 'classes', 'structure', 'form 1', 'grade', 'level', 'levels', 'cycle',
                   'classe', 'niveaux', 'organisation de l ecole', 'sixieme', 'seconde'],
     'subjects': ['subject', 'subjects', 'coefficient', 'coefficients', 'curriculum', 'matiere', 'matieres', 'programme'],
@@ -33,6 +33,16 @@ CHAPTER_KEYWORDS = {
                'enseignant', 'enseignants', 'professeur', 'professeurs', 'eleve', 'eleves', 'personnel', 'inscrire'],
     'wrap': ['next steps', 'what comes next', 'wrap up', 'conclusion', 'la suite', 'prochaines etapes'],
 }
+
+#: Extra words that, in a "leave out ..." clause, exclude these chapters ("do not cover account creation").
+EXCLUDE_EXTRA = {
+    'request': ['account', 'compte', 'account creation', 'creation du compte'],
+    'provision': ['account', 'compte', 'account creation', 'creation du compte'],
+    'activate': ['account', 'compte', 'account creation', 'creation du compte'],
+}
+WHOLE_WORDS = ['whole', 'entire', 'complete', 'full', 'everything', 'end to end', 'start to finish', 'tout', 'toute', 'tous',
+               'complet', 'complete', 'integral', 'de bout en bout', 'du debut a la fin', 'onboarding', 'demarrage']
+RANGE_RE = r'(?:\bfrom\b|\bde la\b|\bde l\b|\bde\b|\bdu\b).{0,80}?(?:\bto\b|\buntil\b|\bthrough\b|\bjusqu|\ba l\b|\bau\b)'
 
 #: Things people often ask about that the Studio cannot record yet (no flow is written for them).
 UNCOVERED_AREAS = {
@@ -70,7 +80,7 @@ SAMPLE_PROMPTS = {
         {
             'title': 'Full onboarding in both languages',
             'prompt': ('Create a complete tutorial of the whole school onboarding, from requesting the account to registering '
-                       'students and teachers. About 8 minutes, YouTube format, in English and French.'),
+                       'students and teachers. About 10 minutes, YouTube format, in English and French.'),
         },
         {
             'title': 'Short commercial',
@@ -87,7 +97,7 @@ SAMPLE_PROMPTS = {
         {
             'title': 'Tout le démarrage, deux langues',
             'prompt': ("Crée un tutoriel complet du démarrage d'une école, de la demande de compte jusqu'à l'inscription des élèves "
-                       "et des enseignants. Environ 8 minutes, format YouTube, en français et en anglais."),
+                       "et des enseignants. Environ 10 minutes, format YouTube, en français et en anglais."),
         },
     ],
 }
@@ -118,12 +128,19 @@ def _norm(text: str) -> str:
     return ' ' + re.sub(r'\s+', ' ', text) + ' '
 
 
+def _pat(w: str) -> str:
+    w = w.strip()
+    # longer words also match their endings (request -> requesting, student -> students, matiere -> matieres)
+    tail = r'[a-z]{0,4}' if len(w) >= 5 and ' ' not in w else ''
+    return r'(?<![a-z0-9])' + re.escape(w) + tail + r'(?![a-z0-9])'
+
+
 def _has(text: str, words) -> bool:
-    return any(re.search(r'(?<![a-z0-9])' + re.escape(w.strip()) + r'(?![a-z0-9])', text) for w in words)
+    return any(re.search(_pat(w), text) for w in words)
 
 
 def _hits(text: str, words) -> int:
-    return sum(1 for w in words if re.search(r'(?<![a-z0-9])' + re.escape(w.strip()) + r'(?![a-z0-9])', text))
+    return sum(1 for w in words if re.search(_pat(w), text))
 
 
 def parse_duration(text: str):
@@ -267,18 +284,26 @@ def interpret(prompt: str, *, language: str = 'auto', formats=None, duration_min
     # ---- tutorial: which chapters
     est = {lang: chapter_estimates(lang) for lang in languages}
     base = est[languages[0]]
-    wanted = [cid for cid, kws in CHAPTER_KEYWORDS.items() if cid in base and _has(include, kws)
-              and not _has(exclude, kws)]
-    excluded = [cid for cid, kws in CHAPTER_KEYWORDS.items() if cid in base and exclude and _has(exclude, kws)]
-    if re.search(r'\b(whole|entire|complete|full|tout|toute|complet|complete|de bout en bout|from start to finish)\b', full) and not wanted:
-        wanted = []
     order = list(base)
-    whole_flow = not wanted
-    if whole_flow:
-        wanted = [c for c in order if c not in excluded]
+    matched = [cid for cid, kws in CHAPTER_KEYWORDS.items() if cid in base and _has(include, kws)]
+    excluded = [cid for cid in order if exclude and _has(exclude, CHAPTER_KEYWORDS[cid] + EXCLUDE_EXTRA.get(cid, []))]
+    whole_words = _has(include, WHOLE_WORDS)
+    in_range = bool(re.search(RANGE_RE, include)) and len(matched) >= 2
+    if whole_words:
+        matched = list(order)
+        whole_flow = True
+    elif in_range:
+        lo, hi = min(order.index(c) for c in matched), max(order.index(c) for c in matched)
+        matched = order[lo:hi + 1]
+        whole_flow = False
     else:
-        # keep the natural order and fill a gap of one chapter between two asked ones only if it is a closing remark
-        wanted = [c for c in order if c in wanted]
+        whole_flow = not matched
+    if whole_flow:
+        matched = list(order)
+    wanted = [c for c in order if c in matched and c not in excluded]
+    if not wanted:
+        wanted = [c for c in order if c not in excluded] or list(order)
+        whole_flow = True
 
     # uncovered areas the person asked for
     uncovered = [name for name, kws in UNCOVERED_AREAS.items() if _has(include, kws) and not _has(exclude, kws)]

@@ -98,3 +98,19 @@ class BriefEndpointTests(APITestCase):
         r = self.client.post(BASE, {'prompt': 'tutorial about teachers', 'run_now': True}, format='json')
         self.assertEqual(r.status_code, 201)
         self.assertTrue(VideoJob.objects.get().run_now)
+
+
+class SamplePromptShapeTests(APITestCase):
+    def test_sample_prompts_mean_what_they_say(self):
+        en = {i['title']: brief.interpret(i['prompt']) for i in brief.SAMPLE_PROMPTS['en']}
+        focused = en['Focused tutorial with a time limit']
+        self.assertEqual(ids(focused), ['structure', 'subjects'])
+        full = en['Full onboarding in both languages']
+        self.assertEqual(len(full['chapters']), 7)
+        self.assertEqual(full['languages'], ['en', 'fr'])
+        fr = brief.interpret(brief.SAMPLE_PROMPTS['fr'][0]['prompt'], ui_language='fr')
+        self.assertEqual(ids(fr), ['structure', 'subjects'])     # the principal is the audience, not a chapter
+
+    def test_range_fills_the_chapters_between(self):
+        plan = brief.interpret('tutorial from the sections and classes to the teachers and students')
+        self.assertEqual(ids(plan), ['structure', 'subjects', 'people'])
