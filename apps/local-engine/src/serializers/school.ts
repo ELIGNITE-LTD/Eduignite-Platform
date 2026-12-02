@@ -56,9 +56,10 @@ export function serializeClass(db: Db, c: Row): Row {
   const total = (db.prepare('SELECT COUNT(*) AS n FROM students_student WHERE school_class_id = ?').get(c.id) as { n: number }).n;
   const subjects = (db.prepare('SELECT COUNT(*) AS n FROM grades_classsubject WHERE school_class_id = ?').get(c.id) as { n: number }).n;
   const teachers = (db.prepare('SELECT COUNT(DISTINCT teacher_id) AS n FROM grades_classsubject WHERE school_class_id = ? AND teacher_id IS NOT NULL').get(c.id) as { n: number }).n;
+  const lvl = c.level_id ? (db.prepare('SELECT name, "order" FROM school_class_levels WHERE id = ?').get(c.level_id) as Row | undefined) : undefined;
   return {
-    class_master: uuidOut(c.class_master_id), created_at: iso(c.created_at), cycle: str(c.cycle), id: uuidOut(c.id), level: null,
-    level_name: '', level_order: null, name: str(c.name), school: str(c.school_id), stream: str(c.stream),
+    class_master: uuidOut(c.class_master_id), created_at: iso(c.created_at), cycle: str(c.cycle), id: uuidOut(c.id), level: uuidOut(c.level_id),
+    level_name: str(lvl?.name), level_order: lvl ? Number(lvl.order) : null, name: str(c.name), school: str(c.school_id), stream: str(c.stream),
     sub_school: uuidOut(c.sub_school_id) ?? '', sub_school_name: str(sub?.name), total_students: total, total_subjects: subjects,
     total_teachers: teachers, updated_at: iso(c.updated_at),
   };
