@@ -17,6 +17,8 @@ import { registerStaff } from './api/staff';
 import { registerAnnouncements } from './api/announcements';
 import { registerClasses } from './api/classes';
 import { registerLicence } from './api/licence';
+import { registerBackup } from './api/backup';
+import { applyPendingRestore } from './backup/backup';
 import { registerLevels } from './api/levels';
 import { registerFees } from './api/fees';
 
@@ -35,7 +37,7 @@ export interface Engine {
   close(): Promise<void>;
 }
 
-export function buildRouter(): Router {
+export function buildRouter(dataDir?: string): Router {
   const router = new Router();
   registerAuth(router);
   registerSchools(router);
@@ -52,15 +54,17 @@ export function buildRouter(): Router {
   registerLicence(router);
   registerLevels(router);
   registerFees(router);
+  registerBackup(router, dataDir);
   registerShell(router);
   return router;
 }
 
 /** Opens the database and builds the HTTP server. Does not listen: the caller chooses the port and address. */
 export function createEngine(options: EngineOptions): Engine {
+  applyPendingRestore(options.dataDir);
   const db = openDatabase({ dbPath: path.join(options.dataDir, 'school.sqlite'), keyFilePath: path.join(options.dataDir, 'school.key') });
   const secret = loadSecret(path.join(options.dataDir, 'token.secret'));
-  const router = buildRouter();
+  const router = buildRouter(options.dataDir);
   const server = createHttpServer({ db, secret, router, extraOrigins: options.extraOrigins });
   return {
     db, server, secret, router,
