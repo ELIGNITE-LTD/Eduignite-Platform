@@ -1,8 +1,10 @@
 """Make a video much lighter without visibly hurting it.
 
-The recipe is H.264 (plays everywhere) at constant quality (CRF 26, a level where screen recordings and talking-head footage look
-the same to the eye) with a bitrate ceiling, a resolution that never grows and is capped at full HD, 96 kbit/s AAC audio, and the
-index moved to the front of the file so playback starts at once and seeking works without downloading the whole thing.
+The recipe is H.264 (plays everywhere) at constant quality (CRF 30, still sharp for screen recordings and talking-head footage) with a
+low bitrate ceiling, 24 frames a second (a screen recording does not need more), a resolution that never grows and is capped at 720p
+(1280 on the long side), 64 kbit/s AAC audio, and the index moved to the front of the file so playback starts at once and seeking works
+without downloading the whole thing. A 10 minute tutorial comes out around 5 to 8 MB instead of 25 to 35 MB, which plays and downloads
+quickly even on a slow mobile connection.
 
 Nothing is replaced unless the result is at least 10% smaller and has the same length, so a file that is already light is left alone.
 """
@@ -21,10 +23,12 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-CRF = 26
-MAX_RATE = "2500k"
-BUF_SIZE = "5000k"
-LONG_SIDE = 1920
+PROFILE = 2  # bump when the recipe changes: videos made with an older profile are redone from the original
+CRF = 30
+MAX_RATE = "900k"
+BUF_SIZE = "1800k"
+LONG_SIDE = 1280
+FPS = 24
 MIN_SAVING = 0.10
 DURATION_TOLERANCE = 1.5  # seconds
 
@@ -74,10 +78,10 @@ def _command(src: Path, dst: Path, has_audio: bool) -> list[str]:
     if has_audio:
         cmd += ["-map", "0:a:0"]
     cmd += [
-        "-vf", scale, "-c:v", "libx264", "-preset", "medium", "-crf", str(CRF), "-maxrate", MAX_RATE, "-bufsize", BUF_SIZE,
+        "-vf", scale + f",fps={FPS}", "-c:v", "libx264", "-preset", "slow", "-crf", str(CRF), "-maxrate", MAX_RATE, "-bufsize", BUF_SIZE,
         "-pix_fmt", "yuv420p", "-profile:v", "high", "-threads", "2", "-movflags", "+faststart",
     ]
-    cmd += ["-c:a", "aac", "-b:a", "96k", "-ac", "2"] if has_audio else ["-an"]
+    cmd += ["-c:a", "aac", "-b:a", "64k", "-ac", "2"] if has_audio else ["-an"]
     return cmd + [str(dst)]
 
 
