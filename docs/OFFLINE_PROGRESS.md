@@ -127,3 +127,11 @@ compare the response shape and check the effect in the database. Use `insertRow`
   level create/rename/reorder/delete, `assign-level`, and classes as streams of a level ("CP A"). A typed name ("CE1 B") finds its level; renaming a level renames its classes and pupils' class labels.
 - `serializeClass` now returns `level`, `level_name`, `level_order`. 95 engine tests pass.
 - Next: primary quick setup (one call that creates sections, levels and first streams like the cloud `quick-setup` for basic schools), then licensing/sync/backup.
+
+## Block: French tutorial video and French screens (2026-12-02)
+
+- The French school-setup tutorial (job f6a194d5, 506 s, laptop and phone) reached Ready after the `stud-open` locator fix (PR 293) and the `request-about` step (PR 295). It walks through request, login, onboarding, sections and classes, subjects, staff and pupils.
+- Contact-sheet check showed the demo app was still on an older build: request form heading read "Request a Ecole account" and the onboarding, staff and pupil dialogs were English. Cause: `install` builds images but only `start` recreates containers, and `start` is skipped when load > 3.0. Always run `start` after `install` once the queue is idle.
+- PR 306 adds 126 exact French phrases (founder schools page and Onboard Institution dialog, public primary/secondary pages, school directory). About 2,700 strings on other founder/admin pages remain English.
+- `peek` now samples one frame every 40 s (whole video) in a smaller sheet; the old 6 s sampling returned nothing for long videos.
+- Open: re-record the French tutorial on the rebuilt demo (queue `request-test-fr` after `install` + `start`), then `peek` to confirm every dialog is in French; keep translating admin pages.
