@@ -16,6 +16,7 @@ import { registerHierarchy } from './api/hierarchy';
 import { registerStaff } from './api/staff';
 import { registerAnnouncements } from './api/announcements';
 import { registerClasses } from './api/classes';
+import { registerLevels } from './api/levels';
 import { registerFees } from './api/fees';
 
 export interface EngineOptions {
@@ -47,6 +48,7 @@ export function buildRouter(): Router {
   registerStaff(router);
   registerAnnouncements(router);
   registerClasses(router);
+  registerLevels(router);
   registerFees(router);
   registerShell(router);
   return router;
