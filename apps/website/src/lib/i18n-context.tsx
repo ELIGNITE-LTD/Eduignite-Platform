@@ -6,6 +6,7 @@ import {
   translateText as translateOfflineText,
   type Language,
 } from "./offline-translations";
+import { FRENCH_SCREEN_PHRASES } from "./french-screen-phrases";
 import { translationService } from "@/lib/api/services/translation.service";
 
 export type { Language } from "./offline-translations";
@@ -829,6 +830,11 @@ const buildPhraseMap = () => {
 
 const phraseTranslations = buildPhraseMap();
 
+/** Whole-text French for everyday screens (see french-screen-phrases.ts); never used for partial replacement. */
+const exactFrenchPhrases = new Map<string, string>(
+  FRENCH_SCREEN_PHRASES.map(([en, fr]) => [normalizeTranslationLookup(en), fr] as [string, string]),
+);
+
 const replacementPhrases = Array.from(phraseTranslations.values())
   .map(cleanEntry)
   .filter((entry, index, entries) => entries.findIndex((candidate) => candidate.en === entry.en && candidate.fr === entry.fr) === index)
@@ -847,6 +853,10 @@ const translateKnownText = (value: string, language: Language) => {
   }
 
   const normalized = normalizeTranslationLookup(repairedBody);
+  if (language === "fr") {
+    const exactFrench = exactFrenchPhrases.get(normalized);
+    if (exactFrench) return `${leading}${exactFrench}${trailing}`;
+  }
   const exactEntry = phraseTranslations.get(normalized);
   if (exactEntry) {
     const translated = cleanEntry(exactEntry)[language];
@@ -938,6 +948,8 @@ const shouldPreserveIdentityText = (value: string) => {
 };
 
 export const LANGUAGE_STORAGE_KEY = "eduignite_lang";
+/** Set only when a person picks a language themselves; the school default never overrides it. */
+export const LANGUAGE_CHOSEN_KEY = "eduignite_lang_chosen";
 const REMOTE_TRANSLATION_CACHE_KEY = "eduignite_remote_translations_v1";
 
 type RemoteTranslationCache = Record<string, Partial<Record<Language, string>>>;
@@ -945,6 +957,8 @@ type RemoteTranslationCache = Record<string, Partial<Record<Language, string>>>;
 interface I18nContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
+  /** Language of the signed-in school (French for francophone schools); ignored once the person has chosen their own. */
+  setSchoolDefault: (lang: Language) => void;
   t: (key: string) => string;
   translateText: (value?: string | null) => string;
 }
@@ -1204,8 +1218,19 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLanguage(lang);
     if (typeof window !== "undefined") {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+      localStorage.setItem(LANGUAGE_CHOSEN_KEY, "1");
     }
   };
+
+  /** The school's own language, applied unless this person already chose one. */
+  const applySchoolDefault = useCallback((lang: Language) => {
+    if (typeof window === "undefined") return;
+    try {
+      if (localStorage.getItem(LANGUAGE_CHOSEN_KEY)) return;
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch { /* storage blocked: the in-memory language still applies */ }
+    setLanguage(lang);
+  }, []);
 
   const t = (key: string) => {
     const entry = translations[key] ?? OFFLINE_TRANSLATIONS[key];
@@ -1236,7 +1261,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <div ref={rootRef} lang={language} suppressHydrationWarning>
-      <I18nContext.Provider value={{ language, setLanguage: handleSetLanguage, t, translateText }}>
+      <I18nContext.Provider value={{ language, setLanguage: handleSetLanguage, setSchoolDefault: applySchoolDefault, t, translateText }}>
         {children}
       </I18nContext.Provider>
     </div>
