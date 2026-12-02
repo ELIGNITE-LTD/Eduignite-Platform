@@ -293,6 +293,29 @@ def send_order_received(order_id):
         ('Email', _clean(order.email, 254)),
         ('Location', _clean(', '.join(p for p in (order.sub_division, order.division, order.region) if p), 200)),
     ]
+    extra = [
+        ('Principal', order.principal_name),
+        ('Level', order.education_category),
+        ('Subsystem', order.subsystem),
+        ('School type', order.school_type),
+        ('Ownership', order.ownership),
+        ('School phone', order.school_phone),
+        ('Address', order.address),
+        ('Website', order.website),
+        ('Registration no.', order.registration_number),
+        ('Founded', order.year_founded),
+        ('Students', order.student_count),
+        ('Teachers', order.teacher_count),
+        ('Campuses', order.campuses),
+        ('Classes offered', order.classes_offered),
+        ('Current system', order.current_system),
+        ('Fee collection', order.fee_collection),
+        ('Modules wanted', ', '.join(order.modules_interest or [])),
+        ('Internet', order.internet_access),
+        ('Language', order.preferred_language),
+        ('Wants to start', order.preferred_start),
+    ]
+    rows += [(label, _clean(str(v), 200)) for label, v in extra if v not in (None, '', [])]
     _notify_executives(f'order:{order.pk}:received', rows, order.school_name, 'school account request')
     _acknowledge(f'order:{order.pk}:ack', order.email, order.full_name, order.school_name)
 
