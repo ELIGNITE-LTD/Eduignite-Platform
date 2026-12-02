@@ -15,6 +15,7 @@ import { registerSetup } from './api/setup';
 import { registerHierarchy } from './api/hierarchy';
 import { registerStaff } from './api/staff';
 import { registerAnnouncements } from './api/announcements';
+import { registerFees } from './api/fees';
 
 export interface EngineOptions {
   /** Folder holding the encrypted database, its key and the signing secret. */
@@ -44,6 +45,7 @@ export function buildRouter(): Router {
   registerHierarchy(router);
   registerStaff(router);
   registerAnnouncements(router);
+  registerFees(router);
   registerShell(router);
   return router;
 }
