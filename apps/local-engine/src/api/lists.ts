@@ -136,15 +136,7 @@ export function registerLists(router: Router): void {
   // Money, notices, registers
   list(router, {
     path: '/fees/fee-structures/', table: 'fees_feestructure', order: 'name',
-    serialize: (db, f) => {
-      const klass = f.school_class_id ? one<Row>(db, 'SELECT name FROM school_classes WHERE id = ?', f.school_class_id) : undefined;
-      const sub = f.sub_school_id ? one<Row>(db, 'SELECT name FROM sub_schools WHERE id = ?', f.sub_school_id) : undefined;
-      return {
-        academic_year: str(f.academic_year), amount: dec(f.amount) ?? '0.00', created: iso(f.created), currency: str(f.currency), description: strOrNull(f.description), due_date: strOrNull(f.due_date),
-        id: uuidOut(f.id), is_mandatory: bool(f.is_mandatory), name: str(f.name), role: str(f.role), school: str(f.school_id), school_class: uuidOut(f.school_class_id) ?? '',
-        school_class_name: str(klass?.name), sub_school: uuidOut(f.sub_school_id), sub_school_name: str(sub?.name),
-      };
-    },
+    serialize: (db, f) => serializeFee(db, f),
   });
   list(router, { path: '/announcements/announcements/', table: 'announcements_announcement', order: 'created_at DESC', serialize: (db, a, ctx) => serializeAnnouncement(db, a, ctx) });
   router.get('/announcements/announcements/my_announcements/', (ctx) => {
@@ -152,4 +144,15 @@ export function registerLists(router: Router): void {
     return { status: 200, body: rows.map((a) => serializeAnnouncement(ctx.db, a, ctx)) };
   });
   router.get('/announcements/announcements/audiences/', () => ({ status: 200, body: staticBody('announcement_audiences') }));
+}
+
+/** A fee structure the way the cloud API shows it. */
+export function serializeFee(db: Ctx['db'], f: Row) {
+  const klass = f.school_class_id ? one<Row>(db, 'SELECT name FROM school_classes WHERE id = ?', f.school_class_id) : undefined;
+  const sub = f.sub_school_id ? one<Row>(db, 'SELECT name FROM sub_schools WHERE id = ?', f.sub_school_id) : undefined;
+  return {
+    academic_year: str(f.academic_year), amount: dec(f.amount) ?? '0.00', created: iso(f.created), currency: str(f.currency), description: strOrNull(f.description), due_date: strOrNull(f.due_date),
+    id: uuidOut(f.id), is_mandatory: bool(f.is_mandatory), name: str(f.name), role: str(f.role), school: str(f.school_id), school_class: uuidOut(f.school_class_id) ?? '',
+    school_class_name: str(klass?.name), sub_school: uuidOut(f.sub_school_id), sub_school_name: str(sub?.name),
+  };
 }
