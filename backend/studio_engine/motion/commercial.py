@@ -20,11 +20,13 @@ CLIPS = {
     'stats': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/statistics'}, {'op': 'hold', 's': 2.4}, {'op': 'scroll_by', 'px': 520, 's': 4.2}, {'op': 'hold', 's': 2.0}]),
     'ai': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/ai-assistant'}, {'op': 'hold', 's': 3.0}, {'op': 'scroll_by', 'px': 200, 's': 3.0}, {'op': 'hold', 's': 3.0}]),
     # Teacher: pick a class and show the mark entry sheet (English run: Form 1 Mathematics; French run: 6ème).
-    'tmarks': ('DEMO-TEACHER', [{'op': 'goto', 'path': '/dashboard/grades'}, {'op': 'hold', 's': 1.4},
+    'tmarks': ('DEMO-TEACHER', [{'op': 'goto', 'path': '/dashboard/grades'},
+                                {'op': 'expect', 'sel': {'en': 'text:=Mathematics', 'fr': 'text:=6ème@0'}, 'timeout': 90}, {'op': 'hold', 's': 1.4},
                                 {'op': 'click', 'sel': {'en': 'text:=Mathematics', 'fr': 'text:=6ème@0'}}, {'op': 'hold', 's': 2.0},
                                 {'op': 'scroll_by', 'px': 420, 's': 3.6}, {'op': 'hold', 's': 3.0}]),
     # Principal: open a class, choose Sequence 1, open a student's report card and scroll it (the dialog scrolls).
-    'rcard': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/grades'}, {'op': 'hold', 's': 1.0},
+    'rcard': ('DEMO-ADMIN', [{'op': 'goto', 'path': '/dashboard/grades'},
+                             {'op': 'expect', 'sel': {'en': 'text:=Form 1@1', 'fr': 'text:=6ème@1'}, 'timeout': 90}, {'op': 'hold', 's': 1.0},
                              {'op': 'click', 'sel': {'en': 'text:=Form 1@1', 'fr': 'text:=6ème@1'}}, {'op': 'hold', 's': 1.4},
                              {'op': 'choose', 'sel': 'css:button[role=combobox]@1', 'option': {'en': 'Sequence 1', 'fr': 'Séquence 1'}}, {'op': 'hold', 's': 1.4},
                              {'op': 'click', 'sel': 'text:View / Generate|Voir / Générer@0'}, {'op': 'hold', 's': 2.0},
