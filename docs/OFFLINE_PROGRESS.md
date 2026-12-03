@@ -221,3 +221,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 
 ### Local Engine: class results (2026-12-03)
 `GET /grades/grades/class_results/` works offline (sequence or term view, weighted averages, ranks for admins; teachers see only their own subjects, no ranks). Averages and ranks live in `src/api/results.ts` for reuse by report_card, statistics and honour roll. Next: report_card, class_statistics, period_statistics, honour_roll, publish.
+
+
+### Local Engine: report card (2026-12-03)
+`GET /grades/grades/report_card/` works offline for sequence and term cards (third term covers the whole year), with subject remark, position, class average, attendance, honour roll and promotion. Principals only; teachers are refused, students/parents wait for publishing (not offline yet). `verify_url`/`qr_code` are empty offline for now. Next: class_statistics, period_statistics, honour_roll, publish, card QR.
