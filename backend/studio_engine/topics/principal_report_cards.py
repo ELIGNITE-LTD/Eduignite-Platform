@@ -98,7 +98,7 @@ STEPS = [
            "En dessous, les bulletins de la classe listent chaque élève avec la moyenne sur vingt, le rang dans la classe et un statut, admis ou ajourné, "
            "selon le barème camerounais où dix est la moyenne de passage. Un élève dont les enseignants n'ont pas encore saisi les notes affiche zéro : le proviseur voit donc ce qui manque avant d'imprimer.")),
 
-    Step('open-card', 'card', [click(VIEW_ROW), expect('dlg>text:Student Report Card|Bulletin de l'), hold(3)],
+    Step('open-card', 'card', [expect(VIEW_ROW, 90), click(VIEW_ROW), expect('dlg>text:Student Report Card|Bulletin de l'), hold(3)],
          T("Now we generate the report card of one student. Press View, Generate on a row. The report card opens, built from the marks the teachers entered. "
            "At the top is the republic header with the ministry, in English and in French, then the name of the school, its motto, the type of report card and the academic year.",
            "Générons maintenant le bulletin d'un élève. Appuyez sur Voir, Générer sur une ligne. Le bulletin s'ouvre, construit à partir des notes saisies par les enseignants. "
