@@ -37,7 +37,7 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 | School server mode (many computers on the school network) | engine side merged (PR 315); the joining computer now pairs with a one-time code and sends its device token (shell), and the school administrator has a School network card (Profile) to make codes, see and remove computers. Not yet: automatic discovery (mDNS) and HTTPS on the LAN |
 | Unified first-run setup (online or offline, level, Companion activation) | first-run chooser merged (PR 279: Online, Completely offline with level, School network); the licence gate (first year free, signed certificates) is in the engine. Not yet: the Companion QR activation screen |
 | Companion narrowed to licence and update bridge | not started |
-| Desktop and mobile build from the website source (retire copies) | not started |
+| Desktop and mobile build from the website source (retire copies) | desktop done: `scripts/assemble-shell.mjs` builds `apps/desktop/src` from `apps/website/src` plus `apps/desktop/overlay` (the few desktop-only files and edits); a workflow keeps it in step on every website change. Mobile still a separate copy (next) |
 
 ## Local Engine design (decided while building it)
 
@@ -241,3 +241,11 @@ The school server now answers a small broadcast on UDP port 47821 (only the scho
 
 ### Licence: Companion QR activation on the unified desktop (2026-12-03)
 The engine makes the activation challenge (`POST /offline/licence/challenge/`, administrator only, valid 5 minutes; activation, renewal or device replacement) and the desktop Profile page has a **Licence** card on the school computer: status and device ID, **Show the code** (QR), then **Scan the certificate** with the webcam or paste its text; the engine verifies the signature, school and device before installing. Needs the Companion app (online phone) and the cloud's redeem endpoint, both already built. Still owner-side: store accounts and signing keys.
+
+
+### Desktop assembled from the website source (2026-12-03)
+The desktop app was a stale copy of the website (it lacked, for example, the French phrase list, the school-language default, pay links, the compress button and the Studio prompt panel). Now `node scripts/assemble-shell.mjs desktop` rebuilds `apps/desktop/src` from `apps/website/src`, leaving out the public marketing pages (`apps/desktop/shell.json`) and laying `apps/desktop/overlay/src` on top. The overlay holds only what is really different in the desktop: the update gate and layout, the Electron API base in `lib/api/client.ts`, the cached user in `auth-context.tsx`, the offline cards on the Profile page, the static-export wrapper for survey pages, and the desktop-only files.
+- **Rule:** never edit `apps/desktop/src/...` for a file that exists in the website or in the overlay. Change the website (the desktop gets it), or change `apps/desktop/overlay/src/...`, then run the script. `node scripts/assemble-shell.mjs desktop --check` lists anything out of step.
+- **Automatic:** `.github/workflows/shell-sync.yml` re-assembles and commits on every website change on main.
+- **Verified:** the assembled desktop type-checks with fewer errors than before (90, down from 214, none new) and `next build` succeeds.
+- **Next:** the same for `apps/mobile` (80 files differ), then drop the committed copy entirely and assemble in the installer build.

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FeeRecords } from "./fee-records";
+import { PayLinkActions } from "@/components/dashboard/pay-link-actions";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { feesService } from "@/lib/api/services/fees.service";
@@ -57,6 +58,17 @@ export default function FeesPage() {
     enabled: canViewOwnFees,
   });
   const feeItems: any[] = myFeesQuery.data || [];
+
+  // One pay-link entry per child that still owes something.
+  const payLinkTargets = useMemo(() => {
+    const seen = new Map<string, { id: string; name: string }>();
+    for (const item of feeItems) {
+      if (item.status !== "paid" && item.student_id && !seen.has(String(item.student_id))) {
+        seen.set(String(item.student_id), { id: String(item.student_id), name: item.student_name || "" });
+      }
+    }
+    return Array.from(seen.values());
+  }, [feeItems]);
 
   const totals = useMemo(() => {
     const totalFees = feeItems.reduce((sum, i) => sum + Number(i.amount || 0), 0);
@@ -126,6 +138,27 @@ export default function FeesPage() {
             </Card>
           ))}
         </div>
+
+        {payLinkTargets.length ? (
+          <Card className="border-none shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-primary">{fr ? "Lien de paiement" : "Payment link"}</CardTitle>
+              <CardDescription>
+                {fr
+                  ? "Un lien personnel pour payer par mobile money depuis n'importe quel navigateur. Partagez-le avec la personne qui paie."
+                  : "A personal link to pay by mobile money from any browser. Share it with whoever is paying."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {payLinkTargets.map((target) => (
+                <div key={target.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="font-bold text-primary">{target.name}</p>
+                  <PayLinkActions studentId={target.id} studentName={target.name} fr={fr} />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card className="border-none shadow-sm">
           <CardHeader>

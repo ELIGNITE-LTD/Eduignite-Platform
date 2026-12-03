@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { ExecutiveNotAssigned } from "@/components/executive/not-assigned";
