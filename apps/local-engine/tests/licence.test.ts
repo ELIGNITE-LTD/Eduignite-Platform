@@ -64,3 +64,20 @@ test('winding the clock back puts the engine in read-only mode', async () => {
   assert.equal(s.readOnly, true);
   assert.match(s.message, /clock/);
 });
+
+test('the administrator gets a short-lived challenge to show the Companion app', async () => {
+  const dev = (await call('GET', '/offline/licence/device/')).body;
+  const res = await call('POST', '/offline/licence/challenge/', { purpose: 'activation' });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.schoolId, dev.school_id);
+  assert.equal(res.body.deviceId, dev.device_id);
+  assert.equal(res.body.purpose, 'activation');
+  assert.match(res.body.nonce, /^[0-9a-f]{32}$/);
+  assert.equal(Date.parse(res.body.expiresAt) - Date.parse(res.body.createdAt), 5 * 60 * 1000);
+  const again = await call('POST', '/offline/licence/challenge/', {});
+  assert.notEqual(again.body.nonce, res.body.nonce);
+  assert.equal((await call('POST', '/offline/licence/challenge/', { purpose: 'device_replacement' })).status, 400);
+  const swap = await call('POST', '/offline/licence/challenge/', { purpose: 'device_replacement', previous_device_id: 'HW-1111-2222' });
+  assert.equal(swap.body.previousDeviceId, 'HW-1111-2222');
+  assert.equal((await call('POST', '/offline/licence/challenge/', { purpose: 'nonsense' })).status, 400);
+});
