@@ -255,8 +255,9 @@
       w.w1.style.transform = `translateX(${x}%) skewX(-14deg)`; w.w2.style.transform = `translateX(${x2 * 16 + 0}%) skewX(-14deg)`;
       w.w1.style.display = (p <= 0 || p >= 1) ? 'none' : 'block'; w.w2.style.display = (p <= 0 || p >= 1) ? 'none' : 'block';
     });
-    await Promise.all(pending);
-    await new Promise(r => requestAnimationFrame(() => r()));
+    // Never wait forever for an image or a frame: a stalled decode or a throttled animation frame must not freeze a render.
+    await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 5000))]);
+    await new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 300); });
   };
   window.__ready = true;
 })();
