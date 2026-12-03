@@ -34,8 +34,8 @@ Design and decisions: `docs/OFFLINE_ARCHITECTURE.md`.
 | Online apps offline layer (account-bound outbox, sign-in pause, offline pack, longer cache, status, settings card) | merged (PR 270), website build verified |
 | Microsoft Store packaging of the desktop app (MSIX, workflow, Store submission) | DONE and verified: the workflow `Desktop - Microsoft Store package` builds a 298 MB test package on a Windows runner (run 46745436030). Waiting for the owner's Partner Center identity (variables) and credentials (secrets) per `docs/MICROSOFT_STORE.md`, then run it with submit ticked. Not yet verified: the installed package running (read-only install folder) |
 | Local Engine (same REST contract over encrypted SQLite), secondary and primary | merged (PR 274, 276): `apps/local-engine` has 56 contract tests: sign-in, me, students (+summary, honour roll, class list), school, classes, sections, subjects, staff, users, fee structures, announcements, attendance (sessions, records, summary), sequences, marks, setup checklist and the shared-screen endpoints. The real web UI signs in and renders its dashboard against it. NEXT: WRITES (see below) |
-| School server mode (many computers on the school network) | not started |
-| Unified first-run setup (online or offline, level, Companion activation) | not started |
+| School server mode (many computers on the school network) | engine side merged (PR 315); the joining computer now pairs with a one-time code and sends its device token (shell), and the school administrator has a School network card (Profile) to make codes, see and remove computers. Not yet: automatic discovery (mDNS) and HTTPS on the LAN |
+| Unified first-run setup (online or offline, level, Companion activation) | first-run chooser merged (PR 279: Online, Completely offline with level, School network); the licence gate (first year free, signed certificates) is in the engine. Not yet: the Companion QR activation screen |
 | Companion narrowed to licence and update bridge | not started |
 | Desktop and mobile build from the website source (retire copies) | not started |
 
@@ -205,3 +205,11 @@ compare the response shape and check the effect in the database. Use `insertRow`
   - A French commercial froze mid-render with an idle worker (no timeout around `page.evaluate`), so the 3 h guard never ran because the hung task held the only studio worker. Fixes: bounded image/frame waits in `stage.js`, a 60 s limit and one retry per frame in `render.py` (fails fast with "The stage stalled at Xs"), stuck-job rule and task limits raised to 6 h.
   - New workflow stages: `running` (job being rendered + container CPU), `failures` (error tail of failed jobs), `fail-running` (fail a hung job by hand after `stop`), and `peek` now shows the newest finished video.
   - Checked on the server: compression takes a finished commercial from 19 MB to 2.2 MB (laptop) and 20 MB to 2.3 MB (phone), older tutorials from about 30 MB to 10-12 MB; the job points at the light file for streaming and download. Renders take about 1 to 1.5 h per job; do not run `compress-all` while rendering.
+
+## Block: joining a school server (2026-12-03)
+
+- Desktop shell (`apps/desktop/electron`): `setup:client` now takes the address, a pairing code and a computer name; it swaps the one-time code for a device token with `POST /offline/pair/`, keeps the token in `mode.json`, and `installDeviceHeader` adds `X-EduIgnite-Device` to every request for that school server only (`deviceHeader` in `mode.js`, 2 new tests, 13 pass).
+  `setup.html` asks for the code. Without a code the join is refused with a clear message.
+- School network card (`src/components/offline/school-network-card.tsx`, on the Profile page of the school administrator, only on the school computer in offline mode): address of the computer, "Add a computer" shows a one-time code, list of connected computers with a remove button, and a hint to turn sharing on from the School menu.
+- Why a code needs the administrator to sign in: the code lets a computer read all the school's records, so it cannot come from the unlocked menu.
+- Still open for school networks: mDNS discovery (type no address), HTTPS on the LAN, and the Companion QR activation screen.

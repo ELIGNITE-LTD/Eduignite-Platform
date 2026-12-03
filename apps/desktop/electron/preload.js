@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld('eduigniteRuntime', ipcRenderer.sendSync('runtim
 contextBridge.exposeInMainWorld('eduigniteSetup', {
   chooseOnline: () => ipcRenderer.invoke('setup:online'),
   chooseOffline: (form) => ipcRenderer.invoke('setup:offline', form),
-  chooseClient: (url) => ipcRenderer.invoke('setup:client', url),
+  chooseClient: (url, code, name) => ipcRenderer.invoke('setup:client', { url, code, name }),
 });
 
 contextBridge.exposeInMainWorld('eduigniteDesktop', {

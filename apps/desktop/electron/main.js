@@ -53,6 +53,16 @@ function installHeaderHooks() {
   });
 }
 
+// A computer that joined a school server sends its own device token with every request to that server (mode.js deviceHeader).
+function installDeviceHeader() {
+  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    const requestHeaders = details.requestHeaders || {};
+    const header = modeLib.deviceHeader(runtimeMode, details.url);
+    if (header) requestHeaders[header.name] = header.value;
+    callback({ requestHeaders });
+  });
+}
+
 const PORT = 34613;
 const HOST = '127.0.0.1';
 const APP_URL = `http://${HOST}:${PORT}`;
@@ -160,12 +170,19 @@ function registerSetupHandlers() {
       return { ok: false, error: e.message };
     }
   });
-  ipcMain.handle('setup:client', async (_event, url) => {
+  ipcMain.handle('setup:client', async (_event, args) => {
     try {
+      const { url, code, name } = typeof args === 'string' ? { url: args, code: '', name: '' } : (args || {});
       if (!modeLib.validServerUrl(url)) throw new Error('That address is not on your school network.');
       const status = await engineRequest('GET', '/api/v1/setup/status/', null, url);
       if (status.status !== 200 || !status.json || !status.json.configured) throw new Error('That computer is not set up as a school yet.');
-      runtimeMode = { mode: 'client', serverUrl: url.replace(/\/+$/, '') };
+      // The school server only answers computers it has paired: swap the one-time code for this computer's own token.
+      if (!String(code || '').trim()) throw new Error('Type the pairing code shown on the school computer.');
+      const paired = await engineRequest('POST', '/api/v1/offline/pair/', { code: String(code).trim(), device_name: String(name || '').trim() || os.hostname() }, url);
+      if (paired.status !== 201 || !paired.json || !paired.json.token) {
+        throw new Error(String((paired.json && (paired.json.detail || Object.values(paired.json)[0])) || 'The pairing code was not accepted.'));
+      }
+      runtimeMode = { mode: 'client', serverUrl: url.replace(/\/+$/, ''), deviceToken: String(paired.json.token) };
       modeLib.saveMode(userData, runtimeMode);
       openApp();
       return { ok: true };
@@ -309,6 +326,7 @@ app.whenReady().then(() => {
     event.returnValue = { mode: runtimeMode.mode, apiBase: modeLib.apiBaseFor(runtimeMode) };
   });
   installHeaderHooks();
+  installDeviceHeader();
   if (runtimeMode.mode === 'offline') startEngine();
   startServer();
   createWindow();
