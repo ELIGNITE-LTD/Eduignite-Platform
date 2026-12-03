@@ -217,3 +217,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 
 ### Local Engine: Enter Marks loader (2026-12-03)
 `GET /grades/grades/teacher_grade_sheet/` now exists offline (same response shape as the cloud: classes, terms, sequences, students with marks, summary, scale). Teachers can open the Enter Marks page and save marks with `bulk_create`. Next: class_results, report_card, statistics, honour roll, publish.
+
+
+### Local Engine: class results (2026-12-03)
+`GET /grades/grades/class_results/` works offline (sequence or term view, weighted averages, ranks for admins; teachers see only their own subjects, no ranks). Averages and ranks live in `src/api/results.ts` for reuse by report_card, statistics and honour roll. Next: report_card, class_statistics, period_statistics, honour_roll, publish.
