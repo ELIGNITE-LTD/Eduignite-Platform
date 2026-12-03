@@ -1,7 +1,7 @@
 """Studio services: planning, the night runner, the engine call and cleanup.
 
 Rules enforced here: nothing runs outside the night window, never more than one job at a time, a job running for
-more than 3 hours is failed, and finished jobs are completely removed (files and rows) after 7 days.
+more than 6 hours is failed, and finished jobs are completely removed (files and rows) after 7 days.
 """
 
 import datetime
@@ -19,7 +19,7 @@ from .models import (
 
 logger = logging.getLogger(__name__)
 
-STUCK_AFTER = datetime.timedelta(hours=3)
+STUCK_AFTER = datetime.timedelta(hours=6)
 #: A topic produced within this many days is not picked again by the daily planner.
 RECENT_DAYS = 14
 COMMERCIAL_RECENT_DAYS = 10
@@ -107,7 +107,7 @@ def fail_stuck_jobs(now=None) -> int:
     now = now or timezone.now()
     n = 0
     for job in VideoJob.objects.filter(status__in=RUNNING_STATUSES, started_at__lt=now - STUCK_AFTER):
-        _finish(job, JobStatus.FAILED, now, error='The job ran for more than 3 hours and was stopped.')
+        _finish(job, JobStatus.FAILED, now, error='The job ran for more than 6 hours and was stopped.')
         n += 1
     return n
 
