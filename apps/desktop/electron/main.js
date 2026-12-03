@@ -170,6 +170,7 @@ function registerSetupHandlers() {
       return { ok: false, error: e.message };
     }
   });
+  ipcMain.handle('setup:find-servers', async () => require('./discover').discoverSchoolServers());
   ipcMain.handle('setup:client', async (_event, args) => {
     try {
       const { url, code, name } = typeof args === 'string' ? { url: args, code: '', name: '' } : (args || {});
