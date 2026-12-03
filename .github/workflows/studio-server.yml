@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr, failures]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr, failures, running]
 
 concurrency:
   group: studio-server
@@ -138,6 +138,10 @@ jobs:
             clear-superseded)
               # Keep only the newest finished commercial of each language; remove the earlier drafts.
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; from apps.studio import services; seen=set(); js=[]; [(js.append(j) if j.language in seen else seen.add(j.language)) for j in VideoJob.objects.filter(status='ready', topic__slug__startswith='commercial-').order_by('-created_at')]; [(services.remove_job_files(j.id), j.delete()) for j in js]; print('older commercials removed:', len(js))\""
+              ;;
+            running)
+              # Show the job(s) being rendered right now: topic, language, progress, stage, start time, worker CPU (read only).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob, RUNNING_STATUSES; from django.utils import timezone; [print('RUNNING', str(j.id)[:8], j.topic.slug, j.language, j.status, str(j.progress)+'%', '|', (j.stage or '')[:70], '| started', j.started_at.strftime('%H:%M') if j.started_at else '-', '| now', timezone.now().strftime('%H:%M')) for j in VideoJob.objects.filter(status__in=RUNNING_STATUSES)]\"; cd /opt/eduignite/studio-src/backend && docker stats --no-stream --format 'STATS {{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}'; uptime"
               ;;
             failures)
               # Print the topic, language and error tail of every failed job (read only).
