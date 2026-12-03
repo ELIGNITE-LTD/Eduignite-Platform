@@ -237,3 +237,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 
 ### School network: automatic discovery (2026-12-03)
 The school server now answers a small broadcast on UDP port 47821 (only the school name and port), and the "Join my school's computer" screen has a **Find my school's computer** button that lists the computers that answer. No dependency; works on a normal school network. Tests: engine `discovery.test.ts`, shell `discover.test.js`. Not yet: HTTPS on the LAN (traffic is plain HTTP, protected by the pairing token), mDNS names.
+
+
+### Licence: Companion QR activation on the unified desktop (2026-12-03)
+The engine makes the activation challenge (`POST /offline/licence/challenge/`, administrator only, valid 5 minutes; activation, renewal or device replacement) and the desktop Profile page has a **Licence** card on the school computer: status and device ID, **Show the code** (QR), then **Scan the certificate** with the webcam or paste its text; the engine verifies the signature, school and device before installing. Needs the Companion app (online phone) and the cloud's redeem endpoint, both already built. Still owner-side: store accounts and signing keys.
