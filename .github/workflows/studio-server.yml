@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr, failures]
 
 concurrency:
   group: studio-server
@@ -138,6 +138,10 @@ jobs:
             clear-superseded)
               # Keep only the newest finished commercial of each language; remove the earlier drafts.
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; from apps.studio import services; seen=set(); js=[]; [(js.append(j) if j.language in seen else seen.add(j.language)) for j in VideoJob.objects.filter(status='ready', topic__slug__startswith='commercial-').order_by('-created_at')]; [(services.remove_job_files(j.id), j.delete()) for j in js]; print('older commercials removed:', len(js))\""
+              ;;
+            failures)
+              # Print the topic, language and error tail of every failed job (read only).
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.studio.models import VideoJob; [print('FAILED', str(j.id)[:8], j.topic.slug, j.language, '|', (j.stage or '')[:50], '|', (j.error or '')[-1100:].replace(chr(10),' / ')) for j in VideoJob.objects.filter(status='failed')]\""
               ;;
             clear-failed)
               # Owner request: remove every failed job (they hold no video; files are removed the same way the Delete button does).
