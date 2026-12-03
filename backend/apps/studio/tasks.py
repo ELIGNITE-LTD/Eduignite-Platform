@@ -13,8 +13,8 @@ def plan_daily_video():
     return str(job.id) if job else None
 
 
-# The default 30 minute task limit is far too short for a video; 3 hours matches the stuck-job rule.
-@shared_task(queue=QUEUE, soft_time_limit=3 * 3600 - 60, time_limit=3 * 3600)
+# The default 30 minute task limit is far too short for a video; 6 hours matches the stuck-job rule.
+@shared_task(queue=QUEUE, soft_time_limit=6 * 3600 - 60, time_limit=6 * 3600)
 def run_next_video():
     return services.run_next()
 
