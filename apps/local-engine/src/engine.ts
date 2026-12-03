@@ -12,6 +12,7 @@ import { registerStudents } from './api/students';
 import { registerAttendance } from './api/attendance';
 import { registerGrades } from './api/grades';
 import { registerGradeSheet } from './api/grade-sheet';
+import { registerResults } from './api/results';
 import { registerSetup } from './api/setup';
 import { registerHierarchy } from './api/hierarchy';
 import { registerStaff } from './api/staff';
@@ -51,6 +52,7 @@ export function buildRouter(dataDir?: string, port = 34614): Router {
   registerAttendance(router);
   registerGrades(router);
   registerGradeSheet(router);
+  registerResults(router);
   registerSetup(router);
   registerHierarchy(router);
   registerStaff(router);
