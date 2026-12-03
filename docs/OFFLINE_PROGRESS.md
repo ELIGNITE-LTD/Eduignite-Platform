@@ -233,3 +233,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 
 ### Local Engine: period statistics (2026-12-03)
 `GET /grades/grades/period-statistics/` works offline (sequence, term or default period; filters by class or sub-school; summary, top/bottom ten, per-class and per-sub-school figures). Next: honour_roll, publish.
+
+
+### School network: automatic discovery (2026-12-03)
+The school server now answers a small broadcast on UDP port 47821 (only the school name and port), and the "Join my school's computer" screen has a **Find my school's computer** button that lists the computers that answer. No dependency; works on a normal school network. Tests: engine `discovery.test.ts`, shell `discover.test.js`. Not yet: HTTPS on the LAN (traffic is plain HTTP, protected by the pairing token), mDNS names.

@@ -1,4 +1,5 @@
 import { createEngine } from './engine';
+import { startBeacon } from './lan/discovery';
 
 /**
  * Starts the engine. The desktop app runs this as a child process and gives it a data folder; it listens on the loopback address
@@ -12,5 +13,12 @@ const host = process.env.EDUIGNITE_ENGINE_HOST || (serverMode ? '0.0.0.0' : '127
 if (serverMode) process.env.EDUIGNITE_ENGINE_HOST = host;
 
 const engine = createEngine({ dataDir });
-engine.server.listen(port, host, () => console.log(`[local-engine] listening on http://${host}:${port}/api/v1`));
+engine.server.listen(port, host, () => {
+  console.log(`[local-engine] listening on http://${host}:${port}/api/v1`);
+  // Server mode answers "where is the school computer?" on the network, so other computers need not type an address.
+  if (serverMode) {
+    const school = () => String((engine.db.prepare('SELECT name FROM schools LIMIT 1').get() as { name?: string } | undefined)?.name ?? '');
+    startBeacon({ port, school }).catch((err) => console.log(`[local-engine] discovery off: ${err.message}`));
+  }
+});
 process.on('SIGTERM', () => { void engine.close().then(() => process.exit(0)); });

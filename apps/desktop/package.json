@@ -17,7 +17,7 @@
     "electron:start": "electron .",
     "dist:win": "electron-builder --win --publish never",
     "dist:linux": "electron-builder --linux --publish never",
-    "test:electron": "node --test electron/mode.test.js",
+    "test:electron": "node --test electron/mode.test.js electron/discover.test.js",
     "build:engine": "npm --prefix ../local-engine install --no-audit --no-fund --ignore-scripts && npm --prefix ../local-engine run build && node ../local-engine/scripts/package-for-electron.js --platform win32 --arch x64"
   },
   "dependencies": {

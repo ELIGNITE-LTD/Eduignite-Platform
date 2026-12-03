@@ -67,6 +67,7 @@
     <h1>Join your school's computer</h1>
     <p class="lead">Ask whoever set up the school computer for its address and a pairing code. The address looks like <b>http://192.168.1.20:34614</b>. Both computers must be on the same school network.</p>
     <form id="client-form" novalidate>
+      <div class="full"><button type="button" class="primary" id="find-server">Find my school's computer</button><div id="found-servers" class="hint"></div></div>
       <div class="full"><label>School computer address<input name="server" placeholder="http://192.168.1.20:34614" autocomplete="off" required></label></div>
       <div><label>Pairing code<input name="code" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" required><span class="hint">The school administrator makes it in EduIgnite on the school computer (Settings, School network). It works once, for 10 minutes.</span></label></div>
       <div><label>Name of this computer<input name="device" placeholder="Bursar's office" autocomplete="off"></label></div>
@@ -104,6 +105,20 @@
     api.chooseOffline(data).then(function (res) {
       if (res && res.ok) { $('working-text').textContent = 'Done. Opening your school…'; return; }
       show('offline'); $('offline-go').disabled = false; fail('offline-err', (res && res.error) || 'Something went wrong.');
+    });
+  });
+
+  $('find-server').addEventListener('click', function () {
+    var box = $('found-servers'); box.textContent = 'Looking on your school network…'; $('find-server').disabled = true;
+    api.findServers().then(function (list) {
+      $('find-server').disabled = false; box.textContent = '';
+      if (!list || !list.length) { box.textContent = 'No school computer answered. Check that it is on, that EduIgnite is open there, and type its address below.'; return; }
+      list.forEach(function (s) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = "link"; b.style.margin = '4px 6px 0 0';
+        b.textContent = (s.school || 'School computer') + ' (' + s.address + ')';
+        b.addEventListener('click', function () { $('client-form').elements['server'].value = s.url; });
+        box.appendChild(b);
+      });
     });
   });
 
