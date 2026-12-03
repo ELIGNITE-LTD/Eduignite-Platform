@@ -229,3 +229,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 
 ### Local Engine: class statistics (2026-12-03)
 `GET /grades/grades/class_statistics/` works offline (per class: students, teachers, average, pass rate, completion; teachers see their classes only; default sequence is the active one with marks, else the latest with marks). Next: period_statistics, honour_roll, publish.
+
+
+### Local Engine: period statistics (2026-12-03)
+`GET /grades/grades/period-statistics/` works offline (sequence, term or default period; filters by class or sub-school; summary, top/bottom ten, per-class and per-sub-school figures). Next: honour_roll, publish.

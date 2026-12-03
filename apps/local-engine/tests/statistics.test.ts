@@ -33,3 +33,21 @@ test('a teacher sees their classes only and a bad sequence is refused', async ()
   assert.ok(res.body.classes.every((c: { name: string }) => c.name === 'Form 1'));
   assert.equal((await api(r.base, admin, '/grades/grades/class_statistics/?sequence_id=00000000-0000-0000-0000-000000000000')).status, 400);
 });
+
+test('period statistics rank pupils for a term and refuse teachers', async () => {
+  const res = await api(r.base, admin, '/grades/grades/period-statistics/?term=1&academic_year=2026-2027');
+  assert.equal(res.status, 200, JSON.stringify(res.body).slice(0, 300));
+  assert.equal(res.body.period.scope, 'TERM');
+  assert.equal(res.body.summary.total_students, 5);
+  assert.equal(res.body.summary.ranked_students, 1);
+  assert.equal(res.body.summary.school_average, 15.5);
+  assert.equal(res.body.summary.pass_rate, 100);
+  assert.equal(res.body.top_students[0].rank, 1);
+  assert.equal(res.body.top_students[0].status, 'PASSED');
+  assert.equal(res.body.classes[0].name, 'Form 1');
+  const def = await api(r.base, admin, '/grades/grades/period-statistics/');
+  assert.equal(def.body.period.scope, 'SEQUENCE');
+  assert.equal(def.body.period.sequence.name, 'Sequence 1');
+  assert.equal((await api(r.base, teacher, '/grades/grades/period-statistics/')).status, 403);
+  assert.equal((await api(r.base, admin, '/grades/grades/period-statistics/?term=2&academic_year=2026-2027')).status, 400);
+});

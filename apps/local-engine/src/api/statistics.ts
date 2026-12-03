@@ -75,6 +75,88 @@ function classStatistics({ db, user, query }: Ctx) {
   };
 }
 
+function periodStatistics({ db, user, query }: Ctx) {
+  if (!user || !['SCHOOL_ADMIN', 'SUB_ADMIN'].includes(String(user.role))) return forbidden('Only the principal and delegated school administrators can view term statistics.');
+  if (!user.school_id) return forbidden('Your account is not linked to a school.');
+  const schoolId = String(user.school_id);
+  let scope = 'SEQUENCE'; let sequences: Row[] = []; let term: number | null = null; let year: string | null = null;
+  const seqId = query.get('sequence_id');
+  if (seqId) {
+    const q = one<Row>(db, 'SELECT * FROM grades_sequence WHERE id = ? AND school_id = ?', uuidIn(seqId), schoolId);
+    if (!q) return badRequest({ sequence_id: 'Selected sequence was not found in your school.' });
+    sequences = [q]; term = Number(q.term); year = str(q.academic_year);
+  } else if (query.get('term') && query.get('academic_year')) {
+    scope = 'TERM'; term = Number(query.get('term')); year = String(query.get('academic_year')).trim();
+    if (![1, 2, 3].includes(term)) return badRequest({ term: 'Term must be 1, 2, or 3.' });
+    sequences = all<Row>(db, 'SELECT * FROM grades_sequence WHERE school_id = ? AND academic_year = ? AND term = ? ORDER BY name', schoolId, year, term);
+    if (!sequences.length) return badRequest({ term: 'No sequences have been configured for this term and academic year.' });
+  } else {
+    const q = activeOrLatestSequence(db, schoolId);
+    if (q && q !== 'missing') { sequences = [q]; term = Number(q.term); year = str(q.academic_year); }
+    else year = str(one<Row>(db, 'SELECT academic_year FROM school_settings WHERE school_id = ?', schoolId)?.academic_year);
+  }
+  const max = maxScore(db, schoolId); const pass = passMark(db, schoolId);
+  const settings = one<Row>(db, 'SELECT assessment_config FROM school_settings WHERE school_id = ?', schoolId);
+  const useCoeffs = json<Record<string, unknown>>(settings?.assessment_config, {}).use_coefficients !== false;
+
+  const classId = query.get('class_id') ?? query.get('school_class');
+  const subId = query.get('sub_school_id');
+  let selected: Row | undefined;
+  if (classId) {
+    selected = one<Row>(db, 'SELECT * FROM school_classes WHERE id = ? AND school_id = ?', uuidIn(classId), schoolId);
+    if (!selected) return badRequest({ class_id: 'Selected class was not found in this school.' });
+  }
+  let students = all<Row>(db, `SELECT s.*, c.name AS cname, c.sub_school_id AS csub, ss.name AS ssname FROM students_student s LEFT JOIN school_classes c ON c.id = s.school_class_id LEFT JOIN sub_schools ss ON ss.id = c.sub_school_id
+    WHERE s.school_id = ? ORDER BY c.name, s.name, s.admission_number`, schoolId);
+  if (selected) students = students.filter((s) => s.school_class_id === selected!.id || s.student_class === selected!.name);
+  else if (subId) students = students.filter((s) => s.csub === uuidIn(subId));
+
+  const period = (list: Row[]) => ({ scope, academic_year: year, term, sequence: scope === 'SEQUENCE' && list.length ? list[0] : null, sequences: list });
+  const seqPayload = sequences.map((q) => ({ id: uuidOut(q.id), name: str(q.name), term: Number(q.term), academic_year: str(q.academic_year), is_active: Boolean(q.is_active) }));
+  const scale = `0-${max}`;
+  if (!sequences.length) {
+    return { status: 200, body: { period: period([]), summary: { total_students: students.length, ranked_students: 0, school_average: 0, pass_rate: 0, pass_count: 0, fail_count: 0, scale }, top_students: [], bottom_students: [], classes: [], sub_schools: [] } };
+  }
+  const ids = sequences.map((q) => String(q.id));
+  type Group = { name: string; averages: number[]; students: number; passes: number };
+  const rows: Row[] = []; const classGroups = new Map<string, Group>(); const subGroups = new Map<string, Group>();
+  const add = (m: Map<string, Group>, key: string, name: string, avg: number) => {
+    const g = m.get(key) ?? { name, averages: [], students: 0, passes: 0 };
+    g.averages.push(avg); g.students += 1; g.passes += avg >= pass ? 1 : 0; m.set(key, g);
+  };
+  for (const s of students) {
+    const className = str(s.cname) || str(s.student_class) || 'Unassigned';
+    const marks = all<Row>(db, `SELECT g.score, sub.coefficient FROM grades_grade g JOIN grades_subject sub ON sub.id = g.subject_id
+      WHERE g.student_id = ? AND g.sequence_id IN (${ids.map(() => '?').join(',')}) AND (g.school_class_id = ? OR g.class_name_snapshot = ?)`, s.id, ...ids, s.school_class_id ?? '', className);
+    let w = 0; let t = 0;
+    for (const m of marks) { const k = useCoeffs ? Number(m.coefficient || 1) : 1; w += Number(m.score) * k; t += k; }
+    if (t <= 0) continue;
+    const average = round2(w / t);
+    const subName = s.csub ? str(s.ssname) : 'Main School';
+    rows.push({ student_id: uuidOut(s.id), student_name: str(s.name), matricule: str(s.matricule), admission_number: str(s.admission_number), class_id: s.school_class_id ? uuidOut(s.school_class_id) : null, class_name: className,
+      sub_school_id: s.csub ? uuidOut(s.csub) : null, sub_school_name: subName, average, marks_entered: marks.length, status: average >= pass ? 'PASSED' : 'FAILED' });
+    add(classGroups, String(s.school_class_id ?? className), className, average);
+    add(subGroups, String(s.csub ?? subName), subName, average);
+  }
+  const ranked = [...rows].sort((a, b) => Number(b.average) - Number(a.average));
+  let lastAvg: number | null = null; let lastRank = 0;
+  ranked.forEach((r, i) => { if (lastAvg === null || r.average !== lastAvg) { lastRank = i + 1; lastAvg = Number(r.average); } r.rank = lastRank; });
+  const passCount = ranked.filter((r) => Number(r.average) >= pass).length;
+  const schoolAverage = rows.length ? round2(rows.reduce((a, r) => a + Number(r.average), 0) / rows.length) : 0;
+  const summarize = (g: Group) => ({ name: g.name, students: g.students, ranked_students: g.averages.length, average: round2(g.averages.reduce((a, b) => a + b, 0) / g.averages.length), pass_rate: Math.round((g.passes / g.averages.length) * 100) });
+  const byAverage = (a: { average: number }, b: { average: number }) => b.average - a.average;
+  return {
+    status: 200,
+    body: {
+      period: period(seqPayload),
+      summary: { total_students: students.length, ranked_students: ranked.length, school_average: schoolAverage, pass_rate: ranked.length ? Math.round((passCount / ranked.length) * 100) : 0, pass_count: passCount, fail_count: ranked.length - passCount, scale },
+      top_students: ranked.slice(0, 10), bottom_students: ranked.slice(-10).reverse(),
+      classes: [...classGroups.values()].map(summarize).sort(byAverage), sub_schools: [...subGroups.values()].map(summarize).sort(byAverage),
+    },
+  };
+}
+
 export function registerStatistics(router: Router): void {
   router.get('/grades/grades/class_statistics/', classStatistics);
+  router.get('/grades/grades/period-statistics/', periodStatistics);
 }
