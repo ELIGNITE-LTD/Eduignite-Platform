@@ -32,7 +32,8 @@ export function candidateBases(): string[] {
     if (hostname !== "localhost" && hostname !== "127.0.0.1") {
       bases.push(`${origin}/api/v1`);
       const root = hostname.replace(/^www\./, "").replace(/^(admin|dashboard|app)\./, "");
-      bases.push(`https://api.${root}/api/v1`);
+      // A dot-less host (an internal demo stack) has no public api. sub-domain.
+      if (root.includes(".")) bases.push(`https://api.${root}/api/v1`);
     }
   }
   if (BASE_URL) bases.push(BASE_URL);
