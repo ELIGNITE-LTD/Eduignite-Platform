@@ -213,3 +213,7 @@ compare the response shape and check the effect in the database. Use `insertRow`
 - School network card (`src/components/offline/school-network-card.tsx`, on the Profile page of the school administrator, only on the school computer in offline mode): address of the computer, "Add a computer" shows a one-time code, list of connected computers with a remove button, and a hint to turn sharing on from the School menu.
 - Why a code needs the administrator to sign in: the code lets a computer read all the school's records, so it cannot come from the unlocked menu.
 - Still open for school networks: mDNS discovery (type no address), HTTPS on the LAN, and the Companion QR activation screen.
+
+
+### Local Engine: Enter Marks loader (2026-12-03)
+`GET /grades/grades/teacher_grade_sheet/` now exists offline (same response shape as the cloud: classes, terms, sequences, students with marks, summary, scale). Teachers can open the Enter Marks page and save marks with `bulk_create`. Next: class_results, report_card, statistics, honour roll, publish.
