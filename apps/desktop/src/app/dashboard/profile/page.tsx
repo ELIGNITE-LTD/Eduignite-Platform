@@ -2,6 +2,7 @@
 
 import { useRoleLabel } from "@/lib/role-labels";
 import { OfflinePackCard } from "@/components/offline/offline-pack-card";
+import { SchoolNetworkCard, isSchoolComputer } from "@/components/offline/school-network-card";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -338,6 +339,7 @@ export default function ProfilePage() {
             </CardFooter>
           </Card>
           <OfflinePackCard />
+          {isSchoolComputer() && (authUser as any)?.role === "SCHOOL_ADMIN" ? <SchoolNetworkCard /> : null}
         </div>
       </div>
     </div>

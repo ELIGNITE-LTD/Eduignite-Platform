@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { ENGINE_PORT, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, levelToCategory, setupPayload, isFirstRun, networkAddresses } = require('./mode');
+const { ENGINE_PORT, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, levelToCategory, setupPayload, isFirstRun, networkAddresses, deviceHeader } = require('./mode');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mode-'));
 const CSP = "default-src 'self'; connect-src 'self' https://api.eduignite.online wss: https:; frame-src 'self'; upgrade-insecure-requests";
@@ -90,4 +90,19 @@ test('only the school network addresses are offered to other computers', () => {
     wan: [{ family: 'IPv4', address: '41.202.1.9', internal: false }],
   };
   assert.deepEqual(networkAddresses(nics), ['http://192.168.1.20:34614']);
+});
+
+test('a joined computer sends its device token to its school server and to no other address', () => {
+  const m = { mode: 'client', serverUrl: 'http://192.168.1.20:34614', deviceToken: 'tok123' };
+  assert.deepEqual(deviceHeader(m, 'http://192.168.1.20:34614/api/v1/students/'), { name: 'X-EduIgnite-Device', value: 'tok123' });
+  assert.equal(deviceHeader(m, 'http://192.168.1.20:34614.evil.example/api/v1/'), null);
+  assert.equal(deviceHeader(m, 'https://api.eduignite.online/api/v1/'), null);
+  assert.equal(deviceHeader({ mode: 'offline' }, 'http://127.0.0.1:34614/api/v1/'), null);
+  assert.equal(deviceHeader({ mode: 'client', serverUrl: m.serverUrl }, 'http://192.168.1.20:34614/api/v1/'), null);
+});
+
+test('the device token is kept with the saved client mode', () => {
+  const d = dir();
+  saveMode(d, { mode: 'client', serverUrl: 'http://192.168.1.20:34614', deviceToken: 'tok123' });
+  assert.equal(loadMode(d).deviceToken, 'tok123');
 });

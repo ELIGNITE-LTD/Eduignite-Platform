@@ -65,8 +65,12 @@
 
   <section id="client" hidden>
     <h1>Join your school's computer</h1>
-    <p class="lead">Ask whoever set up the school computer for its address. It looks like <b>http://192.168.1.20:34614</b>. Both computers must be on the same school network.</p>
-    <form id="client-form" novalidate><div class="full"><label>School computer address<input name="server" placeholder="http://192.168.1.20:34614" autocomplete="off" required></label></div></form>
+    <p class="lead">Ask whoever set up the school computer for its address and a pairing code. The address looks like <b>http://192.168.1.20:34614</b>. Both computers must be on the same school network.</p>
+    <form id="client-form" novalidate>
+      <div class="full"><label>School computer address<input name="server" placeholder="http://192.168.1.20:34614" autocomplete="off" required></label></div>
+      <div><label>Pairing code<input name="code" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" required><span class="hint">The school administrator makes it in EduIgnite on the school computer (Settings, School network). It works once, for 10 minutes.</span></label></div>
+      <div><label>Name of this computer<input name="device" placeholder="Bursar's office" autocomplete="off"></label></div>
+    </form>
     <div class="err" id="client-err" role="alert"></div>
     <div class="row"><button class="link" data-back>Back</button><span class="grow"></span><button class="primary" id="client-go">Connect</button></div>
   </section>
@@ -105,10 +109,11 @@
 
   $('client-go').addEventListener('click', function () {
     var f = $('client-form'); fail('client-err', '');
-    var server = value(f, 'server');
+    var server = value(f, 'server'), code = value(f, 'code');
     if (!/^https?:\/\//i.test(server)) return fail('client-err', 'The address starts with http://');
+    if (!code) return fail('client-err', 'Type the pairing code from the school computer.');
     $('client-go').disabled = true;
-    api.chooseClient(server).then(function (res) {
+    api.chooseClient(server, code, value(f, 'device')).then(function (res) {
       $('client-go').disabled = false;
       if (res && res.ok) { show('working'); $('working-text').textContent = 'Connected. Opening your school…'; return; }
       fail('client-err', (res && res.error) || 'Could not reach that computer.');

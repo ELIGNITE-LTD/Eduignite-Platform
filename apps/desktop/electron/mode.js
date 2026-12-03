@@ -71,6 +71,13 @@ function cspForMode(csp, m) {
     .replace(/;?\s*upgrade-insecure-requests/, '');
 }
 
+/** The header a joined computer adds to requests for its school server (null for any other address or mode). */
+function deviceHeader(m, url) {
+  if (m.mode !== 'client' || !m.deviceToken || !m.serverUrl || typeof url !== 'string') return null;
+  const base = m.serverUrl.replace(/\/+$/, '');
+  return url === base || url.startsWith(`${base}/`) ? { name: 'X-EduIgnite-Device', value: m.deviceToken } : null;
+}
+
 /** The environment the engine process gets. In offline mode it listens on this computer only. */
 function engineEnv(userData, m, base = process.env) {
   return {
@@ -115,5 +122,5 @@ function networkAddresses(interfaces, port = ENGINE_PORT) {
 }
 
 module.exports = {
-  networkAddresses,
+  deviceHeader, networkAddresses,
   levelToCategory, setupPayload, isFirstRun, ENGINE_PORT, MODES, loadMode, saveMode, apiBaseFor, cspForMode, engineEnv, validServerUrl, isPrivateHost, modeFile };
