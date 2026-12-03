@@ -7,6 +7,7 @@ Chromium is blocked from the network; it only reads local files.
 from __future__ import annotations
 
 import json
+import asyncio
 import subprocess
 from pathlib import Path
 
@@ -75,8 +76,15 @@ async def render_video(cfg: Config, plan: dict, work: Path, out_mp4: Path, progr
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for i in range(n):
-            await page.evaluate(f'seek({i / FPS})')
-            shot = await page.screenshot(type='jpeg', quality=94)
+            shot = None
+            for attempt in (1, 2):   # a frame that stalls is retried once, then the job fails with a clear message (not hours later)
+                try:
+                    await asyncio.wait_for(page.evaluate(f'seek({i / FPS})'), 60)
+                    shot = await page.screenshot(type='jpeg', quality=94, timeout=60000)
+                    break
+                except Exception as exc:  # noqa: BLE001 - timeout or a closed page
+                    if attempt == 2:
+                        raise StudioError(f'The stage stalled at {i / FPS:.1f}s ({type(exc).__name__}).', stage='render') from exc
             proc.stdin.write(shot)
             if progress and i % 45 == 0:
                 progress(p0 + int((p1 - p0) * i / n), f'Rendering {plan["name"]}: {i / FPS:.0f}s of {total:.0f}s')
