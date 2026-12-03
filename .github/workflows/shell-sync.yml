@@ -1,0 +1,41 @@
+name: Keep the desktop app in step with the website
+
+# The desktop app's source is assembled from the website's source plus its own small overlay (apps/desktop/overlay).
+# Whenever the website (or the overlay) changes on main, re-assemble and commit the result, so the desktop never falls behind.
+# Never edit apps/desktop/src files that also exist in the website or the overlay: change the website, or apps/desktop/overlay/src.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/website/src/**'
+      - 'apps/desktop/overlay/**'
+      - 'apps/desktop/shell.json'
+      - 'scripts/assemble-shell.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shell-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble the desktop source
+        run: node scripts/assemble-shell.mjs desktop
+      - name: Commit when it changed
+        run: |
+          if [ -z "$(git status --porcelain apps/desktop/src)" ]; then echo "desktop already in step"; exit 0; fi
+          git config user.name "eduignite-bot"
+          git config user.email "bot@eduignite.online"
+          git add apps/desktop/src
+          git commit -m "desktop: re-assemble from the website source"
+          git pull --rebase origin main
+          git push origin HEAD:main

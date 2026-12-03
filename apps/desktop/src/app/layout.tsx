@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import { PlatformProvider } from "@/lib/platform-context";
 import { DataProvider } from "@/lib/data-context";
 import { I18nProvider } from "@/lib/i18n-context";
+import { SchoolLanguageSync } from "@/components/layout/school-language-sync";
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { TopProgressBar } from "@/components/layout/progress-bar";
@@ -128,6 +129,7 @@ export default function RootLayout({
           <I18nProvider>
             <FirebaseClientProvider>
               <AuthProvider>
+                <SchoolLanguageSync />
                 <PlatformFavicon />
                 <PlatformProvider>
                   <DataProvider>

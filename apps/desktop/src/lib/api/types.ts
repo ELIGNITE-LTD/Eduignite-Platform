@@ -1554,6 +1554,26 @@ export interface CreateOrderRequest {
   division?: string;
   sub_division?: string;
   message?: string;
+  principal_name?: string;
+  education_category?: string;
+  school_type?: string;
+  subsystem?: string;
+  ownership?: string;
+  school_phone?: string;
+  address?: string;
+  website?: string;
+  registration_number?: string;
+  year_founded?: number | null;
+  student_count?: number | null;
+  teacher_count?: number | null;
+  campuses?: number | null;
+  classes_offered?: string;
+  current_system?: string;
+  fee_collection?: string;
+  modules_interest?: string[];
+  internet_access?: string;
+  preferred_language?: string;
+  preferred_start?: string;
   /** The code of whoever invited this school, when they came by a link. */
   referral_code?: string;
 }

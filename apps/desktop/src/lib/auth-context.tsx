@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -58,6 +58,8 @@ export interface SchoolInfo {
   status: string;
   /** 'basic' | 'secondary' | 'higher' when the API sends it. */
   educationCategory?: "basic" | "secondary" | "higher";
+  /** 'francophone' | 'anglophone' | 'bilingual': decides the language the app opens in. */
+  subsystem?: "francophone" | "anglophone" | "bilingual";
 }
 
 export interface PlatformFees {
@@ -331,6 +333,7 @@ const mapSchoolInfo = (school: any): SchoolInfo | undefined => {
     email: school.email ?? "",
     status: school.status ?? "",
     educationCategory: (school.educationCategory ?? school.education_category) as SchoolInfo["educationCategory"],
+    subsystem: school.subsystem as SchoolInfo["subsystem"],
   };
 };
 

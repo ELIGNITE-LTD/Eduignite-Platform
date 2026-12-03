@@ -50,6 +50,44 @@ export interface StudioJob {
   files: StudioFileKind[];
   sizes: Partial<Record<StudioFileKind, number>>;
   duration_seconds: number | null;
+  /** Per video: waiting, running, done, skipped (already light) or failed; with sizes in bytes. */
+  brief?: { prompt?: string; target_seconds?: number | null; estimate_seconds?: number };
+  compression?: Partial<Record<"laptop" | "phone", { state: "waiting" | "running" | "done" | "skipped" | "failed"; before?: number; after?: number; note?: string }>>;
+}
+
+export interface StudioBriefChapter { id: string; title: string; summary: string; seconds: number }
+
+export interface StudioBriefPlan {
+  prompt: string;
+  kind: "tutorial" | "commercial";
+  languages: StudioLanguage[];
+  formats: StudioFormat[];
+  target_seconds: number | null;
+  estimate_seconds: number;
+  estimate_label: string;
+  chapters: StudioBriefChapter[];
+  prerequisites?: string[];
+  understood: string[];
+  warnings: string[];
+  uncovered: string[];
+  tips: string[];
+  can_run: boolean;
+  jobs: number;
+  run_time_note: string;
+}
+
+export interface StudioBriefRequest {
+  prompt: string;
+  language?: StudioLanguage | "both" | "auto";
+  formats?: StudioFormat[];
+  duration_minutes?: number | null;
+  ui_language?: StudioLanguage;
+  run_now?: boolean;
+}
+
+export interface StudioBriefSamples {
+  samples: Record<StudioLanguage, { title: string; prompt: string }[]>;
+  tips: Record<StudioLanguage, string[]>;
 }
 
 export interface StudioJobList {
@@ -86,8 +124,24 @@ export const studioService = {
     const { data } = await apiClient.post(`${BASE}jobs/`, body);
     return data;
   },
+  async briefSamples(): Promise<StudioBriefSamples> {
+    const { data } = await apiClient.get(`${BASE}brief/sample/`);
+    return data;
+  },
+  async briefPreview(body: StudioBriefRequest): Promise<StudioBriefPlan> {
+    const { data } = await apiClient.post(`${BASE}brief/preview/`, body);
+    return data;
+  },
+  async briefCreate(body: StudioBriefRequest): Promise<{ plan: StudioBriefPlan; jobs: StudioJob[] }> {
+    const { data } = await apiClient.post(`${BASE}brief/`, body);
+    return data;
+  },
   async cancel(id: string): Promise<StudioJob> {
     const { data } = await apiClient.post(`${BASE}jobs/${id}/cancel/`);
+    return data;
+  },
+  async compress(id: string, kinds?: StudioFormat[]): Promise<StudioJob> {
+    const { data } = await apiClient.post(`${BASE}jobs/${id}/compress/`, kinds ? { kinds } : {});
     return data;
   },
   async remove(id: string): Promise<void> {

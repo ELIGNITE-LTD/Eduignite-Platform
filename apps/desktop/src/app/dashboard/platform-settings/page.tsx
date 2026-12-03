@@ -1,5 +1,6 @@
 "use client";
 
+import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import { hasExecutiveModule } from "@/lib/executive-modules";
 import { useEffect, useRef, useState } from "react";
 import { isCEOCTO, isRestrictedRole, useAuth } from "@/lib/auth-context";
@@ -770,14 +771,17 @@ export default function PlatformSettingsPage() {
                       <div className="aspect-video relative bg-slate-900 overflow-hidden">
                         {event.type === "video" ? (
                           isDirectVideoSource(event.url) ? (
-                            <video
-                              src={event.url}
-                              className="w-full h-full object-cover"
-                              controls
-                              muted
-                              playsInline
-                              preload="metadata"
-                            />
+                            <>
+                              <video
+                                src={event.url}
+                                className="w-full h-full object-cover"
+                                controls
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
+                              <CompressVideoButton url={event.url} />
+                            </>
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
                               <iframe src={event.url} className="w-full h-full pointer-events-none" title={event.title} />
