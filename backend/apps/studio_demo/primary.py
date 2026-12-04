@@ -122,6 +122,18 @@ def seed(password: str, academic_year: str) -> dict:
     by_class = {}
     for st in made:
         by_class.setdefault(st.school_class_id, []).append(st)
+    # Nursery developmental areas and a few ratings, so the Nursery Ratings page is not empty in the tutorials.
+    from apps.grades.models import AssessmentArea, AssessmentRating
+    areas = []
+    for n, (en, fr) in enumerate([('Language and communication', 'Langage et communication'), ('Numbers and early maths', 'Nombres et premiers calculs'),
+                                  ('Social and emotional growth', 'Developpement social et affectif'), ('Motor skills', 'Motricite'),
+                                  ('Art and creativity', 'Art et creativite')]):
+        area, _ = AssessmentArea.objects.get_or_create(school=school, name=en, defaults={'name_fr': fr, 'order_index': n, 'active': True})
+        areas.append(area)
+    for i, st in enumerate(s for s in made if s.school_class.name.startswith('Nursery')):
+        for k, area in enumerate(areas):
+            AssessmentRating.objects.get_or_create(student=st, area=area, academic_year=academic_year, term=1, defaults={
+                'school': school, 'level': 1 + (i + k) % 4, 'rated_by': people['TEACHER']})
     rich_data.seed_fees(school, made, academic_year, people, prefix='DEMO-P')
     rich_data.seed_attendance(school, list(classes.values()), by_class, people['TEACHER'])
     rich_data.seed_announcements(school, people['SCHOOL_ADMIN'])

@@ -259,3 +259,8 @@ lists what is excluded (public site, marketing, payments, community),
 payments guard before committing. Verified: assemble --check clean, payments
 check OK on source and built site, tsc equals baseline, 30/30 unit tests,
 `next build` OK.
+
+### Studio sample videos for every level (2026-12-04)
+Primary (`primary-enter-marks`), university (`higher-results`) and nursery (`nursery-ratings`) sample tutorials all rendered. The university and
+nursery frames were checked: the right demo account signs in and the right menu shows. The nursery page was empty ("No developmental areas"), so the
+primary demo seed now creates 5 developmental areas and term-1 ratings for the nursery pupils. Studio page redesigned (tabs, search, level filters).

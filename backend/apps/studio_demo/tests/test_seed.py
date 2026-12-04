@@ -43,6 +43,9 @@ class SeedTests(TestCase):
         self.assertTrue(all(c.level_id for c in SchoolClass.objects.filter(school=school)))
         self.assertTrue(Payment.objects.filter(school=school).exists())
         self.assertTrue(Grade.objects.filter(school=school).exists())
+        from apps.grades.models import AssessmentArea, AssessmentRating
+        self.assertEqual(AssessmentArea.objects.filter(school=school).count(), 5)
+        self.assertEqual(AssessmentRating.objects.filter(school=school).count(), 15)
         for key in ('attendance', 'fees', 'grades'):
             self.assertTrue(registry_api.is_installed(school, key), key)
 
