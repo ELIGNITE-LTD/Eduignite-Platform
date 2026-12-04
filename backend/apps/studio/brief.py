@@ -239,6 +239,9 @@ HAND_WRITTEN = [
 LEVEL_WORDS = {
     'basic': ['primary', 'primaire', 'nursery', 'maternelle', 'basic education', 'education de base', 'class teacher', 'enseignant de la classe', 'head teacher', 'directeur'],
     'nursery': ['nursery', 'maternelle', 'preschool', 'pre-school'],
+    'higher': ['university', 'universite', 'higher education', 'enseignement superieur', 'higher-education', 'lecturer', 'lecturers', 'registrar',
+               'semester', 'semesters', 'semestre', 'semestres', 'faculty', 'faculties', 'faculte', 'facultes', 'programme', 'programmes',
+               'filiere', 'filieres', 'course unit', 'course units', 'tuition', 'gpa', 'etudiant', 'etudiants', 'enseignant chercheur'],
 }
 HAND_WRITTEN_SLUGS = {h['slug'] for h in HAND_WRITTEN}
 PEOPLE_ACTIVITIES = {'secondary-manage-students', 'secondary-manage-staff', 'primary-manage-pupils'}   # these overlap the setup flow's "people" chapter
@@ -257,6 +260,8 @@ def match_activities(include: str, exclude: str = '') -> list:
             hits.append((score, e))
     # a request that names a kind of school gets that kind of school's tutorials; otherwise the secondary ones
     wanted = ('primary', 'nursery') if _has(include, LEVEL_WORDS['basic']) else ('secondary',)
+    if _has(include, LEVEL_WORDS['higher']):
+        wanted = ('higher',)
     if _has(include, LEVEL_WORDS['nursery']):
         wanted = ('nursery',) + (('primary',) if not _has(include, ['primary', 'primaire']) else ())
     hits = [h for h in hits if h[1].get('level', 'secondary') in wanted or h[1]['slug'] in HAND_WRITTEN_SLUGS and 'secondary' in wanted]
