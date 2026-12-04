@@ -46,6 +46,19 @@ class SeedTests(TestCase):
         for key in ('attendance', 'fees', 'grades'):
             self.assertTrue(registry_api.is_installed(school, key), key)
 
+    def test_higher_school_has_programmes_students_results_and_fees(self):
+        from apps.higher_ed.models import CourseResult, Enrolment, FeePayment, Programme
+        self.seed()
+        school = School.objects.get(id='UBM')
+        self.assertEqual(school.education_category, 'higher')
+        roles = set(User.objects.filter(school=school).values_list('role', flat=True))
+        self.assertTrue({'SCHOOL_ADMIN', 'TEACHER', 'BURSAR', 'STUDENT'} <= roles)
+        self.assertTrue(Programme.objects.filter(school=school).exists())
+        self.assertEqual(Enrolment.objects.filter(school=school).count(), 8)
+        self.assertTrue(CourseResult.objects.filter(school=school, status='published').exists())
+        self.assertTrue(FeePayment.objects.filter(school=school).exists())
+        self.assertTrue(User.objects.filter(matricule='DEMO-H-STUDENT', school=school).exists())
+
     def test_demo_school_looks_alive(self):
         from apps.announcements.models import Announcement
         from apps.attendance.models import AttendanceRecord

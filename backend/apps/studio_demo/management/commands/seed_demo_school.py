@@ -202,4 +202,10 @@ def seed() -> dict:
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger(__name__).exception('Primary demo school failed; continuing')
+    try:
+        from apps.studio_demo import higher
+        summary['higher'] = higher.seed(DEMO_PASSWORD)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger(__name__).exception('Higher-education demo school failed; continuing')
     return summary
