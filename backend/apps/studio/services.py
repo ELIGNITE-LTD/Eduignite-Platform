@@ -19,6 +19,7 @@ from .models import (
 
 logger = logging.getLogger(__name__)
 
+COMMERCIAL_EVERY_DAYS = 4
 STUCK_AFTER = datetime.timedelta(hours=6)
 #: A topic produced within this many days is not picked again by the daily planner.
 RECENT_DAYS = 14
@@ -75,6 +76,12 @@ def plan_daily(now=None):
     if VideoJob.objects.filter(source=Source.AUTO, created_at__gte=start,
                                created_at__lt=start + datetime.timedelta(days=1)).exists():
         return None
+    # With dozens of tutorials the commercials would never come up: one commercial in every few automatic videos.
+    recent_auto = VideoJob.objects.filter(source=Source.AUTO, created_at__gte=now - datetime.timedelta(days=COMMERCIAL_EVERY_DAYS))
+    last_auto = VideoJob.objects.filter(source=Source.AUTO, created_at__lt=now).order_by('-created_at').first()
+    want_commercial = last_auto is not None and not recent_auto.filter(kind=Kind.COMMERCIAL).exists()
+    # alternate the language too, so both languages come up in any fortnight whatever the size of the catalogue
+    want_language = cfg.default_language if last_auto is None else ('fr' if str(last_auto.language) == 'en' else 'en')
     candidate = None
     other = 'fr' if cfg.default_language == 'en' else 'en'
     for topic in TutorialTopic.objects.filter(status=TopicStatus.READY).order_by('order', 'slug'):
@@ -88,7 +95,7 @@ def plan_daily(now=None):
                 continue
             # Never-produced first; then the one produced longest ago. Tutorials before commercials, the default
             # language before the other one, so the same video is never made twice in a row.
-            key = (last is not None, last or now, commercial, rank, topic.order)
+            key = (last is not None, last or now, commercial != want_commercial, language != want_language, rank, topic.order)
             if candidate is None or key < candidate[0]:
                 candidate = (key, topic, language, commercial)
     if candidate is None:
