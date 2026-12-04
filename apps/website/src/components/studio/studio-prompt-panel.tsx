@@ -84,12 +84,12 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
   const ready = prompt.trim().length >= 8;
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex items-center gap-2">
-        <Wand2 className="h-5 w-5 text-primary" />
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Wand2 className="h-4 w-4" /></span>
         <h2 className="text-base font-bold">{tr("Describe the video you want", "Decrivez la video voulue")}</h2>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-3xl text-sm text-muted-foreground">
         {tr("Say what the video should explain, for how long, in which language and where it will be posted. The Studio shows what it understood before it queues anything.",
           "Dites ce que la video doit expliquer, sa duree, sa langue et ou elle sera publiee. Le Studio montre ce qu'il a compris avant de planifier quoi que ce soit.")}
       </p>
@@ -101,14 +101,14 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
         rows={5}
         maxLength={2000}
         placeholder={list[0]?.prompt ?? ""}
-        className="w-full rounded-xl border bg-background p-3 text-sm leading-6 outline-none focus:ring-2 focus:ring-primary/40"
+        className="w-full resize-y rounded-xl border border-slate-200 bg-background p-3.5 text-sm leading-6 outline-none transition focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
         aria-label={tr("Video request", "Demande de video")}
       />
 
-      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold text-muted-foreground">
         <label className="flex items-center gap-2">
           {tr("Language", "Langue")}
-          <select value={language} onChange={(e) => { setLanguage(e.target.value as LangChoice); setPlan(null); }} className="rounded-lg border bg-background px-2 py-1.5">
+          <select value={language} onChange={(e) => { setLanguage(e.target.value as LangChoice); setPlan(null); }} className="rounded-lg border border-slate-200 bg-background px-2 py-1.5 text-foreground">
             <option value="auto">{tr("Detect from my text", "Deduire de mon texte")}</option>
             <option value="en">English</option>
             <option value="fr">Francais</option>
@@ -118,7 +118,7 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
         <label className="flex items-center gap-2">
           {tr("Length (minutes)", "Duree (minutes)")}
           <input type="number" min={0.5} max={20} step={0.5} value={minutes} onChange={(e) => { setMinutes(e.target.value); setPlan(null); }}
-            placeholder={tr("from my text", "selon mon texte")} className="w-28 rounded-lg border bg-background px-2 py-1.5" />
+            placeholder={tr("from my text", "selon mon texte")} className="w-32 rounded-lg border border-slate-200 bg-background px-2 py-1.5 text-foreground" />
         </label>
       </div>
 
@@ -126,6 +126,10 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
         <Button type="button" size="lg" disabled={!ready || send.isPending || create.isPending} onClick={() => send.mutate()}>
           {send.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
           {tr("Send request", "Envoyer la demande")}
+        </Button>
+        <Button type="button" size="lg" variant="outline" disabled={!ready || preview.isPending} onClick={() => preview.mutate()}>
+          {preview.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+          {tr("Preview the plan", "Voir le plan")}
         </Button>
         {isFounder && (
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
@@ -141,13 +145,13 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             <Lightbulb className="h-3.5 w-3.5" />{tr("Sample prompts (tap to use)", "Exemples de demandes (touchez pour utiliser)")}
           </p>
-          <ul className="space-y-2">
+          <ul className="grid gap-2 md:grid-cols-2">
             {list.map((s) => (
               <li key={s.title}>
                 <button type="button" onClick={() => { setPrompt(s.prompt); setPlan(null); }}
-                  className="w-full rounded-xl border bg-muted/40 p-3 text-left text-sm transition hover:bg-muted">
+                  className="h-full w-full rounded-xl border border-slate-200 bg-muted/30 p-3 text-left text-sm transition hover:border-primary/40 hover:bg-muted/60">
                   <span className="block text-xs font-bold text-primary">{s.title}</span>
-                  <span className="mt-1 block leading-6 text-muted-foreground">{s.prompt}</span>
+                  <span className="mt-1 line-clamp-3 block leading-6 text-muted-foreground">{s.prompt}</span>
                 </button>
               </li>
             ))}
@@ -159,13 +163,9 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
         </div>
       )}
 
-      <Button type="button" variant="outline" disabled={!ready || preview.isPending} onClick={() => preview.mutate()}>
-        {preview.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-        {tr("Preview the plan first", "Voir le plan d'abord")}
-      </Button>
 
       {plan && (
-        <div className="space-y-3 rounded-xl border-2 border-primary/30 bg-primary/5 p-4 text-sm">
+        <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
           <p className="flex items-center gap-2 font-bold"><CheckCircle2 className="h-4 w-4 text-primary" />{tr("My plan", "Mon plan")} - {plan.estimate_label}</p>
           <ul className="list-disc space-y-1 pl-5">{plan.understood.map((u) => <li key={u}>{u}</li>)}</ul>
           {plan.chapters.length > 0 && (
