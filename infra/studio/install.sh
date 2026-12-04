@@ -36,4 +36,14 @@ from studio_engine.voice import ensure_model
 for name in ("en_US-lessac-high", "fr_FR-siwis-medium"):
     ensure_model(name, Path("/var/cache/studio/models"))
 PY
+# A stack that is already running keeps the OLD image until its containers are recreated, so a new tutorial catalogue would fail with
+# "Unknown tutorial topic". Recreate it now, but never under a video that is being produced.
+if [ -n "$($DC ps -q studio-worker 2>/dev/null)" ]; then
+  busy=$(docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "from apps.studio.models import VideoJob, RUNNING_STATUSES; print(VideoJob.objects.filter(status__in=RUNNING_STATUSES).count())" 2>/dev/null | tail -1 | tr -dc '0-9')
+  if [ "${busy:-1}" = "0" ]; then
+    nice -n 19 $DC up -d >/dev/null 2>&1 && echo "ok: running studio stack recreated on the new image" || echo "warn: could not recreate the running studio stack; run stop then start"
+  else
+    echo "warn: a video is being produced (or the check failed): the running stack keeps its old image until it is stopped and started again"
+  fi
+fi
 echo "done: studio installed (not started). Start it with infra/studio/start.sh inside the night window."
