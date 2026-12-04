@@ -11,10 +11,15 @@ _MODULES = {
 
 
 def known_slugs() -> list:
-    return sorted(_MODULES)
+    from .activities import by_slug
+    return sorted(set(_MODULES) | set(by_slug()))
 
 
 def load_topic(slug: str):
     if slug not in _MODULES:
+        from .activities import build, by_slug
+        entry = by_slug().get(slug)
+        if entry is not None:
+            return build(entry)
         raise StudioError(f'Unknown tutorial topic: {slug!r}. Known: {", ".join(known_slugs())}', stage='study')
     return import_module(_MODULES[slug]).TOPIC

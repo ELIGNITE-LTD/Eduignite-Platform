@@ -174,18 +174,22 @@ class BriefCreateView(APIView):
         run_now = d.get('run_now', False)
         if run_now and getattr(request.user, 'role', None) not in FOUNDER_ROLES:
             return Response({'detail': 'Only the CEO and CTO can start a video immediately.'}, status=status.HTTP_403_FORBIDDEN)
-        if VideoJob.objects.filter(status=JobStatus.QUEUED).count() + len(plan['languages']) > MAX_ACTIVE_JOBS:
+        if VideoJob.objects.filter(status=JobStatus.QUEUED).count() + len(plan['languages']) * len(plan.get('activity_slugs') or [1]) > MAX_ACTIVE_JOBS:
             return Response({'detail': 'Too many videos are already waiting. Try again tomorrow.'},
                             status=status.HTTP_429_TOO_MANY_REQUESTS)
-        try:
-            topic = TutorialTopic.objects.get(slug=plan['topic_slug'])
-        except TutorialTopic.DoesNotExist:
+        slugs = plan.get('activity_slugs') or [plan['topic_slug']]
+        topics = list(TutorialTopic.objects.filter(slug__in=slugs, status=TopicStatus.READY))
+        if len(topics) != len(slugs):
             return Response({'detail': 'The matching tutorial is not in the catalogue yet.'}, status=status.HTTP_404_NOT_FOUND)
+        topics.sort(key=lambda t: slugs.index(t.slug))
         stored = {k: plan[k] for k in ('prompt', 'kind', 'chapters', 'target_seconds', 'estimate_seconds', 'understood', 'warnings')}
+        if plan.get('activity_slugs'):
+            stored['chapters'] = []          # an activity tour always runs whole
         jobs = [VideoJob.objects.create(
             kind=Kind.COMMERCIAL if plan['kind'] == 'commercial' else Kind.TUTORIAL, topic=topic, level=topic.level, language=lang,
             formats=plan['formats'], source=Source.REQUESTED, requested_by=request.user, run_now=run_now, brief=stored,
-            stage='Starting within 10 minutes' if run_now else 'Waiting for the night window') for lang in plan['languages']]
+            stage='Starting within 10 minutes' if run_now else 'Waiting for the night window')
+            for topic in topics for lang in plan['languages']]
         return Response({'plan': plan, 'jobs': JobSerializer(jobs, many=True).data}, status=status.HTTP_201_CREATED)
 
 

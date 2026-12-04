@@ -46,13 +46,6 @@ RANGE_RE = r'(?:\bfrom\b|\bde la\b|\bde l\b|\bde\b|\bdu\b).{0,80}?(?:\bto\b|\bun
 
 #: Things people often ask about that the Studio cannot record yet (no flow is written for them).
 UNCOVERED_AREAS = {
-    'fees and payments': ['fee', 'fees', 'payment', 'payments', 'receipt', 'receipts', 'bursar', 'frais', 'paiement', 'paiements', 'recu', 'scolarite'],
-    'attendance': ['attendance', 'absence', 'absences', 'presence', 'presences', 'appel'],
-    'marks and report cards': ['marks', 'grades', 'report card', 'report cards', 'transcript', 'notes', 'bulletin', 'bulletins', 'releve'],
-    'timetable': ['timetable', 'schedule', 'emploi du temps'],
-    'library': ['library', 'bibliotheque'],
-    'parent communication': ['parent', 'parents', 'announcement', 'announcements', 'message', 'annonce', 'annonces'],
-    'live classes': ['live class', 'live classes', 'zoom', 'cours en ligne', 'cours en direct'],
     'offline mode': ['offline', 'without internet', 'hors ligne', 'sans internet'],
 }
 
@@ -83,11 +76,21 @@ SAMPLE_PROMPTS = {
                        'students and teachers. About 10 minutes, YouTube format, in English and French.'),
         },
         {
+            'title': 'Any activity of the platform',
+            'prompt': ('Make a tutorial in English and French about recording school fees, then another about taking attendance. '
+                       'YouTube format.'),
+        },
+        {
             'title': 'Short commercial',
             'prompt': 'A 75 second commercial in French for TikTok about how EduIgnite replaces paper registers for schools.',
         },
     ],
     'fr': [
+        {
+            'title': "Toute activité de la plateforme",
+            'prompt': ("Fais un tutoriel en français sur l'enregistrement des frais de scolarité, puis un autre sur "
+                       "l'appel des présences. Format YouTube."),
+        },
         {
             'title': 'Tutoriel ciblé avec une durée',
             'prompt': ("Fais un tutoriel de 3 minutes en français pour TikTok et YouTube qui montre au proviseur comment organiser "
@@ -105,7 +108,7 @@ SAMPLE_PROMPTS = {
 WRITING_TIPS = {
     'en': [
         'Say the kind of video: tutorial (how to) or commercial.',
-        'Name the area you want, in the words the app uses: "sections and classes", "subjects and coefficients", "teachers and students".',
+        'Name the activity you want, in the words the app uses ("attendance", "school fees", "report cards", "timetable", "library"...), or one of: "sections and classes", "subjects and coefficients", "teachers and students".',
         'Give a length: "3 minutes", "90 seconds". Short lengths make the video cover fewer areas, not talk faster.',
         'Say who watches (principal, bursar, teacher) and the tone (calm, energetic).',
         'Name the language(s) and where it will be posted (TikTok / YouTube).',
@@ -225,6 +228,59 @@ def _llm_hints(prompt: str) -> dict:
         return {}
 
 
+#: The hand-written tutorials, found by the same request words as the catalog activities.
+HAND_WRITTEN = [
+    dict(slug='secondary-teacher-marks', order=-20, keys=['enter marks', 'enters marks', 'entering marks', 'entered marks', 'enter grades', 'enter the grades', 'enter the marks', 'mark entry', 'marks entry', 'mark sheet',
+                                                          'saisie des notes', 'saisir les notes', 'saisir des notes', 'feuille de notes']),
+    dict(slug='secondary-principal-report-cards', order=-10, keys=['report card', 'report cards', 'bulletin', 'bulletins']),
+]
+
+
+PEOPLE_ACTIVITIES = {'secondary-manage-students', 'secondary-manage-staff'}   # these overlap the setup flow's "people" chapter
+
+
+def match_activities(include: str, exclude: str = '') -> list:
+    """Catalog activities the request names, best first. Each hit is (score, entry); phrases of two words count double."""
+    from studio_engine.topics.activities import entries
+    hits = []
+    for e in entries() + HAND_WRITTEN:
+        score = 0
+        for kw in e['keys']:
+            if _has(include, [kw]) and not _has(exclude, [kw]):
+                score = max(score, 2 if ' ' in kw.strip() else 1)    # a phrase is a stronger signal than a single word
+        if score:
+            hits.append((score, e))
+    hits.sort(key=lambda h: (-h[0], h[1]['order']))
+    return hits
+
+
+def _activity_plan(plan, hits, languages, ui_language):
+    """Plan for one or more catalog activities (a generic page tour each)."""
+    from studio_engine.topics import load_topic
+    from studio_engine import script
+    from studio_engine.locators import pick
+    top = hits[0][0]
+    chosen = [e for sc, e in hits if sc >= top][:4] or [hits[0][1]]
+    lang = languages[0]
+    chapters, total = [], INTRO_OUTRO_SECONDS
+    for e in chosen:
+        topic = load_topic(e['slug'])
+        secs = round(sum(script.estimate_seconds(pick(st.narration, lang)) for st in topic.steps) * OVERHEAD + 3 * len(topic.steps))
+        total += secs
+        chapters.append({'id': e['slug'], 'title': pick(topic.title, lang), 'summary': pick(topic.result_description or topic.chapters[0].summary, lang), 'seconds': secs,
+                         'hidden_prerequisite': False})
+    plan['activity_slugs'] = [e['slug'] for e in chosen]
+    plan['topic_slug'] = chosen[0]['slug']
+    plan['chapters'] = chapters
+    plan['estimate_seconds'] = total
+    plan['prerequisites'] = []
+    plan['understood'].insert(0, ('A tutorial for: ' if ui_language == 'en' else 'Un tutoriel pour : ') + ', '.join(c['title'] for c in chapters) + '.')
+    if len(chosen) > 1:
+        plan['understood'].append(f'{len(chosen)} separate videos will be made, one per activity.' if ui_language == 'en'
+                                  else f'{len(chosen)} vidéos séparées seront créées, une par activité.')
+    return plan
+
+
 def interpret(prompt: str, *, language: str = 'auto', formats=None, duration_minutes=None, ui_language: str = 'en') -> dict:
     """Return the plan for ``prompt``. ``language``: 'en', 'fr', 'both' or 'auto' (decide from the prompt)."""
     prompt = (prompt or '').strip()
@@ -279,6 +335,15 @@ def interpret(prompt: str, *, language: str = 'auto', formats=None, duration_min
         understood.insert(0, 'A commercial (about 70 s): the problems schools face and how EduIgnite solves them, with real app footage.'
                           if ui_language == 'en' else
                           "Une publicité (environ 70 s) : les problèmes des écoles et comment EduIgnite les résout, avec de vraies images de l'app.")
+        return _finish(plan, prompt, ui_language)
+
+    # ---- tutorial about one (or more) activities of the platform, unless the request is about the school setup flow
+    hits = match_activities(include, exclude)
+    setup_hit = [cid for cid, kws in CHAPTER_KEYWORDS.items() if cid != 'people' and _has(include, kws)]
+    people_words = _has(include, CHAPTER_KEYWORDS['people'])
+    top_hits = [h for h in hits if h[0] == hits[0][0]] if hits else []
+    if hits and not setup_hit and not _has(include, WHOLE_WORDS) and (len(top_hits) == 1 or not (people_words and all(h[1]['slug'] in PEOPLE_ACTIVITIES for h in top_hits))):
+        plan = _activity_plan(plan, hits, languages, ui_language)
         return _finish(plan, prompt, ui_language)
 
     # ---- tutorial: which chapters
@@ -379,7 +444,7 @@ def _finish(plan, prompt, ui_language):
         plan['hints'] = hints
     plan.setdefault('can_run', True)
     # a long run is slow: tell the owner honestly
-    n = len(plan['languages']) * (1 if plan['kind'] == 'commercial' else 1)
+    n = len(plan['languages']) * len(plan.get('activity_slugs') or [1])
     plan['jobs'] = n
     plan['run_time_note'] = (f'Producing {n} video job(s) takes about 45 to 75 minutes each on the studio server.'
                              if ui_language == 'en' else
