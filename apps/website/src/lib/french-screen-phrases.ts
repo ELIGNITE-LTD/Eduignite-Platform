@@ -2075,6 +2075,8 @@ export const FRENCH_SCREEN_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Type of school", "Type d'établissement"],
   ["Size and today", "Effectif et situation actuelle"],
   ["What you need", "Vos besoins"],
+  ["Your school today", "Votre école aujourd'hui"],
+  ["Getting started", "Pour démarrer"],
   ["Next", "Suivant"],
   ["Back", "Retour"],
   ["Step 1 of 5", "Étape 1 sur 5"],
