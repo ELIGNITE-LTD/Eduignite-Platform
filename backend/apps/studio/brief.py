@@ -87,15 +87,15 @@ SAMPLE_PROMPTS = {
     ],
     'fr': [
         {
-            'title': "Toute activité de la plateforme",
-            'prompt': ("Fais un tutoriel en français sur l'enregistrement des frais de scolarité, puis un autre sur "
-                       "l'appel des présences. Format YouTube."),
-        },
-        {
             'title': 'Tutoriel ciblé avec une durée',
             'prompt': ("Fais un tutoriel de 3 minutes en français pour TikTok et YouTube qui montre au proviseur comment organiser "
                        "l'école : créer les sections et les classes, puis ajouter les matières avec leurs coefficients. "
                        "Ton calme et chaleureux, explique pourquoi les coefficients comptent. Ne parle pas de la création du compte."),
+        },
+        {
+            'title': "Toute activité de la plateforme",
+            'prompt': ("Fais un tutoriel en français sur l'enregistrement des frais de scolarité, puis un autre sur "
+                       "l'appel des présences. Format YouTube."),
         },
         {
             'title': 'Tout le démarrage, deux langues',

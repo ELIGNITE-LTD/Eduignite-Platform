@@ -108,10 +108,11 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         topics = self.client.get(BASE + 'topics/').json()
         by_slug = {t['slug']: t for t in topics}
         self.assertEqual(by_slug['secondary-setup-school']['status'], 'ready')
-        self.assertEqual(len(topics), 14)  # nine tutorials and five commercials
-        self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'),
-                         ['commercial-eduignite', 'commercial-fees-families', 'commercial-report-cards', 'commercial-school-records',
-                          'commercial-teachers', 'secondary-principal-report-cards', 'secondary-setup-school', 'secondary-teacher-marks'])
+        from studio_engine.topics.activities import entries
+        self.assertEqual(len(topics), 14 + len({e['slug'] for e in entries()} - {'secondary-take-attendance', 'secondary-record-fees'}))  # seeded tutorials, activities and commercials
+        hand_made = ['commercial-eduignite', 'commercial-fees-families', 'commercial-report-cards', 'commercial-school-records',
+                     'commercial-teachers', 'secondary-principal-report-cards', 'secondary-setup-school', 'secondary-teacher-marks']
+        self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'), sorted(set(hand_made) | {e['slug'] for e in entries()}))
         self.assertEqual([t['level'] for t in topics][:5], ['secondary'] * 5)
 
     def test_request_defaults_and_validation(self):
@@ -123,7 +124,7 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         r = self.client.post(BASE + 'jobs/', {'topic': 'secondary-setup-school', 'language': 'fr',
                                               'formats': ['phone']}, format='json')
         self.assertEqual((r.status_code, r.json()['language'], r.json()['formats']), (201, 'fr', ['phone']))
-        for bad in ({'topic': 'secondary-take-attendance'}, {'topic': 'nope'},
+        for bad in ({'topic': 'primary-enter-marks'}, {'topic': 'nope'},
                     {'topic': 'secondary-setup-school', 'language': 'de'},
                     {'topic': 'secondary-setup-school', 'formats': ['tv']}):
             self.assertEqual(self.client.post(BASE + 'jobs/', bad, format='json').status_code, 400, bad)
@@ -323,9 +324,9 @@ class RunnerTests(StudioBase):
         self.disk.return_value = 16 * 1024 ** 3
         self.assertEqual(self.run_with(fake_engine()), 'ran')
 
-    def test_stuck_job_is_failed_after_three_hours(self):
-        stuck = self.job(status=JobStatus.RECORDING, started_at=NIGHT - datetime.timedelta(hours=3, minutes=1))
-        fresh = self.job(status=JobStatus.RECORDING, started_at=NIGHT - datetime.timedelta(hours=2))
+    def test_stuck_job_is_failed_after_six_hours(self):
+        stuck = self.job(status=JobStatus.RECORDING, started_at=NIGHT - datetime.timedelta(hours=6, minutes=1))
+        fresh = self.job(status=JobStatus.RECORDING, started_at=NIGHT - datetime.timedelta(hours=5))
         self.assertEqual(services.fail_stuck_jobs(NIGHT), 1)
         stuck.refresh_from_db()
         fresh.refresh_from_db()
