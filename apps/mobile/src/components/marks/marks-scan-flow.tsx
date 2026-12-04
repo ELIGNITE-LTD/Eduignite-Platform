@@ -164,7 +164,7 @@ export function MarksScanFlow({ open, onClose, kind, title, subtitleLines, colum
     <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Scan {unit}s from paper or import from Excel</DialogTitle>
+          <DialogTitle>{`Scan ${unit}s from paper or import from Excel`}</DialogTitle>
           <DialogDescription>{title}{subtitleLines?.length ? ` · ${subtitleLines.join(" · ")}` : ""}</DialogDescription>
         </DialogHeader>
 
@@ -176,7 +176,7 @@ export function MarksScanFlow({ open, onClose, kind, title, subtitleLines, colum
             <section className="rounded-xl border p-4">
               <h3 className="text-sm font-black">1. Print the sheet</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                A normal mark sheet with your {students.length} students and a box for {columnsText}. Write each {unit} in its box the way you normally write it, for example 14.5. Tick ABS for an absent student.
+                {`A normal mark sheet with your ${students.length} students and a box for ${columnsText}. Write each ${unit} in its box the way you normally write it, for example 14.5. Tick ABS for an absent student.`}
               </p>
               <Button className="mt-3 gap-2" onClick={printSheet} disabled={!!busy || !students.length}>
                 {busy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Download the sheet (PDF)
@@ -197,7 +197,7 @@ export function MarksScanFlow({ open, onClose, kind, title, subtitleLines, colum
             </section>
             <section className="rounded-xl border p-4">
               <h3 className="flex items-center gap-2 text-sm font-black"><FileSpreadsheet className="h-4 w-4" /> Or import from Excel</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Upload an Excel or CSV file, or paste the marks: matricule or name, then {columns.length > 1 ? columns.map((c) => c.label).join(", then ") : `the ${unit}`}.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{`Upload an Excel or CSV file, or paste the marks: matricule or name, then ${columns.length > 1 ? columns.map((c) => c.label).join(", then ") : `the ${unit}`}.`}</p>
               <div className="mt-3 flex flex-wrap items-start gap-2">
                 <Button variant="outline" disabled={!!busy} onClick={() => fileRef.current?.click()}>Choose a file</Button>
                 <input ref={fileRef} type="file" accept=".xlsx,.csv,.tsv,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMarks({ file: f }); e.target.value = ""; }} />
@@ -240,7 +240,7 @@ export function MarksScanFlow({ open, onClose, kind, title, subtitleLines, colum
 
         {step === "review" && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold">Check every {unit}. Change any box that is wrong, then confirm. {scanned ? `${scanned} page${scanned === 1 ? "" : "s"} scanned.` : pagesInfo}</p>
+            <p className="text-sm font-semibold">{`Check every ${unit}. Change any box that is wrong, then confirm.`} {scanned ? `${scanned} page${scanned === 1 ? "" : "s"} scanned.` : pagesInfo}</p>
             <div className="max-h-[50vh] overflow-y-auto rounded-xl border">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-muted text-xs uppercase">
@@ -272,11 +272,11 @@ export function MarksScanFlow({ open, onClose, kind, title, subtitleLines, colum
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-muted-foreground">{entries.length} of {students.length} students have a {unit}. Empty boxes and absent students are left as they are.{entries.length < students.length ? ` Not scanned yet: ${students.filter((s) => !entries.some((e) => e.studentId === s.id) && !absent.has(s.id)).slice(0, 6).map((s) => s.name).join(", ")}${students.length - entries.length > 6 ? "…" : ""}.` : ""}{invalidCount ? ` ${invalidCount} box(es) are above the maximum: fix them to continue.` : ""}</p>
+            <p className="text-xs text-muted-foreground">{`${entries.length} of ${students.length} students have a ${unit}. Empty boxes and absent students are left as they are.`}{entries.length < students.length ? ` Not scanned yet: ${students.filter((s) => !entries.some((e) => e.studentId === s.id) && !absent.has(s.id)).slice(0, 6).map((s) => s.name).join(", ")}${students.length - entries.length > 6 ? "…" : ""}.` : ""}{invalidCount ? ` ${invalidCount} box(es) are above the maximum: fix them to continue.` : ""}</p>
             <div className="flex flex-wrap justify-between gap-2">
               <Button variant="outline" onClick={() => setStep("start")}>Scan more pages or add a file</Button>
               <Button className="gap-2" disabled={!!busy || !entries.length || invalidCount > 0} onClick={confirm}>
-                {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Confirm and save {marksCount} {unit}{marksCount === 1 ? "" : "s"}
+                {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} {`Confirm and save ${marksCount} ${unit}${marksCount === 1 ? "" : "s"}`}
               </Button>
             </div>
           </div>

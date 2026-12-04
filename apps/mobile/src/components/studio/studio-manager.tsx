@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock3, Download, Loader2, Moon, Play, Trash2, Video, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, Download, Loader2, Moon, Play, Shrink, Trash2, Video, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -20,6 +20,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTr } from "@/components/school-website/shared";
+import { StudioPromptPanel } from "./studio-prompt-panel";
 
 const LEVEL_LABELS: Record<string, [string, string]> = {
   secondary: ["Secondary schools", "Etablissements secondaires"],
@@ -38,6 +39,81 @@ function LanguageSwitch({ value, onChange, label }: { value: StudioLanguage; onC
         </button>
       ))}
     </div>
+  );
+}
+
+function CompressControl({ job, format }: { job: StudioJob; format: StudioFormat }) {
+  const tr = useTr();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const state = job.compression?.[format];
+  const working = state?.state === "waiting" || state?.state === "running";
+  const run = useMutation({
+    mutationFn: () => studioService.compress(job.id, [format]),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["studio", "jobs"] }); },
+    onError: (e) => toast({ variant: "destructive", title: tr("Could not compress", "Compression impossible"), description: getApiErrorMessage(e) }),
+  });
+  if (working) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        {tr("Making it lighter...", "Allegement en cours...")}
+      </span>
+    );
+  }
+  if (state?.state === "done" && state.before && state.after) {
+    const pct = Math.round(100 * (1 - state.after / state.before));
+    return (
+      <span className="text-xs font-semibold text-emerald-700">
+        {tr(`Lighter: ${formatSize(state.before)} to ${formatSize(state.after)} (-${pct}%)`, `Allege : ${formatSize(state.before)} a ${formatSize(state.after)} (-${pct}%)`)}
+      </span>
+    );
+  }
+  if (state?.state === "skipped") {
+    return <span className="text-xs text-muted-foreground">{tr("Already light", "Deja leger")}</span>;
+  }
+  return (
+    <Button variant="outline" size="sm" className="gap-2" disabled={run.isPending} onClick={() => run.mutate()}
+      title={state?.state === "failed" ? state.note : undefined}>
+      {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shrink className="h-4 w-4" />}
+      {state?.state === "failed" ? tr("Try compressing again", "Reessayer de compresser") : tr("Compress", "Compresser")}
+    </Button>
+  );
+}
+
+/** On the job card itself (no need to open the player): lighten every video of this job at once, with the sizes shown. */
+function JobCompress({ job }: { job: StudioJob }) {
+  const tr = useTr();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const kinds = job.formats.filter((f) => job.files.includes(f));
+  const states = kinds.map((k) => job.compression?.[k]);
+  const working = states.some((c) => c?.state === "waiting" || c?.state === "running");
+  const allSettled = kinds.length > 0 && states.every((c) => c && (c.state === "done" || c.state === "skipped"));
+  const run = useMutation({
+    mutationFn: () => studioService.compress(job.id, kinds),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["studio", "jobs"] }); toast({ title: tr("Making the videos lighter", "Allegement des videos"), description: tr("It runs in the background, one at a time.", "Cela se fait en arriere-plan, une video a la fois.") }); },
+    onError: (e) => toast({ variant: "destructive", title: tr("Could not compress", "Compression impossible"), description: getApiErrorMessage(e) }),
+  });
+  const total = kinds.reduce((n, k) => n + (job.sizes[k] ?? 0), 0);
+  if (!kinds.length) return null;
+  if (working) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />{tr("Making it lighter...", "Allegement en cours...")}
+      </span>
+    );
+  }
+  if (allSettled) {
+    return <span className="text-xs font-semibold text-emerald-700">{tr("Light version ready", "Version legere prete")} · {formatSize(total)}</span>;
+  }
+  const failed = states.some((c) => c?.state === "failed");
+  return (
+    <Button size="sm" variant="outline" className="gap-2" disabled={run.isPending} onClick={() => run.mutate()}>
+      {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shrink className="h-4 w-4" />}
+      {failed ? tr("Try compressing again", "Reessayer de compresser") : tr("Compress", "Compresser")}
+      {total ? <span className="text-xs text-muted-foreground">{formatSize(total)}</span> : null}
+    </Button>
   );
 }
 
@@ -77,6 +153,7 @@ function Player({ job }: { job: StudioJob }) {
               </a>
             </Button>
           ))}
+          <CompressControl job={job} format={format} />
           {job.files.includes("captions") && (
             <Button asChild variant="outline" size="sm" className="gap-2">
               <a href={studioService.downloadUrl(job.id, "captions", token.data)} download>
@@ -144,6 +221,7 @@ function JobCard({ job, onDelete, onCancel, busy }: { job: StudioJob; onDelete: 
             <Play className="h-4 w-4" />{open ? tr("Hide video", "Masquer la video") : tr("Watch", "Regarder")}
           </Button>
         )}
+        {job.status === "ready" && <JobCompress job={job} />}
         {job.status === "queued" && (
           <Button size="sm" variant="outline" disabled={busy} onClick={onCancel}>{tr("Cancel", "Annuler")}</Button>
         )}
@@ -176,7 +254,7 @@ export function StudioManager() {
   const jobs = useQuery({
     queryKey: ["studio", "jobs"],
     queryFn: () => studioService.jobs(),
-    refetchInterval: (q) => ((q.state.data?.results ?? []).some((j) => isActive(j.status)) ? 5000 : 30000),
+    refetchInterval: (q) => ((q.state.data?.results ?? []).some((j) => isActive(j.status) || Object.values(j.compression ?? {}).some((c) => c?.state === "waiting" || c?.state === "running")) ? 5000 : 30000),
   });
 
   const language: StudioLanguage = lang ?? settings.data?.default_language ?? "en";
@@ -208,7 +286,7 @@ export function StudioManager() {
   const toggleFormat = (f: StudioFormat) =>
     setFormats((cur) => (cur.includes(f) ? (cur.length > 1 ? cur.filter((x) => x !== f) : cur) : [...cur, f]));
 
-  const groups = groupByLevel(topics.data ?? []);
+  const groups = groupByLevel((topics.data ?? []).filter((t) => t.status === "ready"));
   const win = jobs.data?.night_window;
 
   return (
@@ -227,6 +305,8 @@ export function StudioManager() {
           </span>
         </p>
       </header>
+
+      <StudioPromptPanel isFounder={isFounder} />
 
       <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -261,15 +341,14 @@ export function StudioManager() {
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{LEVEL_LABELS[g.level]?.[fr ? 1 : 0] ?? g.level}</h3>
             <ul className="divide-y rounded-xl border">
               {g.topics.map((t) => {
-                const ready = t.status === "ready";
                 return (
                   <li key={t.id} className="flex items-center justify-between gap-3 p-3">
                     <div className="min-w-0">
-                      <p className={`text-sm font-semibold ${ready ? "" : "text-muted-foreground"}`}>{fr ? t.title_fr : t.title_en}</p>
+                      <p className="text-sm font-semibold">{fr ? t.title_fr : t.title_en}</p>
                       {t.outline && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{t.outline}</p>}
                     </div>
-                    <Button size="sm" disabled={!ready || request.isPending} onClick={() => request.mutate(t)}>
-                      {ready ? tr("Request", "Demander") : tr("Coming soon", "Bientot")}
+                    <Button size="sm" disabled={request.isPending} onClick={() => request.mutate(t)}>
+                      {tr("Request", "Demander")}
                     </Button>
                   </li>
                 );

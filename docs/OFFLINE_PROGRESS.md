@@ -249,3 +249,13 @@ The desktop app was a stale copy of the website (it lacked, for example, the Fre
 - **Automatic:** `.github/workflows/shell-sync.yml` re-assembles and commits on every website change on main.
 - **Verified:** the assembled desktop type-checks with fewer errors than before (90, down from 214, none new) and `next build` succeeds.
 - **Next:** the same for `apps/mobile` (80 files differ), then drop the committed copy entirely and assemble in the installer build.
+
+### Mobile assembled from the website source (2026-12-04)
+The mobile app now follows the same model as desktop: `apps/mobile/shell.json`
+lists what is excluded (public site, marketing, payments, community), 
+`apps/mobile/overlay/src` holds the mobile-only and really different files, and
+`scripts/assemble-shell.mjs mobile` regenerates `apps/mobile/src`. The
+`shell-sync` workflow has a `sync-mobile` job that runs the Google Play
+payments guard before committing. Verified: assemble --check clean, payments
+check OK on source and built site, tsc equals baseline, 30/30 unit tests,
+`next build` OK.

@@ -44,3 +44,7 @@ This app has **no in-app payment experience**: no buy/upgrade/renew/donate actio
 
 - `src/lib/platform-capabilities.ts`: `inAppPaymentsEnabled()` (always false here), `openExternalBrowser()`, route guard.
 - `npm run test:unit` runs the unit tests; `npm run build && npm run check:payments` fails if the exported app contains a forbidden purchase string or payment endpoint.
+
+> **Note:** `src/` is generated from `apps/website` by
+> `node scripts/assemble-shell.mjs mobile` (see `shell.json` and `overlay/`).
+> Edit the website source or the overlay, not `src/` directly.
