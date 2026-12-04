@@ -1,0 +1,135 @@
+﻿
+"use client";
+
+import { ExecutiveNotAssigned } from "@/components/executive/not-assigned";
+import { canOpenExecutiveRoute, isLimitedExecutive } from "@/lib/executive-modules";
+import { useAuth, type UserRole } from "@/lib/auth-context";
+import { HigherRouteGuard } from "@/components/higher/higher-route-guard";
+import { useRouter, usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { MobileTopBar } from "@/components/mobile/mobile-top-bar";
+import { TeacherTwinBanner } from "@/components/layout/teacher-twin-banner";
+import { MaintenanceBanner } from "@/components/layout/maintenance-banner";
+import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
+import { Loader2, Lock } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { getLicenseAccessState } from "@/lib/license";
+import { ErrorBoundary } from "@/components/error-boundary";
+import { FeatureUnavailable } from "@/components/layout/feature-unavailable";
+import { CreditPill } from "@/components/ai-credits/credit-summary";
+import { NotificationWatcher } from "@/components/notification-watcher";
+import { NativeDownloadBridge } from "@/components/native-download-bridge";
+import { SurveyPrompt } from "@/components/surveys/survey-prompt";
+import { CreditPromptHost } from "@/components/ai-credits/credit-prompts";
+import { useRouteAccess } from "@/lib/hooks/useRegistry";
+import { isBlockedPaymentRoute } from "@/lib/platform-capabilities";
+
+const EXECUTIVE_ROLES: UserRole[] = ["SUPER_ADMIN", "CEO", "CTO", "COO", "INV", "DESIGNER", "SYSTEM_DEV"];
+
+import { OfflineStatusBar } from "@/components/offline/offline-status";
+import { ForcePasswordChange } from "@/components/auth/force-password-change";
+import { ProprietorRedirect, isProprietorRoute } from "@/components/proprietor/redirect";
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, user, isLoading, platformSettings } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { canOpen } = useRouteAccess();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background gap-4">
+        <Loader2 className="w-12 h-12 animate-spin text-primary opacity-20" />
+        <p className="text-primary/40 font-black uppercase text-[10px] tracking-[0.3em] animate-pulse">Syncing Prototype Session</p>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  // After a principal reset, nothing else opens until the user sets their own password.
+  if (user.mustChangePassword) return <ForcePasswordChange />;
+
+  // A proprietor has no school: only his own area opens.
+  if (user.role === "PROPRIETOR" && !isProprietorRoute(pathname)) return <ProprietorRedirect />;
+
+  const isPlatformExecutive = EXECUTIVE_ROLES.includes(user.role as UserRole);
+  const licenseState = getLicenseAccessState(user, platformSettings as any);
+  const isSubscriptionPage = pathname === "/dashboard/subscription";
+
+  if (licenseState.restrictionApplies && !isPlatformExecutive && !isSubscriptionPage) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-background">
+        <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 bg-accent/10">
+          <Card className="max-w-md w-full border-none shadow-2xl rounded-[2rem] overflow-hidden">
+            <CardHeader className="bg-primary p-6 sm:p-8 text-white text-center">
+              <div className="flex justify-center mb-4">
+                <div className="p-4 bg-white/10 rounded-full">
+                  <Lock className="w-12 h-12 text-secondary" />
+                </div>
+              </div>
+              <CardTitle className="text-2xl font-black">Not available</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 sm:p-8 text-center space-y-6">
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                This feature is not available right now. Please contact your school administrator.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <NotificationWatcher />
+      <NativeDownloadBridge />
+      <MobileTopBar />
+
+      {/* Says when work is being held on this device, and nothing when
+          there is none, so it never becomes noise. Phones are where the
+          connection goes first, so it sits directly under the top bar. */}
+      <OfflineStatusBar />
+      {/* The AI credit balance, as on the website header; renders nothing for
+          nursery/primary schools and executives without the AI module. */}
+      <div className="flex justify-end px-3 pt-2 empty:hidden">
+        <CreditPill />
+      </div>
+      {/* Asks before a heavy AI request, and says when credits run short,
+          for every AI feature in the app. */}
+      <CreditPromptHost />
+
+      <div className="flex-1 flex min-h-0 flex-col overflow-hidden">
+        <MaintenanceBanner />
+        <TeacherTwinBanner />
+        <main className="flex-1 overflow-y-auto pb-24">
+          <div className="px-3 py-4 sm:px-4 min-h-full flex flex-col">
+            <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-500 w-full flex-1">
+              <ErrorBoundary fallbackTitle="Something went wrong on our end.">
+                {isBlockedPaymentRoute(pathname) ? (
+                  <FeatureUnavailable homeHref="/dashboard/home" neutral />
+                ) : !canOpenExecutiveRoute(user.role, (user as any).allowed_modules, pathname) ? (
+                  <ExecutiveNotAssigned />
+                ) : canOpen(pathname) ? (
+                  <HigherRouteGuard>{children}</HigherRouteGuard>
+                ) : (
+                  <FeatureUnavailable homeHref={user.role === "PROPRIETOR" ? "/dashboard" : "/dashboard/home"} />
+                )}
+              </ErrorBoundary>
+              <SurveyPrompt />
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <MobileBottomNav />
+    </div>
+  );
+}

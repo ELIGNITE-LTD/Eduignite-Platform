@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { EmailRouteSection } from "@/components/dashboard/email-route-section";
 
 type SecretsState = {
   gemini_api_key_set: boolean;
@@ -116,6 +117,8 @@ export function IntegrationKeysCard() {
             <Input id="brevo-key" type="password" placeholder="Paste new key to change" value={brevoKey} onChange={(e) => setBrevoKey(e.target.value)} autoComplete="off" />
           </div>
         </div>
+
+        <EmailRouteSection />
 
         <div className="flex items-center justify-between gap-4">
           <p className="text-[11px] text-muted-foreground">
