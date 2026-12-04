@@ -20,22 +20,38 @@ class SeedTests(TestCase):
         self.assertEqual(counts, (School.objects.count(), User.objects.count(), Student.objects.count(), SchoolClass.objects.count()))
         roles = set(User.objects.values_list('role', flat=True))
         self.assertTrue({'CEO', 'SCHOOL_ADMIN', 'TEACHER', 'BURSAR', 'LIBRARIAN', 'STUDENT', 'PARENT'} <= roles)
-        self.assertEqual(School.objects.get().education_category, 'secondary')
+        self.assertEqual(School.objects.get(id='LBM').education_category, 'secondary')
+        self.assertEqual(School.objects.get(id='EPM').education_category, 'basic')
 
     def test_demo_school_has_its_apps_on_and_works_in_the_seeded_year(self):
         from apps.registry import api as registry_api
         self.seed()
-        school = School.objects.get()
+        school = School.objects.get(id='LBM')
         for key in ('attendance', 'fees', 'grades'):
             self.assertTrue(registry_api.is_installed(school, key), key)
         self.assertEqual(school.settings.academic_year, '2026-2027')
+
+    def test_primary_school_has_its_own_people_levels_and_data(self):
+        from apps.fees.models import Payment
+        from apps.registry import api as registry_api
+        from apps.grades.models import Grade
+        self.seed()
+        school = School.objects.get(id='EPM')
+        roles = set(User.objects.filter(school=school).values_list('role', flat=True))
+        self.assertTrue({'SCHOOL_ADMIN', 'TEACHER', 'BURSAR', 'PARENT', 'STUDENT'} <= roles)
+        self.assertEqual(Student.objects.filter(school=school).count(), 15)
+        self.assertTrue(all(c.level_id for c in SchoolClass.objects.filter(school=school)))
+        self.assertTrue(Payment.objects.filter(school=school).exists())
+        self.assertTrue(Grade.objects.filter(school=school).exists())
+        for key in ('attendance', 'fees', 'grades'):
+            self.assertTrue(registry_api.is_installed(school, key), key)
 
     def test_demo_school_looks_alive(self):
         from apps.announcements.models import Announcement
         from apps.attendance.models import AttendanceRecord
         from apps.fees.models import Payment
         self.seed()
-        self.assertGreater(Student.objects.count(), 40)
+        self.assertGreater(Student.objects.filter(school_id='LBM').count(), 40)
         self.assertGreater(Payment.objects.filter(status='confirmed').count(), 15)
         self.assertGreater(AttendanceRecord.objects.count(), 200)
         self.assertGreaterEqual(Announcement.objects.count(), 3)
