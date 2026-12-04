@@ -433,11 +433,19 @@ export default function GradeBookPage() {
         ? String(teacherSheet.selected_term)
         : ""
   );
+  // Only the sequences of the chosen term, in the school year being worked on: the year of the chosen sequence, else the active one's.
+  const teacherAcademicYear = useMemo(() => {
+    const own = teacherSheetSequences.find((sequence) => sequence.id === selectedSequence);
+    const active = teacherSheetSequences.find((sequence) => sequence.is_active);
+    return String((own ?? active ?? teacherSheetSequences[0])?.academic_year ?? "");
+  }, [selectedSequence, teacherSheetSequences]);
   const teacherTermSequences = useMemo(() => {
-    const allSequences = teacherSheetSequences;
-    if (!selectedTeacherTermValue) return allSequences;
-    return allSequences.filter((sequence) => String(sequence.term) === selectedTeacherTermValue);
-  }, [selectedTeacherTermValue, teacherSheetSequences]);
+    const inYear = teacherAcademicYear
+      ? teacherSheetSequences.filter((sequence) => String(sequence.academic_year) === teacherAcademicYear)
+      : teacherSheetSequences;
+    if (!selectedTeacherTermValue) return inYear;
+    return inYear.filter((sequence) => String(sequence.term) === selectedTeacherTermValue);
+  }, [selectedTeacherTermValue, teacherAcademicYear, teacherSheetSequences]);
   const selectedTeacherTermInfo = useMemo(() => {
     return teacherSheetTerms.find((term) => String(term.term) === selectedTeacherTermValue) ?? null;
   }, [selectedTeacherTermValue, teacherSheetTerms]);
@@ -1378,6 +1386,33 @@ export default function GradeBookPage() {
     return failed;
   };
 
+  /** One mark for the whole class (for example everyone has 18): saved for every pupil of the sheet in one go. */
+  const [sameMark, setSameMark] = useState("");
+  const [fillingAll, setFillingAll] = useState(false);
+  const fillAllWithMark = async () => {
+    const value = Number(sameMark);
+    if (sameMark.trim() === "" || Number.isNaN(value) || value < 0 || value > 20) {
+      toast({ variant: "destructive", title: "Enter a mark between 0 and 20", description: "Type the mark everyone gets, for example 18." });
+      return;
+    }
+    const pupils = teacherClassStudents || [];
+    if (!pupils.length) return;
+    const alreadyMarked = pupils.filter((student: any) => existingGradeMap[student.id]?.score !== undefined && Number(existingGradeMap[student.id].score) !== value).length;
+    if (alreadyMarked > 0 && !window.confirm(`${alreadyMarked} pupil(s) already have a different mark. Replace every mark with ${value}?`)) return;
+    setFillingAll(true);
+    try {
+      const failed = await saveScannedMarks(pupils.map((student: any) => ({ studentId: student.id, values: { mark: value } } as ScanEntry)));
+      toast(failed
+        ? { variant: "destructive", title: "Some marks were not saved", description: `${failed} of ${pupils.length} marks could not be saved. Try again.` }
+        : { title: `${value} saved for all ${pupils.length} pupils`, description: "You can still change any single mark below." });
+      if (!failed) setSameMark("");
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Marks not saved", description: error?.message || "Could not save these marks right now." });
+    } finally {
+      setFillingAll(false);
+    }
+  };
+
   const handleRetry = () => {
     setHasError(false);
     setReloadNonce((current) => current + 1);
@@ -2195,7 +2230,8 @@ export default function GradeBookPage() {
                   value={selectedTeacherTermValue}
                   onValueChange={(value) => {
                     setSelectedTeacherTerm(value);
-                    const firstSequenceForTerm = (teacherSheet?.sequences ?? []).find((sequence) => String(sequence.term) === value);
+                    const forTerm = (teacherSheet?.sequences ?? []).filter((sequence) => String(sequence.term) === value && (!teacherAcademicYear || String(sequence.academic_year) === teacherAcademicYear));
+                    const firstSequenceForTerm = forTerm.find((sequence) => sequence.is_active) ?? forTerm[0];
                     setSelectedSequence(firstSequenceForTerm?.id || "");
                   }}
                   disabled={isTeacherSheetLoading || !teacherSheetTerms.length}
@@ -2206,7 +2242,10 @@ export default function GradeBookPage() {
                   <SelectContent>
                     {teacherSheetTerms.map((term) => (
                       <SelectItem key={term.term} value={String(term.term)}>
-                        {term.label} ({term.sequence_count} {term.sequence_count === 1 ? "sequence" : "sequences"})
+                        {(() => {
+                          const count = teacherSheetSequences.filter((sequence) => sequence.term === term.term && (!teacherAcademicYear || String(sequence.academic_year) === teacherAcademicYear)).length || term.sequence_count;
+                          return `${term.label} (${count} ${count === 1 ? "sequence" : "sequences"})`;
+                        })()}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -2329,6 +2368,32 @@ export default function GradeBookPage() {
                     </div>
                   );
                 })() : null}
+                <div className="mb-3 flex flex-col gap-2 rounded-xl border border-primary/15 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xs font-semibold text-muted-foreground">Everyone has the same mark? Type it once and give it to the whole class.</p>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={20}
+                      step="0.25"
+                      value={sameMark}
+                      onChange={(event) => setSameMark(event.target.value)}
+                      onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void fillAllWithMark(); } }}
+                      placeholder="e.g. 18"
+                      aria-label="Mark for every pupil"
+                      className="h-10 w-28 rounded-xl text-center font-bold"
+                      disabled={!teacherClassStudents.length || !selectedSequence || !canEditSelectedTeacherTerm || fillingAll}
+                    />
+                    <Button
+                      className="h-10 rounded-xl font-black uppercase text-[11px] tracking-widest"
+                      disabled={!sameMark.trim() || !teacherClassStudents.length || !selectedSequence || !canEditSelectedTeacherTerm || fillingAll}
+                      onClick={() => void fillAllWithMark()}
+                    >
+                      {fillingAll ? "Saving…" : "Enter for all"}
+                    </Button>
+                  </div>
+                </div>
                 <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3">
                   <p className="text-xs font-semibold text-muted-foreground">
                     Enter the marks of your class here.
