@@ -44,10 +44,25 @@ class InterpretTests(APITestCase):
         self.assertEqual(plan['chapters'], [])
         self.assertTrue(plan['warnings'])
 
-    def test_uncovered_area_is_not_faked(self):
+    def test_activity_request_picks_its_page_tour(self):
         plan = brief.interpret('A tutorial on how to collect school fees and print receipts')
+        self.assertTrue(plan['can_run'])
+        self.assertEqual(plan['topic_slug'], 'secondary-record-fees')
+        self.assertEqual(plan['activity_slugs'], ['secondary-record-fees'])
+
+    def test_french_activity_request(self):
+        plan = brief.interpret("Un tutoriel en français sur comment faire l'appel des présences", ui_language='fr')
+        self.assertEqual(plan['topic_slug'], 'secondary-take-attendance')
+        self.assertEqual(plan['languages'], ['fr'])
+
+    def test_several_activities_make_one_video_each(self):
+        plan = brief.interpret('Tutorials on the library and on the timetable')
+        self.assertEqual(sorted(plan['activity_slugs']), ['secondary-library', 'secondary-timetable'])
+        self.assertEqual(plan['jobs'], 2)
+
+    def test_offline_is_still_not_recordable(self):
+        plan = brief.interpret('A tutorial about working offline without internet')
         self.assertFalse(plan['can_run'])
-        self.assertIn('fees and payments', plan['uncovered'])
 
     def test_unknown_duration_and_explicit_overrides(self):
         plan = brief.interpret('tutorial on teachers', language='fr', formats=['laptop'], duration_minutes=5)
@@ -89,9 +104,16 @@ class BriefEndpointTests(APITestCase):
         self.assertEqual([c['id'] for c in jobs[0].brief['chapters']], ['subjects'])
 
     def test_unrecordable_request_is_refused(self):
-        r = self.client.post(BASE, {'prompt': 'tutorial on how to take attendance'}, format='json')
+        r = self.client.post(BASE, {'prompt': 'tutorial on how to work offline without internet'}, format='json')
         self.assertEqual(r.status_code, 422)
         self.assertEqual(VideoJob.objects.count(), 0)
+
+    def test_activity_request_queues_one_job_per_activity_and_language(self):
+        r = self.client.post(BASE, {'prompt': 'tutorials on attendance and on the library in english and french'}, format='json')
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(VideoJob.objects.count(), 4)
+        self.assertEqual({j.topic.slug for j in VideoJob.objects.all()}, {'secondary-take-attendance', 'secondary-library'})
+        self.assertEqual(VideoJob.objects.first().brief['chapters'], [])
 
     def test_run_now_is_founders_only_and_samples_are_served(self):
         self.assertEqual(self.client.get(BASE + 'sample/').status_code, 200)
@@ -110,6 +132,15 @@ class SamplePromptShapeTests(APITestCase):
         self.assertEqual(full['languages'], ['en', 'fr'])
         fr = brief.interpret(brief.SAMPLE_PROMPTS['fr'][0]['prompt'], ui_language='fr')
         self.assertEqual(ids(fr), ['structure', 'subjects'])     # the principal is the audience, not a chapter
+
+    def test_activity_sample_prompts_pick_the_right_pages(self):
+        plan = brief.interpret(brief.SAMPLE_PROMPTS['en'][2]['prompt'])
+        self.assertEqual(set(plan['activity_slugs']), {'secondary-take-attendance', 'secondary-record-fees'})
+        self.assertEqual(plan['jobs'], 4)           # two activities in two languages
+
+    def test_hand_written_tutorials_are_found_by_their_words(self):
+        self.assertEqual(brief.interpret('how a teacher enters marks')['topic_slug'], 'secondary-teacher-marks')
+        self.assertEqual(brief.interpret('tutoriel sur les bulletins')['topic_slug'], 'secondary-principal-report-cards')
 
     def test_range_fills_the_chapters_between(self):
         plan = brief.interpret('tutorial from the sections and classes to the teachers and students')

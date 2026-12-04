@@ -286,7 +286,7 @@ export function StudioManager() {
   const toggleFormat = (f: StudioFormat) =>
     setFormats((cur) => (cur.includes(f) ? (cur.length > 1 ? cur.filter((x) => x !== f) : cur) : [...cur, f]));
 
-  const groups = groupByLevel(topics.data ?? []);
+  const groups = groupByLevel((topics.data ?? []).filter((t) => t.status === "ready"));
   const win = jobs.data?.night_window;
 
   return (
@@ -341,15 +341,14 @@ export function StudioManager() {
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{LEVEL_LABELS[g.level]?.[fr ? 1 : 0] ?? g.level}</h3>
             <ul className="divide-y rounded-xl border">
               {g.topics.map((t) => {
-                const ready = t.status === "ready";
                 return (
                   <li key={t.id} className="flex items-center justify-between gap-3 p-3">
                     <div className="min-w-0">
-                      <p className={`text-sm font-semibold ${ready ? "" : "text-muted-foreground"}`}>{fr ? t.title_fr : t.title_en}</p>
+                      <p className="text-sm font-semibold">{fr ? t.title_fr : t.title_en}</p>
                       {t.outline && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{t.outline}</p>}
                     </div>
-                    <Button size="sm" disabled={!ready || request.isPending} onClick={() => request.mutate(t)}>
-                      {ready ? tr("Request", "Demander") : tr("Coming soon", "Bientot")}
+                    <Button size="sm" disabled={request.isPending} onClick={() => request.mutate(t)}>
+                      {tr("Request", "Demander")}
                     </Button>
                   </li>
                 );
