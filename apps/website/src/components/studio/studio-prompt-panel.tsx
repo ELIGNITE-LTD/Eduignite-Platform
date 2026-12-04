@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Lightbulb, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Lightbulb, Loader2, Send, Sparkles, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { studioService, type StudioBriefPlan, type StudioFormat, type StudioLanguage } from "@/lib/api/services/studio.service";
@@ -54,6 +54,31 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
     onError: (e) => toast({ variant: "destructive", title: tr("Could not queue the video", "Impossible de planifier la video"), description: getApiErrorMessage(e) }),
   });
 
+  // One button: read the request and, when the Studio can record it, queue it straight away. When it cannot, show why.
+  const send = useMutation({
+    mutationFn: async () => {
+      const understood = await studioService.briefPreview(body());
+      if (!understood.can_run) return { plan: understood, queued: null };
+      const queued = await studioService.briefCreate({ ...body(), ...(isFounder && runNow ? { run_now: true } : {}) });
+      return { plan: understood, queued };
+    },
+    onSuccess: ({ plan: understood, queued }) => {
+      if (!queued) {
+        setPlan(understood);
+        toast({ variant: "destructive", title: tr("This video cannot be recorded yet", "Cette video n'est pas encore enregistrable"), description: understood.warnings[0] ?? tr("Read the plan below and change the request.", "Lisez le plan ci-dessous et modifiez la demande.") });
+        return;
+      }
+      toast({
+        title: tr(`${queued.jobs.length} video(s) requested`, `${queued.jobs.length} video(s) demandee(s)`),
+        description: isFounder && runNow ? tr("They will start within 10 minutes.", "Elles demarreront dans les 10 minutes.") : tr("They will be produced tonight.", "Elles seront produites cette nuit."),
+      });
+      setPlan(null);
+      setPrompt("");
+      qc.invalidateQueries({ queryKey: ["studio"] });
+    },
+    onError: (e) => toast({ variant: "destructive", title: tr("Could not send the request", "Impossible d'envoyer la demande"), description: getApiErrorMessage(e) }),
+  });
+
   const list = samples.data?.samples[ui] ?? [];
   const tips = samples.data?.tips[ui] ?? [];
   const ready = prompt.trim().length >= 8;
@@ -72,6 +97,7 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
       <textarea
         value={prompt}
         onChange={(e) => { setPrompt(e.target.value); setPlan(null); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && ready && !send.isPending) { e.preventDefault(); send.mutate(); } }}
         rows={5}
         maxLength={2000}
         placeholder={list[0]?.prompt ?? ""}
@@ -94,6 +120,20 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
           <input type="number" min={0.5} max={20} step={0.5} value={minutes} onChange={(e) => { setMinutes(e.target.value); setPlan(null); }}
             placeholder={tr("from my text", "selon mon texte")} className="w-28 rounded-lg border bg-background px-2 py-1.5" />
         </label>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" size="lg" disabled={!ready || send.isPending || create.isPending} onClick={() => send.mutate()}>
+          {send.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          {tr("Send request", "Envoyer la demande")}
+        </Button>
+        {isFounder && (
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+            <input type="checkbox" checked={runNow} onChange={(e) => setRunNow(e.target.checked)} />
+            {tr("Run now instead of tonight", "Lancer maintenant au lieu de cette nuit")}
+          </label>
+        )}
+        {!ready && <span className="text-xs text-muted-foreground">{tr("Write at least a short sentence (8 characters).", "Ecrivez au moins une courte phrase (8 caracteres).")}</span>}
       </div>
 
       {list.length > 0 && (
@@ -119,9 +159,9 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
         </div>
       )}
 
-      <Button type="button" disabled={!ready || preview.isPending} onClick={() => preview.mutate()}>
+      <Button type="button" variant="outline" disabled={!ready || preview.isPending} onClick={() => preview.mutate()}>
         {preview.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-        {tr("Show what you understood", "Montrer ce que vous avez compris")}
+        {tr("Preview the plan first", "Voir le plan d'abord")}
       </Button>
 
       {plan && (
@@ -139,12 +179,6 @@ export function StudioPromptPanel({ isFounder }: { isFounder: boolean }) {
             <p key={w} className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{w}</p>
           ))}
           <p className="text-xs text-muted-foreground">{plan.run_time_note}</p>
-          {isFounder && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
-              <input type="checkbox" checked={runNow} onChange={(e) => setRunNow(e.target.checked)} />
-              {tr("Run now instead of tonight", "Lancer maintenant au lieu de cette nuit")}
-            </label>
-          )}
           <Button type="button" disabled={!plan.can_run || create.isPending} onClick={() => create.mutate()}>
             {create.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {plan.can_run
