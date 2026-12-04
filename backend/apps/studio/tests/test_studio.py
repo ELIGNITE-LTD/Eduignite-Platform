@@ -109,7 +109,8 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         by_slug = {t['slug']: t for t in topics}
         self.assertEqual(by_slug['secondary-setup-school']['status'], 'ready')
         from studio_engine.topics.activities import entries
-        self.assertEqual(len(topics), 14 + len({e['slug'] for e in entries()} - {'secondary-take-attendance', 'secondary-record-fees'}))  # seeded tutorials, activities and commercials
+        self.assertEqual(len(topics), 14 + len({e['slug'] for e in entries()} - {'secondary-take-attendance', 'secondary-record-fees', 'primary-class-teacher-register', 'primary-enter-marks',
+                                                                                                  'primary-generate-report-cards', 'primary-record-fees'}))  # seeded tutorials, activities and commercials
         hand_made = ['commercial-eduignite', 'commercial-fees-families', 'commercial-report-cards', 'commercial-school-records',
                      'commercial-teachers', 'secondary-principal-report-cards', 'secondary-setup-school', 'secondary-teacher-marks']
         self.assertEqual(sorted(t['slug'] for t in topics if t['status'] == 'ready'), sorted(set(hand_made) | {e['slug'] for e in entries()}))
@@ -124,7 +125,8 @@ class CatalogueAndRequestTests(StudioBase, APITestCase):
         r = self.client.post(BASE + 'jobs/', {'topic': 'secondary-setup-school', 'language': 'fr',
                                               'formats': ['phone']}, format='json')
         self.assertEqual((r.status_code, r.json()['language'], r.json()['formats']), (201, 'fr', ['phone']))
-        for bad in ({'topic': 'primary-enter-marks'}, {'topic': 'nope'},
+        TutorialTopic.objects.create(slug='not-built-yet', level='secondary', title_en='x', title_fr='x', status='planned')
+        for bad in ({'topic': 'not-built-yet'}, {'topic': 'nope'},
                     {'topic': 'secondary-setup-school', 'language': 'de'},
                     {'topic': 'secondary-setup-school', 'formats': ['tv']}):
             self.assertEqual(self.client.post(BASE + 'jobs/', bad, format='json').status_code, 400, bad)

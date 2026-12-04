@@ -39,7 +39,7 @@ def _safe(label):
 
 
 @_safe('fees')
-def seed_fees(school, students, academic_year, people) -> int:
+def seed_fees(school, students, academic_year, people, prefix: str = 'DEMO') -> int:
     from apps.fees.models import FeeStructure, Payment
     structures = {}
     for klass in {s.school_class for s in students if s.school_class_id}:
@@ -57,14 +57,14 @@ def seed_fees(school, students, academic_year, people) -> int:
         fs = structures.get(st.school_class_id)
         if fs is None:
             continue
-        ref = f'DEMO-PAY-{i + 1:04d}'
+        ref = f'{prefix}-PAY-{i + 1:04d}'
         if Payment.objects.filter(reference_number=ref).exists():
             continue
         part = fs.amount if i % 3 else fs.amount / 2
         Payment.objects.create(
             school=school, payer=st.user, student=st, fee_structure=fs, bursar=people.get('BURSAR'), amount=part, currency='XAF',
             payment_method=methods[i % len(methods)], reference_number=ref, status='confirmed',
-            payment_date=today - datetime.timedelta(days=(i * 3) % 28), confirmed_at=timezone.now(), receipt_number=f'DEMO-RC-{i + 1:04d}')
+            payment_date=today - datetime.timedelta(days=(i * 3) % 28), confirmed_at=timezone.now(), receipt_number=f'{prefix}-RC-{i + 1:04d}')
         made += 1
     return made
 

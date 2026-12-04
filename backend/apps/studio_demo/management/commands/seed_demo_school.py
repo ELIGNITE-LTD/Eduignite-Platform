@@ -195,4 +195,11 @@ def seed() -> dict:
     school.student_count = Student.objects.filter(school=school).count()
     school.teacher_count = len(teachers)
     school.save(update_fields=['student_count', 'teacher_count'])
-    return {'school': school.name, 'students': len(made), 'classes': len(classes)}
+    summary = {'school': school.name, 'students': len(made), 'classes': len(classes)}
+    try:    # the primary demo school sits beside the secondary one; a problem there never stops the secondary seed
+        from apps.studio_demo import primary
+        summary['primary'] = primary.seed(DEMO_PASSWORD, ACADEMIC_YEAR)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger(__name__).exception('Primary demo school failed; continuing')
+    return summary

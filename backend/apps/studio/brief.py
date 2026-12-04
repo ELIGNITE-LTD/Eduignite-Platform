@@ -236,7 +236,12 @@ HAND_WRITTEN = [
 ]
 
 
-PEOPLE_ACTIVITIES = {'secondary-manage-students', 'secondary-manage-staff'}   # these overlap the setup flow's "people" chapter
+LEVEL_WORDS = {
+    'basic': ['primary', 'primaire', 'nursery', 'maternelle', 'basic education', 'education de base', 'class teacher', 'enseignant de la classe', 'head teacher', 'directeur'],
+    'nursery': ['nursery', 'maternelle', 'preschool', 'pre-school'],
+}
+HAND_WRITTEN_SLUGS = {h['slug'] for h in HAND_WRITTEN}
+PEOPLE_ACTIVITIES = {'secondary-manage-students', 'secondary-manage-staff', 'primary-manage-pupils'}   # these overlap the setup flow's "people" chapter
 
 
 def match_activities(include: str, exclude: str = '') -> list:
@@ -250,6 +255,11 @@ def match_activities(include: str, exclude: str = '') -> list:
                 score = max(score, 2 if ' ' in kw.strip() else 1)    # a phrase is a stronger signal than a single word
         if score:
             hits.append((score, e))
+    # a request that names a kind of school gets that kind of school's tutorials; otherwise the secondary ones
+    wanted = ('primary', 'nursery') if _has(include, LEVEL_WORDS['basic']) else ('secondary',)
+    if _has(include, LEVEL_WORDS['nursery']):
+        wanted = ('nursery',) + (('primary',) if not _has(include, ['primary', 'primaire']) else ())
+    hits = [h for h in hits if h[1].get('level', 'secondary') in wanted or h[1]['slug'] in HAND_WRITTEN_SLUGS and 'secondary' in wanted]
     hits.sort(key=lambda h: (-h[0], h[1]['order']))
     return hits
 
@@ -342,7 +352,7 @@ def interpret(prompt: str, *, language: str = 'auto', formats=None, duration_min
     setup_hit = [cid for cid, kws in CHAPTER_KEYWORDS.items() if cid != 'people' and _has(include, kws)]
     people_words = _has(include, CHAPTER_KEYWORDS['people'])
     top_hits = [h for h in hits if h[0] == hits[0][0]] if hits else []
-    if hits and not setup_hit and not _has(include, WHOLE_WORDS) and (len(top_hits) == 1 or not (people_words and all(h[1]['slug'] in PEOPLE_ACTIVITIES for h in top_hits))):
+    if hits and (not setup_hit or hits[0][0] >= 2) and not _has(include, WHOLE_WORDS) and (len(top_hits) == 1 or not (people_words and all(h[1]['slug'] in PEOPLE_ACTIVITIES for h in top_hits))):
         plan = _activity_plan(plan, hits, languages, ui_language)
         return _finish(plan, prompt, ui_language)
 
