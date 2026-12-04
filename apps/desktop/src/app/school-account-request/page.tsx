@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { useToast } from "@/hooks/use-toast";
@@ -46,27 +45,12 @@ type RequestForm = {
   subsystem: string;
   ownership: string;
   address: string;
-  student_count: string;
-  teacher_count: string;
   current_system: string;
   fee_collection: string;
   internet_access: string;
   preferred_language: string;
   preferred_start: string;
 };
-
-const MODULES = [
-  "Student records & admissions",
-  "Attendance",
-  "Marks, report cards & transcripts",
-  "Fees, receipts & payments",
-  "Timetable",
-  "Parent communication & announcements",
-  "Library",
-  "Staff & payroll",
-  "Online / live classes",
-  "Works fully offline (no internet)",
-];
 
 const ownerships = [
   ["private", "Private"],
@@ -91,8 +75,6 @@ const initialForm: RequestForm = {
   subsystem: "",
   ownership: "",
   address: "",
-  student_count: "",
-  teacher_count: "",
   current_system: "",
   fee_collection: "",
   internet_access: "",
@@ -112,9 +94,6 @@ export default function SchoolAccountRequestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [consent, setConsent] = useState(false);
-  const [modules, setModules] = useState<string[]>([]);
-  const toggleModule = (name: string) =>
-    setModules((prev) => (prev.includes(name) ? prev.filter((m) => m !== name) : [...prev, name]));
   const [step, setStep] = useState(0);
   const platformLogo = resolvePlatformLogoUrl(platformSettings.logo);
   const platformName = platformSettings.name || "EduIgnite";
@@ -145,13 +124,13 @@ export default function SchoolAccountRequestPage() {
 
 
   // One short step at a time: only what matters to set a school up. Each step must be filled before "Next".
-  const STEPS = ["About you", "Your school", "Type of school", "Size and today", "What you need"];
+  const STEPS = ["About you", "Your school", "Type of school", "Your school today", "Getting started"];
   const filled = (...keys: (keyof RequestForm)[]) => keys.every((key) => String(form[key] ?? "").trim() !== "");
   const stepReady = [
     filled("full_name", "occupation", "email", "whatsapp_number"),
     filled("school_name", "principal_name", "region", "division", "sub_division", "address"),
     filled("education_category", "subsystem") && (form.education_category !== "secondary" || filled("school_type")),
-    filled("student_count", "teacher_count"),
+    true,
     filled("preferred_language") && consent,
   ];
   const lastStep = STEPS.length - 1;
@@ -164,19 +143,14 @@ export default function SchoolAccountRequestPage() {
     if (!stepReady.every(Boolean)) return;
     setIsSubmitting(true);
     try {
-      const num = (v: string) => (v.trim() === "" ? null : Number(v));
       await ordersService.createOrder({
         ...form,
-        student_count: num(form.student_count),
-        teacher_count: num(form.teacher_count),
-        modules_interest: modules,
         message,
         referral_code: referralCode,
       });
       setSubmitted(true);
       setStep(0);
       setForm(initialForm);
-      setModules([]);
       setConsent(false);
       toast({
         title: "Request submitted",
@@ -364,14 +338,6 @@ export default function SchoolAccountRequestPage() {
 
                 {step === 3 ? (
                   <>
-                    <div className="space-y-2">
-                      <Label htmlFor="student-count">Number of students</Label>
-                      <Input id="student-count" required type="number" min={1} value={form.student_count} onChange={(event) => updateForm("student_count", event.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="teacher-count">Number of teachers / staff</Label>
-                      <Input id="teacher-count" required type="number" min={1} value={form.teacher_count} onChange={(event) => updateForm("teacher_count", event.target.value)} />
-                    </div>
                     <div className="space-y-2 md:col-span-2">
                       <Label htmlFor="internet-access">Internet at the school</Label>
                       <Select value={form.internet_access} onValueChange={(value) => updateForm("internet_access", value)}>
@@ -396,17 +362,6 @@ export default function SchoolAccountRequestPage() {
 
                 {step === 4 ? (
                   <>
-                    <fieldset className="md:col-span-2 space-y-3">
-                      <legend className="text-sm font-medium">What do you want EduIgnite to do for the school?</legend>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {MODULES.map((name) => (
-                          <label key={name} className="flex items-center gap-2 rounded-xl border p-3 text-sm">
-                            <input type="checkbox" className="h-4 w-4 accent-[#264D73]" checked={modules.includes(name)} onChange={() => toggleModule(name)} />
-                            {name}
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
                     <div className="space-y-2">
                       <Label htmlFor="preferred-language">Language for our emails and onboarding</Label>
                       <Select value={form.preferred_language} onValueChange={(value) => updateForm("preferred_language", value)}>
@@ -429,10 +384,6 @@ export default function SchoolAccountRequestPage() {
                           <SelectItem value="exploring">Just exploring</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
-                    <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="message">What should we know before contacting you? (optional)</Label>
-                      <Textarea id="message" value={form.message} onChange={(event) => updateForm("message", event.target.value)} placeholder="Example: We are a bilingual secondary school and want to digitize fees, report cards and parent follow-up." />
                     </div>
                     <label htmlFor="request-consent" className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground md:col-span-2">
                       <input
