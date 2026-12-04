@@ -71,6 +71,23 @@ Environment of the engine: `STUDIO_DEMO_FRONTEND_URL`, `STUDIO_DEMO_API_URL`, `S
 4. Make sure the demo data has what the flow needs (`apps/studio_demo/management/commands/seed_demo_school.py`).
 5. Run `run_job` locally against a demo stack. The dry run tells you the exact step that fails. Selectors are written to work in both languages (`css:` is the most stable; text alternatives such as `Add|Ajouter`).
 
+## Tutorials for every activity (the catalog)
+
+Besides the hand-written tutorials (school setup, teacher marks, principal report cards), every other page of the platform has a
+generated tutorial: `backend/studio_engine/topics/activities.py` holds `CATALOG`, one entry per activity (who uses it, which page,
+what it is for, three or four things to point at, in English and French, and the words people use to ask for it). `build()` turns an
+entry into an ordinary `Topic` (sign in as that role, open the page, walk down it), so recording, narration and compression are the
+same engine. To add an activity, add one entry and a data migration that seeds it (copy `0010_seed_higher_education.py`: it updates every
+catalog entry, so it is safe to repeat).
+
+Each kind of school is recorded in its own demo school, because the menu differs: the secondary school (`DEMO-ADMIN`, `DEMO-TEACHER`...),
+the primary and nursery school (`DEMO-P-*`, `apps/studio_demo/primary.py`) and the university (`DEMO-H-*`, `apps/studio_demo/higher.py`).
+`seed_demo_school` creates all three; a failure in the second or third never stops the first.
+
+A free-text request is matched to activities by `brief.match_activities`: naming a primary school, nursery or university words chooses that
+school kind, otherwise the secondary school is used; a phrase beats a single word; several activities queue one video each per language.
+The hand-started workflow stage `request-samples` queues three English samples (primary marks, higher results, nursery ratings).
+
 ## Tests
 
 ```bash
