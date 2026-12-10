@@ -86,7 +86,11 @@ def apply_subjects(school, classes, items) -> dict:
                     level=klass.name,
                 )
                 _, made = ClassSubject.objects.get_or_create(
-                    school_class=klass, subject=subject, defaults={'type': _subject_type(item.get('type'))},
+                    school_class=klass, subject=subject,
+                    defaults={
+                        'type': _subject_type(item.get('type')),
+                        'coefficient': basic_setup.class_coefficient_for(school, subject, item.get('coefficient')),
+                    },
                 )
                 touched[subject.id] = subject
                 created += 1 if made else 0
@@ -110,7 +114,7 @@ def copy_subjects(source, targets, *, with_teachers=False) -> dict:
                 continue
             created = existing = 0
             for link in links:
-                defaults = {'type': link.type}
+                defaults = {'type': link.type, 'coefficient': link.coefficient}
                 if with_teachers:
                     defaults['teacher'] = link.teacher
                 _, made = ClassSubject.objects.get_or_create(

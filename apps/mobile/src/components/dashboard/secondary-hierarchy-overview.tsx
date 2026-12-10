@@ -18,7 +18,6 @@ import { useI18n } from "@/lib/i18n-context";
 import { useRoleLabel } from "@/lib/role-labels";
 import { useSchoolSettings } from "@/lib/hooks/useSchools";
 import { schoolsService } from "@/lib/api/services/schools.service";
-import { gradesService } from "@/lib/api/services/grades.service";
 import { hierarchyHubService, type SecondaryStep } from "@/lib/api/services/hierarchy-hub.service";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import type { HierarchyClass, HierarchyClassSubject, HierarchySubSchool, User } from "@/lib/api/types";
@@ -76,7 +75,8 @@ export function SecondaryHierarchyOverview({ schoolId, sections, classes, links,
   const [classDlg, setClassDlg] = useState<{ item: HierarchyClass | null; name: string; section: string; cycle: Cycle } | null>(null);
   const [subjectDlg, setSubjectDlg] = useState<{ klass: HierarchyClass; text: string; coef: string; type: "mandatory" | "optional"; from: string; withTeachers: boolean; also: string[] } | null>(null);
   const [teacherDlg, setTeacherDlg] = useState<{ subjectId: string; name: string; teacher: string; classIds: string[]; picked: string[] } | null>(null);
-  const [coefDlg, setCoefDlg] = useState<{ subjectId: string; name: string; value: string; used: number } | null>(null);
+  // The coefficient of one subject in one class (its class-subject link); other classes keep theirs.
+  const [coefDlg, setCoefDlg] = useState<{ link: HierarchyClassSubject; name: string; className: string; value: string } | null>(null);
   const [quickDlg, setQuickDlg] = useState<{ section: string; language: "en" | "fr"; cycles: Cycle[] } | null>(null);
 
   const refresh = async () => {
@@ -205,7 +205,10 @@ export function SecondaryHierarchyOverview({ schoolId, sections, classes, links,
     if (!coefDlg) return;
     const value = Number(coefDlg.value);
     if (!(value > 0)) return toast({ variant: "destructive", title: en ? "Coefficient must be above 0" : "Le coefficient doit être supérieur à 0" });
-    const ok = await run(() => gradesService.updateSubject(coefDlg.subjectId, { coefficient: value } as never), en ? "Coefficient saved" : "Coefficient enregistré", coefDlg.name);
+    const { link } = coefDlg;
+    const ok = await run(() => schoolsService.updateHierarchySubject(link.id, {
+      school_class: link.school_class, subject: link.subject, type: link.type, coefficient: String(value), school_id: schoolId,
+    }), en ? "Coefficient saved" : "Coefficient enregistré", `${coefDlg.name} - ${coefDlg.className}`);
     if (ok) setCoefDlg(null);
   };
 
@@ -303,7 +306,7 @@ export function SecondaryHierarchyOverview({ schoolId, sections, classes, links,
                 {usesCoefficients ? (
                   <button type="button" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-800 hover:bg-sky-50"
                     title={en ? "Change coefficient" : "Changer le coefficient"}
-                    onClick={() => l.subject && setCoefDlg({ subjectId: l.subject, name: l.subject_name || "", value: String(Number(l.coefficient ?? 1)), used: links.filter((x) => x.subject === l.subject).length })}>
+                    onClick={() => l.subject && setCoefDlg({ link: l, name: l.subject_name || "", className: l.class_name || c.name, value: String(Number(l.coefficient ?? 1)) })}>
                     {en ? "Coef" : "Coef"} x{Number(l.coefficient ?? 1)}
                   </button>
                 ) : null}
@@ -572,8 +575,8 @@ export function SecondaryHierarchyOverview({ schoolId, sections, classes, links,
       <Dialog open={Boolean(coefDlg)} onOpenChange={(o) => !o && setCoefDlg(null)}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black text-primary">{en ? "Coefficient" : "Coefficient"}: {coefDlg?.name}</DialogTitle>
-            <DialogDescription>{en ? `The coefficient belongs to the subject, so it changes in all ${coefDlg?.used ?? 1} class(es) that offer it.` : `Le coefficient appartient à la matière : il change dans les ${coefDlg?.used ?? 1} classe(s) qui l'offrent.`}</DialogDescription>
+            <DialogTitle className="text-xl font-black text-primary">{en ? "Coefficient" : "Coefficient"}: {coefDlg?.name} - {coefDlg?.className}</DialogTitle>
+            <DialogDescription>{en ? `Changes the coefficient for ${coefDlg?.className ?? "this class"} only. Other classes that offer ${coefDlg?.name ?? "the subject"} keep their own.` : `Change le coefficient pour ${coefDlg?.className ?? "cette classe"} seulement. Les autres classes qui offrent ${coefDlg?.name ?? "la matière"} gardent le leur.`}</DialogDescription>
           </DialogHeader>
           <Input type="number" min="0.01" step="0.01" value={coefDlg?.value ?? ""} onChange={(e) => setCoefDlg((p) => p && { ...p, value: e.target.value })} />
           <div className="flex gap-2">

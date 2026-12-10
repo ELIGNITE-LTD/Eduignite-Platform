@@ -931,7 +931,11 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
     sub_school = serializers.SerializerMethodField()
     subject_name = serializers.CharField(required=False, allow_blank=True)
     subject_code = serializers.CharField(required=False, allow_blank=True, write_only=True)
-    coefficient = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal('0.01'), write_only=True)
+    # This class's coefficient for the subject. Writing it changes this class only;
+    # the other classes that offer the subject keep theirs.
+    coefficient = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal('0.01'), write_only=True, required=False,
+    )
     teacher_name = serializers.CharField(source='teacher.get_full_name', read_only=True)
 
     class Meta:
@@ -976,7 +980,7 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         subject_name = instance.subject.name if instance.subject_id else ''
         subject_code = instance.subject.code if instance.subject_id else ''
-        coefficient = str(instance.subject.coefficient) if instance.subject_id else ''
+        coefficient = str(instance.effective_coefficient) if instance.subject_id else ''
         teacher_name = instance.teacher.get_full_name() if instance.teacher_id else ''
         data['subject_name'] = subject_name
         data['subject_code'] = subject_code
@@ -1007,7 +1011,7 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'teacher': 'Teacher must be selected from academic staff.'})
         if not subject and not subject_name and not subject_code:
             raise serializers.ValidationError({'subject_name': 'Provide a subject name or select an existing subject.'})
-        if coefficient is None:
+        if coefficient is None and self.instance is None:
             raise serializers.ValidationError({'coefficient': 'Coefficient is required.'})
         return attrs
 
@@ -1023,21 +1027,16 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
             return ''
         return re.sub(r'[^A-Z0-9_-]+', '', raw)
 
-    def _resolve_subject(self, school, school_class, validated_data):
+    def _resolve_subject(self, school, school_class, validated_data, coefficient=None):
+        """Find or create the school's subject. An existing subject's coefficient is never
+        changed here: it is shared by every class, and a class sets its own on the link."""
         subject = validated_data.get('subject')
         subject_name = (validated_data.pop('subject_name', '') or '').strip()
         subject_code = self._normalize_subject_code(validated_data.pop('subject_code', ''))
-        coefficient = validated_data.pop('coefficient', None)
         if subject:
-            updates = []
-            if coefficient is not None and subject.coefficient != coefficient:
-                subject.coefficient = coefficient
-                updates.append('coefficient')
             if validated_data.get('teacher') and subject.teacher_id != validated_data.get('teacher').id:
                 subject.teacher = validated_data.get('teacher')
-                updates.append('teacher')
-            if updates:
-                subject.save(update_fields=updates)
+                subject.save(update_fields=['teacher'])
             return subject
 
         existing = None
@@ -1046,15 +1045,9 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
         if not existing and subject_name:
             existing = Subject.objects.filter(school=school, name__iexact=subject_name).first()
         if existing:
-            updates = []
-            if coefficient is not None and existing.coefficient != coefficient:
-                existing.coefficient = coefficient
-                updates.append('coefficient')
             if validated_data.get('teacher') and existing.teacher_id != validated_data.get('teacher').id:
                 existing.teacher = validated_data.get('teacher')
-                updates.append('teacher')
-            if updates:
-                existing.save(update_fields=updates)
+                existing.save(update_fields=['teacher'])
             return existing
 
         code_seed = subject_code or self._build_subject_code(subject_name)
@@ -1069,10 +1062,24 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
             name=subject_name,
             code=code,
             level=school_class.name,
-            coefficient=coefficient,
+            coefficient=coefficient if coefficient is not None else Decimal('1.00'),
             teacher=validated_data.get('teacher'),
             is_active=True,
         )
+
+    @staticmethod
+    def _class_coefficient(link, coefficient):
+        """The value to store on ``link`` so its class uses ``coefficient``.
+
+        Resending the value the class already uses changes nothing (so saving a
+        teacher does not pin the coefficient), and the subject's own value is
+        stored as empty so the class simply follows the subject."""
+        if coefficient is None:
+            return link.coefficient
+        coefficient = Decimal(str(coefficient))
+        if coefficient == link.effective_coefficient:
+            return link.coefficient
+        return None if coefficient == Decimal(str(link.subject.coefficient)) else coefficient
 
     def _sync_subject_metadata(self, subject):
         from apps.grades.relationships import sync_subject_metadata
@@ -1082,7 +1089,8 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         school = self.context['school']
         school_class = validated_data['school_class']
-        subject = self._resolve_subject(school, school_class, validated_data)
+        coefficient = validated_data.pop('coefficient', None)
+        subject = self._resolve_subject(school, school_class, validated_data, coefficient=coefficient)
         validated_data['subject'] = subject
         class_subject, _ = ClassSubject.objects.update_or_create(
             school_class=validated_data['school_class'],
@@ -1092,20 +1100,36 @@ class ClassSubjectSerializer(serializers.ModelSerializer):
                 'type': validated_data.get('type', ClassSubject.SubjectType.MANDATORY),
             },
         )
+        class_coefficient = self._class_coefficient(class_subject, coefficient)
+        if class_coefficient != class_subject.coefficient:
+            class_subject.coefficient = class_coefficient
+            class_subject.save(update_fields=['coefficient', 'modified'])
         self._sync_subject_metadata(subject)
         return class_subject
 
     def update(self, instance, validated_data):
         school = self.context['school']
         school_class = validated_data.get('school_class', instance.school_class)
+        coefficient = validated_data.pop('coefficient', None)
         if (
             validated_data.get('subject')
             or (validated_data.get('subject_name') or '').strip()
             or self._normalize_subject_code(validated_data.get('subject_code'))
-            or 'coefficient' in validated_data
         ):
-            validated_data['subject'] = self._resolve_subject(school, school_class, validated_data)
+            validated_data['subject'] = self._resolve_subject(school, school_class, validated_data, coefficient=coefficient)
+        else:
+            validated_data.pop('subject_name', None)
+            validated_data.pop('subject_code', None)
+        previous_subject_id = instance.subject_id
         instance = super().update(instance, validated_data)
+        subject_changed = instance.subject_id != previous_subject_id
+        if subject_changed:
+            # A class's coefficient belongs to the subject it was set for.
+            instance.coefficient = None
+        class_coefficient = self._class_coefficient(instance, coefficient)
+        if subject_changed or class_coefficient != instance.coefficient:
+            instance.coefficient = class_coefficient
+            instance.save(update_fields=['coefficient', 'modified'])
         self._sync_subject_metadata(instance.subject)
         return instance
 

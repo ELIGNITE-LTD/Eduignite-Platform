@@ -16,6 +16,7 @@ from .models import (
     ReportCardPublication,
 )
 from .assessment_config import get_assessment_config
+from .coefficients import ClassCoefficients
 from .sequence_defaults import TERM_NUMBER_BY_SETTING
 from apps.students import api as students_api
 from apps.students.serializers import StudentListSerializer
@@ -85,12 +86,21 @@ class SubjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Teacher must be selected from academic staff.')
         return value
 
+    def update(self, instance, validated_data):
+        previous = Decimal(str(instance.coefficient))
+        instance = super().update(instance, validated_data)
+        if 'coefficient' in validated_data and Decimal(str(instance.coefficient)) != previous:
+            # This is the school-wide subject editor: a new coefficient here is for every
+            # class that offers the subject. One class is changed on its class-subject link.
+            instance.class_links.exclude(coefficient=None).update(coefficient=None)
+        return instance
+
 
 class StudentSubjectEnrollmentSerializer(serializers.ModelSerializer):
     subject = serializers.UUIDField(source='class_subject.subject_id', read_only=True)
     subject_name = serializers.CharField(source='class_subject.subject.name', read_only=True)
     subject_code = serializers.CharField(source='class_subject.subject.code', read_only=True)
-    coefficient = serializers.DecimalField(source='class_subject.subject.coefficient', max_digits=5, decimal_places=2, read_only=True)
+    coefficient = serializers.DecimalField(source='class_subject.effective_coefficient', max_digits=5, decimal_places=2, read_only=True)
     teacher = serializers.UUIDField(source='class_subject.teacher_id', read_only=True)
     teacher_name = serializers.CharField(source='class_subject.teacher.name', read_only=True)
     school_class = serializers.UUIDField(source='class_subject.school_class_id', read_only=True)
@@ -303,7 +313,7 @@ class GradeSerializer(serializers.ModelSerializer):
     student_admission = serializers.CharField(source='student.admission_number', read_only=True)
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     subject_code = serializers.CharField(source='subject.code', read_only=True)
-    coefficient = serializers.DecimalField(source='subject.coefficient', max_digits=5, decimal_places=2, read_only=True)
+    coefficient = serializers.SerializerMethodField()
     school_class_name = serializers.CharField(source='school_class.name', read_only=True)
     grade_letter = serializers.SerializerMethodField()
     teacher_name = serializers.CharField(source='teacher.get_full_name', read_only=True)
@@ -323,6 +333,11 @@ class GradeSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'school_class', 'school_class_name', 'class_name_snapshot', 'created', 'modified']
         validators = []
+
+    def get_coefficient(self, obj):
+        """The coefficient the mark's class uses for its subject (formatted like a DecimalField: '2.00')."""
+        lookup = self.context.setdefault('_class_coefficients', ClassCoefficients())
+        return '{:f}'.format(lookup.get(obj.subject, obj.school_class_id).quantize(Decimal('0.01')))
 
     def get_grade_letter(self, obj):
         cache = self.context.setdefault('_assessment_configs', {})

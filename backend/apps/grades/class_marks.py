@@ -194,7 +194,7 @@ def build_grid(user, school_class, term, academic_year=None):
             present = [v for v in (ca, exam) if v is not None]
             subject_average = (sum(present, Decimal('0')) / len(present)) if present else None
             if subject_average is not None:
-                coefficient = config.coefficient(cs.subject)
+                coefficient = config.coefficient(cs.subject, class_subject=cs)
                 weighted += subject_average * coefficient
                 total_coefficient += coefficient
             cells[str(cs.subject_id)] = {
@@ -248,7 +248,7 @@ def build_grid(user, school_class, term, academic_year=None):
                 'class_subject_id': str(cs.id),
                 'name': cs.subject.name,
                 'code': cs.subject.code,
-                'coefficient': _num(config.coefficient(cs.subject)),
+                'coefficient': _num(config.coefficient(cs.subject, class_subject=cs)),
             }
             for cs in class_subjects
         ],

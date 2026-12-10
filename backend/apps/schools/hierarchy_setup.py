@@ -160,6 +160,19 @@ def _coefficient_for(school, requested) -> Decimal:
     return value if value > 0 else Decimal('1.00')
 
 
+def class_coefficient_for(school, subject, requested):
+    """Coefficient to store on a new class link for ``subject``; None means the class follows the subject.
+
+    The subject's own coefficient is shared by every class, so a class that asks
+    for a different value keeps it on its own link instead of changing the subject."""
+    from apps.grades.assessment_config import get_assessment_config
+
+    if requested in (None, '') or not get_assessment_config(school.id).use_coefficients:
+        return None
+    value = _coefficient_for(school, requested)
+    return None if value == Decimal(str(subject.coefficient)) else value
+
+
 def resolve_subject(school, *, name, code='', coefficient=None, fallback_code=None, level=''):
     """Find (by name, then code) or create the school's subject. Returns ``(subject, created)``."""
     from apps.grades.models import Subject
@@ -193,7 +206,10 @@ def link_subjects(school, school_class, items) -> dict:
             school, name=item.get('name'), code=item.get('code', ''), coefficient=item.get('coefficient'),
             fallback_code=item.get('code') if item.get('fallback') else None, level=school_class.name,
         )
-        _, made = ClassSubject.objects.get_or_create(school_class=school_class, subject=subject)
+        _, made = ClassSubject.objects.get_or_create(
+            school_class=school_class, subject=subject,
+            defaults={'coefficient': class_coefficient_for(school, subject, item.get('coefficient'))},
+        )
         if made:
             created += 1
         else:
@@ -228,7 +244,8 @@ def copy_class_subjects(school, source, targets) -> dict:
             created = existing = 0
             for link in links:
                 _, made = ClassSubject.objects.get_or_create(
-                    school_class=target, subject=link.subject, defaults={'type': link.type},
+                    school_class=target, subject=link.subject,
+                    defaults={'type': link.type, 'coefficient': link.coefficient},
                 )
                 created += 1 if made else 0
                 existing += 0 if made else 1

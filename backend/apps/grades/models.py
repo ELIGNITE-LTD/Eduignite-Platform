@@ -54,6 +54,13 @@ class ClassSubject(TimeStampedModel):
         choices=SubjectType.choices,
         default=SubjectType.MANDATORY,
     )
+    coefficient = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="This class's coefficient for the subject. Empty means the subject's own coefficient.",
+    )
 
     class Meta:
         ordering = ['school_class__name', 'subject__name']
@@ -65,6 +72,13 @@ class ClassSubject(TimeStampedModel):
 
     def __str__(self):
         return f'{self.subject.name} - {self.school_class.name}'
+
+    @property
+    def effective_coefficient(self):
+        """The coefficient this class uses: its own, else the subject's."""
+        from .coefficients import link_coefficient
+
+        return link_coefficient(self)
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

@@ -33,6 +33,7 @@ from .utils import (
 )
 from .relationships import sync_student_subject_enrollments
 from .assessment_config import get_assessment_config
+from .coefficients import ClassCoefficients
 from .sequence_defaults import (
     configure_cameroon_calendar_for_school,
     ensure_cameroon_sequences_for_school,
@@ -661,11 +662,9 @@ class GradeViewSet(viewsets.ModelViewSet):
         weighted_total = Decimal('0.00')
         coefficient_total = Decimal('0.00')
         config = get_assessment_config(grades[0].school_id) if grades else None
+        lookup = ClassCoefficients()
         for grade in grades:
-            coefficient = (
-                Decimal(str(grade.subject.coefficient or 1))
-                if config is None or config.use_coefficients else Decimal('1.00')
-            )
+            coefficient = config.coefficient(grade.subject, grade.school_class_id, lookup=lookup)
             weighted_total += Decimal(str(grade.score)) * coefficient
             coefficient_total += coefficient
         if coefficient_total <= 0:
@@ -852,7 +851,7 @@ class GradeViewSet(viewsets.ModelViewSet):
             'subject_id': str(link.subject_id),
             'subject_name': link.subject.name,
             'subject_code': link.subject.code,
-            'coefficient': float(link.subject.coefficient),
+            'coefficient': float(link.effective_coefficient),
             'type': link.type,
         }
 
@@ -2020,9 +2019,12 @@ class GradeViewSet(viewsets.ModelViewSet):
             .order_by('sequence__academic_year', 'sequence__term')
         )
 
-        # scores[cycle][level_token][subject_name][term] -> [scores]; coefficient per subject
+        # scores[cycle][level_token][subject_name][term] -> [scores]; coefficient per subject and level,
+        # since each class can weigh a subject differently.
         data = {'first': {}, 'second': {}}
         coefficients = {}
+        level_coefficients = {}
+        lookup = ClassCoefficients()
         current_class = student.school_class.name if student.school_class_id else (student.student_class or '')
         for grade in grades:
             class_name = grade.class_name_snapshot or (grade.school_class.name if grade.school_class_id else '') or current_class
@@ -2031,7 +2033,9 @@ class GradeViewSet(viewsets.ModelViewSet):
                 continue
             level = data[cycle].setdefault(token, {})
             subject_name = grade.subject.name
-            coefficients[subject_name] = float(grade.subject.coefficient)
+            coefficient = float(lookup.get(grade.subject, grade.school_class_id))
+            coefficients[subject_name] = coefficient
+            level_coefficients[(cycle, token, subject_name)] = coefficient
             terms = level.setdefault(subject_name, {1: [], 2: [], 3: []})
             term = int(grade.sequence.term or 0)
             if term in (1, 2, 3):
@@ -2068,7 +2072,7 @@ class GradeViewSet(viewsets.ModelViewSet):
                 for row in rows:
                     cell = row['cells'].get(lvl['label'])
                     if cell and cell['ann'] is not None:
-                        coef = float(row['coefficient'] or 1)
+                        coef = float(level_coefficients.get((cycle, lvl['token'], row['subject'])) or row['coefficient'] or 1)
                         total += cell['ann'] * coef
                         coef_total += coef
                 annual[lvl['label']] = round(total / coef_total, 2) if coef_total else None
@@ -2559,6 +2563,7 @@ class GradeViewSet(viewsets.ModelViewSet):
         ).distinct().order_by('user__name')
 
         results = []
+        lookup = ClassCoefficients()
         for student in students:
             if request.user.role == 'TEACHER':
                 subject_grades = Grade.objects.filter(
@@ -2574,7 +2579,7 @@ class GradeViewSet(viewsets.ModelViewSet):
                 weighted_total = Decimal('0.00')
                 coefficient_total = Decimal('0.00')
                 for grade in subject_grades:
-                    coefficient = Decimal(str(grade.subject.coefficient))
+                    coefficient = lookup.get(grade.subject, grade.school_class_id)
                     weighted_total += Decimal(str(grade.score)) * coefficient
                     coefficient_total += coefficient
                 avg = (weighted_total / coefficient_total).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if coefficient_total else Decimal('0.00')
