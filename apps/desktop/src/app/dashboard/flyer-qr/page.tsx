@@ -85,7 +85,7 @@ export default function FounderFlyerQrPage() {
             Flyer QR Generator
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Generate a scannable QR code for printed flyers. The QR opens a public EduIgnite page where school leaders can understand the platform and request their school account.
+            Generate a scannable QR code for printed flyers. The QR opens a public EduIgnite page where school leaders can understand the platform and host their school on EduIgnite.
           </p>
         </div>
         <Button asChild variant="outline" className="h-11 rounded-xl font-bold">
@@ -167,7 +167,7 @@ export default function FounderFlyerQrPage() {
             </div>
             <div className="flex flex-col justify-center">
               <p className="text-xs font-black uppercase tracking-[0.2em] text-secondary">Scan to onboard your school</p>
-              <h2 className="mt-2 text-3xl font-black leading-tight text-primary">Request your EduIgnite school account</h2>
+              <h2 className="mt-2 text-3xl font-black leading-tight text-primary">Host your school on EduIgnite</h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 A secure digital school platform for Cameroon secondary schools: administration, fees, attendance, examinations, report cards, parents, students, staff, and executive support in one system.
               </p>
