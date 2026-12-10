@@ -1,5 +1,25 @@
+import base64
+import binascii
+import re
+
 from rest_framework import serializers
 from .models import Order
+
+# The optional proof-of-school document: small, and only types the office can open.
+DOCUMENT_MAX_BYTES = 5 * 1024 * 1024
+DOCUMENT_TYPES = {
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+_DATA_URL = re.compile(r'^data:(?P<mime>[\w.+-]+/[\w.+-]+);base64,(?P<payload>[A-Za-z0-9+/=\s]+)$')
+SECTIONS_BY_LEVEL = {
+    'secondary': {'general', 'technical', 'commercial'},
+    'basic': {'nursery', 'primary'},
+}
 
 
 class OrderListSerializer(serializers.ModelSerializer):
@@ -7,7 +27,12 @@ class OrderListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'full_name', 'school_name', 'email', 'whatsapp_number', 'status',
+        # Everything the founder office reads at a glance. The document itself
+        # stays on the detail endpoint so the list never carries megabytes.
+        fields = ['id', 'full_name', 'occupation', 'school_name', 'email', 'whatsapp_number', 'status',
+                  'region', 'division', 'sub_division', 'town', 'address', 'message', 'principal_name',
+                  'education_category', 'school_type', 'subsystem', 'internet_access', 'institution_type',
+                  'sections', 'preferred_language', 'document_name',
                   'processed_by_name', 'processed_at', 'created_at']
 
 
@@ -20,7 +45,8 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         fields = ['id', 'full_name', 'occupation', 'school_name', 'whatsapp_number', 'email',
                   'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'status', 'processed_by',
                   'processed_by_name', 'processed_at', 'notes', 'created_at', 'updated_at',
-                  'referral_code', 'referred_by_name']
+                  'referral_code', 'referred_by_name',
+                  'town', 'sections', 'institution_type', 'document_name', 'document_type', 'document_data']
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):
@@ -29,11 +55,14 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     referral_code = serializers.CharField(
         max_length=12, required=False, allow_blank=True, write_only=True
     )
+    # The optional document, sent as a data URL ("data:application/pdf;base64,...").
+    document = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = Order
         fields = ['full_name', 'occupation', 'school_name', 'whatsapp_number', 'email',
-                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'referral_code']
+                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'referral_code',
+                  'town', 'sections', 'institution_type', 'document_name', 'document']
 
     def _one_of(self, value, allowed, label):
         value = (value or '').strip().lower()
@@ -69,10 +98,68 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Send a list of module names.')
         return [str(v)[:40] for v in value][:30]
 
+    def validate_institution_type(self, value):
+        return self._one_of(value, {'institute', 'university'}, 'Institution type')
+
+    def validate_sections(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError('Send a list of sections.')
+        allowed = set().union(*SECTIONS_BY_LEVEL.values())
+        cleaned = []
+        for item in value:
+            item = str(item).strip().lower()
+            if item not in allowed:
+                raise serializers.ValidationError(f'Sections must be among: {", ".join(sorted(allowed))}.')
+            if item not in cleaned:
+                cleaned.append(item)
+        return cleaned
+
+    def validate_document(self, value):
+        """Decode the data URL once here so a bad or oversized file is refused before anything is saved."""
+        value = (value or '').strip()
+        if not value:
+            return None
+        match = _DATA_URL.match(value)
+        if not match:
+            raise serializers.ValidationError('Send the document as a base64 data URL.')
+        mime = match.group('mime').lower()
+        if mime not in DOCUMENT_TYPES:
+            raise serializers.ValidationError('The document must be a PDF, an image (JPG, PNG, WEBP) or a Word file.')
+        payload = re.sub(r'\s+', '', match.group('payload'))
+        # Base64 is 4 characters per 3 bytes, so oversized files are refused before decoding them.
+        if len(payload) * 3 // 4 > DOCUMENT_MAX_BYTES + 3:
+            raise serializers.ValidationError('The document must be 5 MB or smaller.')
+        try:
+            raw = base64.b64decode(payload, validate=True)
+        except (binascii.Error, ValueError):
+            raise serializers.ValidationError('The document could not be read. Choose the file again.')
+        if not raw:
+            raise serializers.ValidationError('The document is empty.')
+        if len(raw) > DOCUMENT_MAX_BYTES:
+            raise serializers.ValidationError('The document must be 5 MB or smaller.')
+        return {'type': mime, 'data': f'data:{mime};base64,{payload}'}
+
+    def validate(self, attrs):
+        level = attrs.get('education_category') or ''
+        sections = attrs.get('sections') or []
+        allowed = SECTIONS_BY_LEVEL.get(level)
+        if sections and allowed is not None and not set(sections) <= allowed:
+            raise serializers.ValidationError({'sections': f'For this level, sections must be among: {", ".join(sorted(allowed))}.'})
+        if attrs.get('institution_type') and level and level != 'higher':
+            raise serializers.ValidationError({'institution_type': 'Only higher education schools are institutes or universities.'})
+        return attrs
+
     def create(self, validated_data):
         from apps.users.referrals import resolve_referrer
 
         code = (validated_data.pop('referral_code', '') or '').strip().upper()
+        document = validated_data.pop('document', None)
+        if document:
+            validated_data['document_type'] = document['type']
+            validated_data['document_data'] = document['data']
+            validated_data['document_name'] = (validated_data.get('document_name') or 'document')[:255]
+        else:
+            validated_data['document_name'] = ''
         order = Order(**validated_data)
         order.referral_code = code
         # A code that matches nobody is still worth keeping: the link may be
