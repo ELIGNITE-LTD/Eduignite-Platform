@@ -183,7 +183,7 @@ const SECTIONS: LegalSection[] = [
             ["Fapshi", "Takes mobile money payments made to EduIgnite", "Cameroon"],
             ["Cloudinary", "Hosts some images shown on the website", "United States"],
             ["Telegram", "Carries your conversation with the EduIgnite AI bot, if you use it", "Worldwide"],
-            ["YouTube and Vimeo", "Play a video, only after you press play", "Worldwide"],
+            ["YouTube and Vimeo", "Play a video, when it comes into view on a page", "Worldwide"],
             ["Jitsi Meet", "Runs a live class, when a teacher uses a Jitsi link", "Worldwide"],
           ]}
         />

@@ -123,7 +123,7 @@ export function CtaBand({
           href="/school-account-request"
           className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[15px] font-bold text-[#12314d] transition-transform hover:-translate-y-0.5"
         >
-          Request a school account <ArrowRight className="h-4 w-4" aria-hidden />
+          Host your school on EduIgnite <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
         <Link
           href="/schools"

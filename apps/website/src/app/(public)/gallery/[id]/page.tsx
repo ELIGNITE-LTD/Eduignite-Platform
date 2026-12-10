@@ -1,4 +1,3 @@
-import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +7,7 @@ import { JsonLd } from "@/components/public/json-ld";
 import { Section } from "@/components/public/sections";
 import { GalleryTile } from "@/components/public/content-cards";
 import { fetchGallery, toEmbedUrl, type GalleryItem } from "@/lib/public-site";
-import { VideoEmbed } from "@/components/public/video-embed";
+import { VideoEmbed } from "@/components/shared/video-embed";
 import {
   absoluteUrl,
   breadcrumbSchema,
@@ -145,11 +144,7 @@ export default async function GalleryStoryPage({ params }: { params: Promise<{ i
             <div className="mt-6 overflow-hidden rounded-[1.75rem] bg-black shadow-[0_32px_64px_-24px_rgba(0,0,0,0.6)]">
               {isVideo ? (
                 <div className="relative aspect-video">
-                  {embed ? (
-                    <VideoEmbed url={item.url} title={item.title} />
-                  ) : (
-                    <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-contain" /><CompressVideoButton url={item.url} /></div>
-                  )}
+                  <VideoEmbed url={item.url} title={item.title} />
                 </div>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element

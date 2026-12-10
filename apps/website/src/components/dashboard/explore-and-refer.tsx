@@ -131,7 +131,7 @@ export function ExploreAndRefer() {
   const link = referral.data?.link ?? "";
 
   const message = link
-    ? `I use EduIgnite to run our school - student records, attendance, marks, report cards and fees, and it keeps working when the internet does not. If you would like it for your school, request an account here: ${link}`
+    ? `I use EduIgnite to run our school - student records, attendance, marks, report cards and fees, and it keeps working when the internet does not. If you would like it for your school, host your school on EduIgnite here: ${link}`
     : "";
 
   async function copyLink() {

@@ -138,7 +138,7 @@ export default function SchoolAccountRequestPage() {
 
       <section className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-black tracking-tight text-primary sm:text-4xl">Request a school account</h1>
+          <h1 className="text-3xl font-black tracking-tight text-primary sm:text-4xl">Host your school on EduIgnite</h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
             Fill this form with your official school information. The request goes directly to the EduIgnite
             founder office, which will review it and contact you.

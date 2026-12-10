@@ -44,7 +44,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { resolvePlatformLogoUrl } from "@/lib/platform-brand";
 import { CommunityHeader } from "@/components/layout/community-header";
-import { VideoEmbed } from "@/components/public/video-embed";
+import { VideoEmbed } from "@/components/shared/video-embed";
 
 const ALL_VOICES: any[] = [];
 

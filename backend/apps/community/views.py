@@ -131,7 +131,9 @@ class CommunityBlogViewSet(viewsets.ModelViewSet):
         return [permissions.IsAuthenticated(), guard]
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        # Editing goes through the same checks as writing: title, content, media
+        # only - never the publication flag, the slug or the view count.
+        if self.action in ('create', 'update', 'partial_update'):
             return CommunityBlogCreateSerializer
         elif self.action == 'retrieve' or self.action == 'view':
             return CommunityBlogDetailSerializer
@@ -169,6 +171,16 @@ class CommunityBlogViewSet(viewsets.ModelViewSet):
         self.perform_create(serializer)
         detail_serializer = CommunityBlogDetailSerializer(serializer.instance, context={'request': request})
         return Response(detail_serializer.data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        """Edit a post (its author, or a holder of the Log posts / Community module) and return the full record."""
+        partial = kwargs.pop('partial', False)
+        blog = self.get_object()
+        serializer = self.get_serializer(blog, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        detail = self.get_queryset().get(pk=blog.pk)
+        return Response(CommunityBlogDetailSerializer(detail, context={'request': request}).data)
 
     @action(detail=True, methods=['post'])
     def publish(self, request, pk=None):

@@ -86,7 +86,7 @@ export async function SiteFooter() {
           <p className="text-xs font-black uppercase tracking-[0.18em] text-[#67D0E4]">Get started</p>
           <ul className="mt-4 space-y-2.5 text-sm text-white/70">
             <li><Link href="/login" className="hover:text-white">Login</Link></li>
-            <li><Link href="/school-account-request" className="hover:text-white">Request a school account</Link></li>
+            <li><Link href="/school-account-request" className="hover:text-white">Host your school on EduIgnite</Link></li>
             <li><Link href="/download" className="hover:text-white">Download the apps</Link></li>
           </ul>
         </div>

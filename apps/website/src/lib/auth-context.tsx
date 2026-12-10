@@ -15,6 +15,7 @@ import { announcementsService } from "@/lib/api/services/announcements.service";
 import { setTokens, clearTokens } from "@/lib/api/client";
 import { normalizePlatformSettings, normalizeUser } from "@/lib/api/normalizers";
 import { resolveMediaUrl } from "@/lib/media";
+import type { CommunityBlog as SavedCommunityBlog } from "@/lib/api/types";
 import {
   normalizeTutorialLinksRecord,
   type TutorialLinkTargets,
@@ -253,7 +254,10 @@ interface AuthContextType {
   addTestimony: (testimony: Omit<Testimony, "id" | "status" | "createdAt">) => Promise<void>;
   approveTestimony: (id: string) => Promise<void>;
   deleteTestimony: (id: string) => Promise<void>;
-  addCommunityBlog: (blog: Omit<CommunityBlog, "id" | "createdAt">) => Promise<void>;
+  /** Writes a post, publishes it, and returns the saved record (with its id and slug). */
+  addCommunityBlog: (blog: Omit<CommunityBlog, "id" | "createdAt">) => Promise<SavedCommunityBlog>;
+  /** Edits a post (published or not) and returns the saved record. */
+  updateCommunityBlog: (id: string, changes: Partial<Pick<CommunityBlog, "title" | "image" | "video_url" | "paragraphs">>) => Promise<SavedCommunityBlog>;
   deleteCommunityBlog: (id: string) => Promise<void>;
   addFeedback: (feedback: Omit<Feedback, "id" | "status" | "createdAt">) => Promise<void>;
   resolveFeedback: (id: string) => Promise<void>;
@@ -896,6 +900,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     setCommunityBlogs((prev) => [mapCommunityBlogRecord(published), ...prev]);
+    return published;
+  };
+
+  const updateCommunityBlog = async (
+    id: string,
+    changes: Partial<Pick<CommunityBlog, "title" | "image" | "video_url" | "paragraphs">>,
+  ) => {
+    const saved = await communityService.updateBlog(id, changes);
+    setCommunityBlogs((prev) => prev.map((b) => (b.id === id ? mapCommunityBlogRecord(saved) : b)));
+    return saved;
   };
 
   const deleteCommunityBlog = async (id: string) => {
@@ -1073,6 +1087,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         approveTestimony,
         deleteTestimony,
         addCommunityBlog,
+        updateCommunityBlog,
         deleteCommunityBlog,
         addFeedback,
         resolveFeedback,

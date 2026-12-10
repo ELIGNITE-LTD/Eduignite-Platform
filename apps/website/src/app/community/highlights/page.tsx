@@ -1,6 +1,5 @@
 "use client";
 
-import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import { useEffect, useState } from "react";
 import { Heart, ImageIcon, MessageCircle, Send, Sparkles, Video } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -14,7 +13,7 @@ import { CommunityHeader } from "@/components/layout/community-header";
 import { cn } from "@/lib/utils";
 import { resolveMediaUrl } from "@/lib/media";
 import { useToast } from "@/hooks/use-toast";
-import { VideoEmbed } from "@/components/public/video-embed";
+import { VideoEmbed } from "@/components/shared/video-embed";
 
 export default function CommunityHighlightsPage() {
   const { publicEvents, user } = useAuth();
@@ -22,8 +21,6 @@ export default function CommunityHighlightsPage() {
   const [events, setEvents] = useState(publicEvents);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
-  const isDirectVideoSource = (value?: string | null) =>
-    !!value && (value.startsWith("data:video/") || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(value));
 
   useEffect(() => {
     setEvents(publicEvents);
@@ -93,20 +90,7 @@ export default function CommunityHighlightsPage() {
               <Card key={event.id} className="overflow-hidden rounded-[3rem] border-none bg-white shadow-2xl transition-all duration-500 hover:shadow-primary/5">
                 <div className="relative aspect-video overflow-hidden bg-slate-900">
                   {event.type === "video" ? (
-                    isDirectVideoSource(event.url) ? (
-                      <>
-                        <video
-                          src={event.url}
-                          className="h-full w-full object-cover"
-                          controls
-                          playsInline
-                          preload="metadata"
-                        />
-                        <CompressVideoButton url={event.url} />
-                      </>
-                    ) : (
-                      <VideoEmbed url={event.url} title={event.title} />
-                    )
+                    <VideoEmbed url={event.url} title={event.title} fit="cover" />
                   ) : (
                     <img src={event.url} alt={event.title} className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
                   )}

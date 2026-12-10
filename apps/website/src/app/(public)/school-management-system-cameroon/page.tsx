@@ -314,7 +314,7 @@ export default function SchoolManagementSystemCameroonPage() {
               href="/school-account-request"
               className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[15px] font-bold text-[#12314d] transition-transform hover:-translate-y-0.5"
             >
-              Request a school account
+              Host your school on EduIgnite
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

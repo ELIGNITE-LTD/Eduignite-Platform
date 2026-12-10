@@ -1,9 +1,7 @@
-import { CompressVideoButton } from "@/components/shared/compress-video-button";
 import Link from "next/link";
 import { ArrowRight, Play, Quote, Star } from "lucide-react";
 import type { BlogSummary, GalleryItem, Testimonial } from "@/lib/public-site";
-import { toEmbedUrl } from "@/lib/public-site";
-import { VideoEmbed } from "./video-embed";
+import { VideoEmbed } from "@/components/shared/video-embed";
 
 /* Each content type gets its own card language, so a reader can tell at a
  * glance which kind of thing they are looking at:
@@ -175,17 +173,11 @@ export function BlogCard({ post }: { post: BlogSummary }) {
 }
 
 export function GalleryTile({ item }: { item: GalleryItem }) {
-  const embed = item.type === "video" ? toEmbedUrl(item.url) : null;
-
   if (item.type === "video") {
     return (
       <figure className="group overflow-hidden rounded-[1.5rem] border border-slate-200 bg-black shadow-sm transition-all duration-300 hover:shadow-xl">
         <div className="relative aspect-video">
-          {embed ? (
-            <VideoEmbed url={item.url} title={item.title} />
-          ) : (
-            <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-cover" /><CompressVideoButton url={item.url} /></div>
-          )}
+          <VideoEmbed url={item.url} title={item.title} fit="cover" />
         </div>
         <figcaption className="bg-white p-5">
           <p className="text-sm font-black text-[#12314d]">{item.title}</p>
@@ -238,15 +230,10 @@ export function GalleryTile({ item }: { item: GalleryItem }) {
 
 /** Large embedded explainer video, used on the home page. */
 export function VideoFeature({ item }: { item: GalleryItem }) {
-  const embed = toEmbedUrl(item.url);
   return (
     <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-black shadow-2xl">
       <div className="relative aspect-video">
-        {embed ? (
-          <VideoEmbed url={item.url} title={item.title} />
-        ) : (
-          <div className="relative h-full w-full"><video src={item.url} controls preload="metadata" className="h-full w-full object-cover" /><CompressVideoButton url={item.url} /></div>
-        )}
+        <VideoEmbed url={item.url} title={item.title} fit="cover" />
       </div>
     </div>
   );

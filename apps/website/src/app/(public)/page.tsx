@@ -429,7 +429,7 @@ export default async function HomePage() {
               href="/school-account-request"
               className="group inline-flex items-center gap-2 rounded-2xl border border-white/25 px-6 py-3.5 text-base font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10"
             >
-              Request a school account
+              Host your school on EduIgnite
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>

@@ -124,13 +124,20 @@ class CommunityBlogCreateSerializer(serializers.ModelSerializer):
         fields = ['title', 'image', 'video_url', 'paragraphs']
 
     def validate(self, data):
-        if not isinstance(data.get('paragraphs', []), list):
-            raise serializers.ValidationError("paragraphs must be a list of strings")
-        if not data.get('title', '').strip():
-            raise serializers.ValidationError({'title': 'A strategic log title is required.'})
-        data['paragraphs'] = [str(paragraph).strip() for paragraph in data.get('paragraphs', []) if str(paragraph).strip()]
-        if not data['paragraphs']:
-            raise serializers.ValidationError({'paragraphs': 'At least one content paragraph is required.'})
+        # Creating needs everything; editing (PATCH) checks only what it sends.
+        editing_part = bool(self.partial)
+        if 'title' in data or not editing_part:
+            title = (data.get('title') or '').strip()
+            if not title:
+                raise serializers.ValidationError({'title': 'A strategic log title is required.'})
+            data['title'] = title
+        if 'paragraphs' in data or not editing_part:
+            paragraphs = data.get('paragraphs', [])
+            if not isinstance(paragraphs, list):
+                raise serializers.ValidationError({'paragraphs': 'paragraphs must be a list of strings'})
+            data['paragraphs'] = [str(paragraph).strip() for paragraph in paragraphs if str(paragraph).strip()]
+            if not data['paragraphs']:
+                raise serializers.ValidationError({'paragraphs': 'At least one content paragraph is required.'})
         return data
 
     def create(self, validated_data):

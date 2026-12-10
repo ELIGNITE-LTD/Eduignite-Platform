@@ -75,6 +75,16 @@ class Order(TimeStampedModel):
         blank=True,
         related_name='referred_orders',
     )
+    # The school account created from this request with the founder's
+    # "Create school account" button. Set once; it is what stops a second click
+    # (or a second founder) from creating the same school twice.
+    school = models.ForeignKey(
+        'schools.School',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='account_requests',
+    )
 
     class Meta:
         ordering = ['-created_at']

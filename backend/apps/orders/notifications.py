@@ -228,8 +228,9 @@ def _text(*lines):
     return '\n'.join(line for line in lines if line)
 
 
-def _schools_link():
-    return email_service._front_end_url('/dashboard/schools?status=pending')
+def _requests_link():
+    # School account requests, each with its "Create school account" button.
+    return email_service._front_end_url('/dashboard/support')
 
 
 def _login_link():
@@ -247,12 +248,12 @@ def _notify_executives(key_prefix, rows, school_name, kind_en):
         f'A new {kind_en} is waiting for your review.',
         'Une nouvelle demande est en attente de votre examen.',
         rows,
-        button=('Open pending schools', _schools_link()),
+        button=('Open the request', _requests_link()),
     )
     text = _text(
         f'A new {kind_en} is waiting for review: {_clean(school_name)}.',
         *[f'{label}: {_clean(value, 200)}' for label, value in rows if value],
-        f'Review: {_schools_link()}',
+        f'Review: {_requests_link()}',
         'Une nouvelle demande est en attente de votre examen.',
     )
     for email in recipients:
@@ -324,9 +325,17 @@ def send_order_received(order_id):
 
 
 def send_order_processed(order_id):
-    order = Order.objects.filter(pk=order_id).first()
+    order = Order.objects.select_related('school').filter(pk=order_id).first()
     if not order or order.status != 'processed':
         return
+    school = order.school
+    if school and (school.email or '').strip().lower() == (order.email or '').strip().lower():
+        # Created with "Create school account": this address already receives
+        # the school's welcome email, with the matricule and the activation guide.
+        return
+    rows = [('School / Ecole', _clean(order.school_name))]
+    if school and school.matricule:
+        rows.append(('Login matricule / Matricule', _clean(school.matricule, 60)))
     html = _page(
         'Your school account is ready / Votre compte est pret',
         f'Hello {_clean(order.full_name)}, your EduIgnite school account for {_clean(order.school_name)} '
@@ -336,7 +345,7 @@ def send_order_processed(order_id):
         f'Bonjour {_clean(order.full_name)}, le compte EduIgnite de {_clean(order.school_name)} a ete cree. '
         'Votre matricule et les premieres etapes de connexion sont envoyes a l\'adresse officielle de '
         'l\'ecole. Connectez-vous avec votre matricule, ou utilisez "Mot de passe oublie" pour en choisir un nouveau.',
-        [('School / Ecole', _clean(order.school_name))],
+        rows,
         button=('Open EduIgnite login', _login_link()),
     )
     text = _text(

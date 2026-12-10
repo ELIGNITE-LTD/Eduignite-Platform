@@ -9,7 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Count
+from django.db.models import Count, F
 from .models import Order
 from .serializers import (
     OrderListSerializer, OrderDetailSerializer,
@@ -28,6 +28,23 @@ REFERRAL_REWARD_XAF = 20000
 def _can_manage_orders(user):
     """School-account requests are worked from the Support and Schools modules."""
     return user_has_any_module(user, ORDER_MODULES)
+
+
+def _can_create_schools(user):
+    """Creating a school from a request is the founders' "Add school" power: executives with the Schools module."""
+    return bool(getattr(user, 'is_platform_executive', False)) and user_has_module(user, 'schools')
+
+
+def _school_summary(school):
+    return {
+        'id': school.pk,
+        'name': school.name,
+        'short_name': school.short_name,
+        'matricule': school.matricule,
+        'email': school.email,
+        'principal': school.principal,
+        'status': school.status,
+    }
 
 
 class IsExecutiveOrReadOnly(permissions.BasePermission):
@@ -56,7 +73,11 @@ class OrderViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if _can_manage_orders(user):
-            queryset = Order.objects.all()
+            # The school created from a request, without loading that school (logos are data URLs).
+            queryset = Order.objects.annotate(
+                linked_school_name=F('school__name'),
+                linked_school_matricule=F('school__matricule'),
+            )
             if self.action == 'list':
                 # Uploaded documents can be megabytes each; only the detail view needs them.
                 queryset = queryset.defer('document_data')
@@ -81,9 +102,11 @@ class OrderViewSet(viewsets.ModelViewSet):
         if self.action in ['list', 'retrieve']:
             if not _can_manage_orders(request.user):
                 self.permission_denied(request)
-        elif self.action in ['update', 'partial_update', 'destroy', 'process']:
+        elif self.action in ['update', 'partial_update', 'destroy', 'process', 'school_draft', 'create_school']:
             if not _can_manage_orders(request.user):
                 self.permission_denied(request)
+            if self.action in ('school_draft', 'create_school') and not _can_create_schools(request.user):
+                self.permission_denied(request, message='Creating a school needs the Schools module.')
         return super().check_permissions(request)
 
     @action(detail=True, methods=['post'])
@@ -98,6 +121,50 @@ class OrderViewSet(viewsets.ModelViewSet):
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['get'], url_path='school-draft')
+    def school_draft(self, request, pk=None):
+        """The school that "Create school account" would create from this request, for the founder to check."""
+        from .school_setup import EDITABLE_FIELDS, draft_from_order
+
+        order = self.get_object()
+        if order.school_id:
+            return Response({'already_created': True, 'school': _school_summary(order.school)})
+        return Response({'already_created': False, 'draft': draft_from_order(order), 'editable': list(EDITABLE_FIELDS)})
+
+    @action(detail=True, methods=['post'], url_path='create-school')
+    def create_school(self, request, pk=None):
+        """Create the school and its administrator account from this request, in one step.
+
+        Body (all optional, to correct the request): name, short_name,
+        principal, email, phone. The school gets its welcome email with the
+        administrator's matricule; the request is marked processed and the
+        requester is told. A second call answers 409 with the school already made.
+        """
+        from .school_setup import EDITABLE_FIELDS, SchoolAlreadyCreated, create_school_from_order
+
+        order = self.get_object()  # 404 for a request this user cannot see
+        changes = {k: request.data.get(k) for k in EDITABLE_FIELDS if k in request.data}
+        try:
+            order, school = create_school_from_order(order.pk, actor=request.user, changes=changes, request=request)
+        except SchoolAlreadyCreated as exc:
+            return Response(
+                {
+                    'detail': 'A school account was already created from this request.',
+                    'school': _school_summary(exc.school),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        order = self.get_queryset().get(pk=order.pk)
+        return Response(
+            {
+                'detail': f'{school.name} was created. Its welcome email, with the administrator matricule, '
+                          f'is on its way to {school.email}.',
+                'school': _school_summary(school),
+                'order': OrderDetailSerializer(order).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=False, methods=['get'], url_path='my-referral')
     def my_referral(self, request):

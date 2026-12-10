@@ -193,7 +193,7 @@ export const SITE_FAQ: Faq[] = [
   {
     question: "How does a school get started?",
     answer:
-      "Request a school account. The EduIgnite team sets up the school and its administrator, and the school then registers its classes, staff and students.",
+      "Host your school on EduIgnite. The EduIgnite team sets up the school and its administrator, and the school then registers its classes, staff and students.",
   },
 ];
 

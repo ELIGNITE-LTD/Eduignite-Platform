@@ -169,7 +169,7 @@ export const NAV_GROUPS = [
       { href: "/schools?level=primary", label: "Nursery & primary schools", desc: "Find a nursery or primary school" },
       { href: "/schools?level=secondary", label: "Secondary schools", desc: "Find a secondary school" },
       { href: "/universities", label: "Universities & higher institutions", desc: "Compare universities by programme, language and town" },
-      { href: "/school-account-request", label: "Request a school account", desc: "Bring your school onto EduIgnite" },
+      { href: "/school-account-request", label: "Host your school on EduIgnite", desc: "Bring your school onto EduIgnite" },
     ],
   },
   {
@@ -394,7 +394,7 @@ export const ROLES = [
 ];
 
 export const STEPS = [
-  { title: "Get your school account", desc: "Request an account and we set your school up on EduIgnite with your details and branding." },
+  { title: "Host your school", desc: "Host your school on EduIgnite and we set it up with your details and branding." },
   { title: "Download the apps", desc: "Install the Windows app for the office and the Android app for staff, students and parents." },
   { title: "Add your school", desc: "Register classes, subjects, staff and students, or let us help you import them." },
   { title: "Run your school", desc: "Take attendance, enter marks, print report cards, record fees and message families." },
@@ -665,7 +665,8 @@ export function fetchTestimonials(): Promise<Testimonial[]> {
 }
 
 export function fetchBlogPosts(): Promise<BlogSummary[]> {
-  return publicJson<BlogSummary[]>("/platform/public-blog/", []);
+  // A minute, so a post edited or deleted from the dashboard is soon right here too.
+  return publicJson<BlogSummary[]>("/platform/public-blog/", [], 60);
 }
 
 export function fetchGallery(): Promise<GalleryItem[]> {
@@ -725,7 +726,7 @@ export async function submitContactMessage(payload: {
 }
 
 export async function fetchBlogPost(slug: string): Promise<BlogPost | null> {
-  return publicJson<BlogPost | null>(`/platform/public-blog/${slug}/`, null);
+  return publicJson<BlogPost | null>(`/platform/public-blog/${slug}/`, null, 60);
 }
 
 /** Turn a YouTube/Vimeo link into something an <iframe> can embed. */
