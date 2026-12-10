@@ -1445,6 +1445,7 @@ export interface CommunityBlog {
   video_url?: string;
   paragraphs: string[];
   is_published?: boolean;
+  published_at?: string | null;
   slug?: string;
   view_count?: number;
   like_count?: number;
@@ -1555,9 +1556,61 @@ export interface Order {
   status: "pending" | "contacted" | "processed" | "rejected" | string;
   created_at?: string;
   createdAt?: Date;
+  /** The school created from this request with "Create school account", if any. */
+  school_id?: string | null;
+  school_created_name?: string | null;
+  school_matricule?: string | null;
 }
 
 export type OrderStats = PlatformStats;
+
+/** A school created from a request, as the create-school endpoints describe it. */
+export interface SchoolFromOrder {
+  id: string;
+  name: string;
+  short_name: string;
+  matricule: string;
+  email: string;
+  principal: string;
+  status: string;
+}
+
+/** What "Create school account" would create; name to phone can be corrected first. */
+export interface SchoolDraft {
+  name: string;
+  short_name: string;
+  principal: string;
+  email: string;
+  phone: string;
+  education_category: "basic" | "secondary" | "higher" | string;
+  basic_section?: "nursery" | "primary";
+  school_type: string;
+  subsystem: string;
+  region: string;
+  division: string;
+  sub_division: string;
+  city_village: string;
+  address: string;
+  location: string;
+  founded_year?: number | null;
+  status: string;
+}
+
+/** Either the draft (not created yet) or the school already created from the request. */
+export interface SchoolDraftResponse {
+  already_created: boolean;
+  draft?: SchoolDraft;
+  editable?: string[];
+  school?: SchoolFromOrder;
+}
+
+export type CreateSchoolFromOrderChanges = Partial<Pick<SchoolDraft, "name" | "short_name" | "principal" | "email" | "phone">>;
+
+export interface CreateSchoolFromOrderResponse {
+  detail: string;
+  school: SchoolFromOrder;
+  order: Order;
+}
 
 export interface CreateOrderRequest {
   full_name: string;

@@ -66,7 +66,7 @@ export function ReferralProgramme() {
   const currency = data?.currency ?? "XAF";
 
   const message = link
-    ? `Hello. I use EduIgnite to run our school - student records, attendance, marks, report cards and fees, and it keeps working when the internet does not.\n\nIf you would like it for your school, request an account here: ${link}`
+    ? `Hello. I use EduIgnite to run our school - student records, attendance, marks, report cards and fees, and it keeps working when the internet does not.\n\nIf you would like it for your school, host your school on EduIgnite here: ${link}`
     : "";
 
   if (isStudent) {
@@ -127,7 +127,7 @@ export function ReferralProgramme() {
           />
           <Step
             number={2}
-            title="They request an account"
+            title="They host their school"
             body="Your link opens the school account request form with you already recorded as the person who sent them. They do not have to type a code."
           />
           <Step

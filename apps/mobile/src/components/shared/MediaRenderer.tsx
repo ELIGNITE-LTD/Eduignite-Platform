@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { CompressVideoButton } from "@/components/shared/compress-video-button";
+import { VideoEmbed } from "@/components/shared/video-embed";
+import { parseVideoLink } from "@/lib/video-links";
 
 interface MediaRendererProps {
   imageUrl?: string | null;
@@ -11,36 +12,10 @@ interface MediaRendererProps {
   aspectClassName?: string;
 }
 
-const getYouTubeEmbed = (url: string) => {
-  try {
-    const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) {
-      return `https://www.youtube-nocookie.com/embed/${parsed.pathname.replace("/", "")}`;
-    }
-    if (parsed.hostname.includes("youtube.com")) {
-      const videoId = parsed.searchParams.get("v") || parsed.pathname.split("/").filter(Boolean).pop();
-      return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}` : "";
-    }
-  } catch {
-    return "";
-  }
-  return "";
-};
-
-const getVimeoEmbed = (url: string) => {
-  try {
-    const parsed = new URL(url);
-    if (!parsed.hostname.includes("vimeo.com")) return "";
-    const videoId = parsed.pathname.split("/").filter(Boolean).pop();
-    return videoId ? `https://player.vimeo.com/video/${videoId}?dnt=1` : "";
-  } catch {
-    return "";
-  }
-};
-
-const isDirectVideo = (url: string) =>
-  /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url) || url.startsWith("data:video/");
-
+/**
+ * A post's media: its video when it has one (YouTube, Vimeo or an uploaded
+ * file, through the site's one video player), otherwise its picture.
+ */
 export function MediaRenderer({
   imageUrl,
   videoUrl,
@@ -50,36 +25,12 @@ export function MediaRenderer({
 }: MediaRendererProps) {
   const video = (videoUrl || "").trim();
   const image = (imageUrl || "").trim();
-  const youtube = video ? getYouTubeEmbed(video) : "";
-  const vimeo = video ? getVimeoEmbed(video) : "";
+  const link = video ? parseVideoLink(video) : null;
 
-  if (youtube || vimeo) {
+  if (link && link.kind !== "other") {
     return (
       <div className={`relative w-full overflow-hidden rounded-xl bg-slate-950 ${aspectClassName} ${className}`}>
-        <iframe
-          src={youtube || vimeo}
-          title={alt}
-          className="absolute inset-0 h-full w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-      </div>
-    );
-  }
-
-  if (video && isDirectVideo(video)) {
-    return (
-      <div className="relative">
-        <video
-          className={`w-full rounded-xl bg-slate-950 object-cover ${className}`}
-          controls
-          playsInline
-          preload="metadata"
-          poster={image || undefined}
-        >
-          <source src={video} />
-        </video>
-        <CompressVideoButton url={video} />
+        <VideoEmbed url={video} title={alt} poster={image || null} />
       </div>
     );
   }
@@ -88,6 +39,15 @@ export function MediaRenderer({
     return (
       <div className={`relative w-full overflow-hidden rounded-xl bg-slate-100 ${aspectClassName} ${className}`}>
         <Image src={image} alt={alt} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" unoptimized />
+      </div>
+    );
+  }
+
+  if (link) {
+    // A link to some other website: never framed, offered as a link.
+    return (
+      <div className={`relative w-full overflow-hidden rounded-xl bg-slate-950 ${aspectClassName} ${className}`}>
+        <VideoEmbed url={video} title={alt} />
       </div>
     );
   }

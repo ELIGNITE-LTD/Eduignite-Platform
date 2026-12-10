@@ -315,6 +315,8 @@ export const API = {
     STATS: '/orders/orders/stats/',
     FLYER_QR: '/orders/orders/flyer-qr/',
     MY_REFERRAL: '/orders/orders/my-referral/',
+    SCHOOL_DRAFT: (id: string) => `/orders/orders/${id}/school-draft/`,
+    CREATE_SCHOOL: (id: string) => `/orders/orders/${id}/create-school/`,
   },
   SUPPORT: {
     BASE: '/support/contributions/',

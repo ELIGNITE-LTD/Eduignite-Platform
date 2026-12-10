@@ -35,6 +35,7 @@ import { ordersService } from "@/lib/api/services/orders.service";
 import { supportService } from "@/lib/api/services/support.service";
 import { platformService } from "@/lib/api/services/platform.service";
 import { MessageSquare } from "lucide-react";
+import { CreateSchoolFromRequest } from "@/components/dashboard/create-school-from-request";
 
 const normalizeList = (payload: any) => {
   if (Array.isArray(payload)) return payload;
@@ -100,6 +101,8 @@ export default function SupportLedgerPage() {
   const { toast } = useToast();
 
   const isSuperAdmin = hasExecutiveModule(user as any, "support");
+  // "Create school account" on a request is the founders' "Add school" power.
+  const canCreateSchools = hasExecutiveModule(user as any, "schools");
 
   const {
     data: orders = [],
@@ -280,20 +283,26 @@ export default function SupportLedgerPage() {
                     </div>
                   )}
                 </CardContent>
-                {order.status !== "processed" && (
-                  <CardFooter className="bg-accent/10 px-6 py-4 border-t">
-                    <Button
-                      onClick={() => handleAdvanceOrder(order)}
-                      disabled={processOrderMutation.isPending}
-                      className="gap-2 bg-primary text-white font-bold"
-                    >
-                      {processOrderMutation.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4" />
-                      )}
-                      {order.status === "pending" ? "Mark as Contacted" : "Mark as Processed"}
-                    </Button>
+                {(order.status !== "processed" || order.school_id) && (
+                  <CardFooter className="bg-accent/10 px-6 py-4 border-t flex flex-wrap items-center gap-3">
+                    {(order.school_id || order.status === "pending" || order.status === "contacted") && (
+                      <CreateSchoolFromRequest order={order} canCreate={canCreateSchools} />
+                    )}
+                    {order.status !== "processed" && (
+                      <Button
+                        onClick={() => handleAdvanceOrder(order)}
+                        disabled={processOrderMutation.isPending}
+                        variant={canCreateSchools ? "outline" : "default"}
+                        className={cn("gap-2 font-bold", !canCreateSchools && "bg-primary text-white")}
+                      >
+                        {processOrderMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4" />
+                        )}
+                        {order.status === "pending" ? "Mark as Contacted" : "Mark as Processed"}
+                      </Button>
+                    )}
                   </CardFooter>
                 )}
               </Card>
