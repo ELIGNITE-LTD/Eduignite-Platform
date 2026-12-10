@@ -181,7 +181,7 @@ export function Hero({ stats }: { stats: PlatformStats | null }) {
                   className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full"
                   aria-hidden
                 />
-                Request a school account
+                Host your school on EduIgnite
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link

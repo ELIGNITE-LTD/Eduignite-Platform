@@ -3,29 +3,8 @@
 import { ExternalLink, PlayCircle, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-const getYouTubeVideoId = (url: string) => {
-  try {
-    const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) {
-      return parsed.pathname.replace("/", "");
-    }
-    if (parsed.hostname.includes("youtube.com")) {
-      if (parsed.pathname.startsWith("/embed/")) {
-        return parsed.pathname.split("/embed/")[1] || "";
-      }
-      return parsed.searchParams.get("v") || "";
-    }
-    return "";
-  } catch {
-    return "";
-  }
-};
-
-const getYouTubeEmbedUrl = (url: string) => {
-  const videoId = getYouTubeVideoId(url);
-  return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}` : "";
-};
+import { VideoEmbed } from "@/components/shared/video-embed";
+import { parseVideoLink } from "@/lib/video-links";
 
 interface TrainingPortalSpotlightProps {
   roleLabel: string;
@@ -34,9 +13,9 @@ interface TrainingPortalSpotlightProps {
 
 export function TrainingPortalSpotlight({ roleLabel, tutorialUrl }: TrainingPortalSpotlightProps) {
   const safeUrl = (tutorialUrl || "").trim();
-  const embedUrl = getYouTubeEmbedUrl(safeUrl);
+  const link = parseVideoLink(safeUrl);
 
-  if (!safeUrl || !embedUrl) {
+  if (!safeUrl || !link || (link.kind !== "youtube" && link.kind !== "vimeo")) {
     return null;
   }
 
@@ -53,14 +32,8 @@ export function TrainingPortalSpotlight({ roleLabel, tutorialUrl }: TrainingPort
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="overflow-hidden rounded-2xl border bg-slate-950">
-          <div className="aspect-video">
-            <iframe
-              src={embedUrl}
-              title="Training portal"
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+          <div className="relative aspect-video">
+            <VideoEmbed url={safeUrl} title={`Training portal for ${roleLabel.toLowerCase()}s`} />
           </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

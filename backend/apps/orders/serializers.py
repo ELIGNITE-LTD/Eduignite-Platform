@@ -22,7 +22,26 @@ SECTIONS_BY_LEVEL = {
 }
 
 
-class OrderListSerializer(serializers.ModelSerializer):
+class LinkedSchoolFields(serializers.Serializer):
+    """The school created from a request with "Create school account", if any."""
+
+    school_id = serializers.CharField(read_only=True, allow_null=True)
+    school_created_name = serializers.SerializerMethodField()
+    school_matricule = serializers.SerializerMethodField()
+
+    def _linked(self, obj, annotated, attr):
+        if hasattr(obj, annotated):
+            return getattr(obj, annotated)
+        return getattr(obj.school, attr) if obj.school_id else None
+
+    def get_school_created_name(self, obj):
+        return self._linked(obj, 'linked_school_name', 'name')
+
+    def get_school_matricule(self, obj):
+        return self._linked(obj, 'linked_school_matricule', 'matricule')
+
+
+class OrderListSerializer(LinkedSchoolFields, serializers.ModelSerializer):
     processed_by_name = serializers.CharField(source='processed_by.get_full_name', read_only=True)
 
     class Meta:
@@ -33,10 +52,11 @@ class OrderListSerializer(serializers.ModelSerializer):
                   'region', 'division', 'sub_division', 'town', 'address', 'message', 'principal_name',
                   'education_category', 'school_type', 'subsystem', 'internet_access', 'institution_type',
                   'sections', 'preferred_language', 'document_name',
-                  'processed_by_name', 'processed_at', 'created_at']
+                  'processed_by_name', 'processed_at', 'created_at',
+                  'school_id', 'school_created_name', 'school_matricule']
 
 
-class OrderDetailSerializer(serializers.ModelSerializer):
+class OrderDetailSerializer(LinkedSchoolFields, serializers.ModelSerializer):
     processed_by_name = serializers.CharField(source='processed_by.get_full_name', read_only=True)
     referred_by_name = serializers.CharField(source='referred_by.name', read_only=True, default=None)
 
@@ -46,7 +66,8 @@ class OrderDetailSerializer(serializers.ModelSerializer):
                   'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'status', 'processed_by',
                   'processed_by_name', 'processed_at', 'notes', 'created_at', 'updated_at',
                   'referral_code', 'referred_by_name',
-                  'town', 'sections', 'institution_type', 'document_name', 'document_type', 'document_data']
+                  'town', 'sections', 'institution_type', 'document_name', 'document_type', 'document_data',
+                  'school_id', 'school_created_name', 'school_matricule']
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):

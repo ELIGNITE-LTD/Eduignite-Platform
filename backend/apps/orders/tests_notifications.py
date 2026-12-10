@@ -45,7 +45,7 @@ class OrderEmailTests(APITestCase):
         to = sorted(call.kwargs['to_email'] for call in send.call_args_list)
         self.assertEqual(to, sorted(['ceo001@gmail.com', 'cto001@gmail.com', 'jane@school.org']))
         exec_mail = next(c.kwargs for c in send.call_args_list if c.kwargs['to_email'] == 'ceo001@gmail.com')
-        self.assertIn('/dashboard/schools?status=pending', exec_mail['html'])
+        self.assertIn('/dashboard/support', exec_mail['html'])
         self.assertIn('+237650000001', exec_mail['html'])
         self.assertIn('jane@school.org', exec_mail['html'])
         ack = next(c.kwargs for c in send.call_args_list if c.kwargs['to_email'] == 'jane@school.org')

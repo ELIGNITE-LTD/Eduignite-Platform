@@ -317,7 +317,7 @@ export default async function DownloadPage({ searchParams }: { searchParams: Sea
               },
               {
                 q: "How do I get an account?",
-                a: "Your school administrator creates accounts for staff, students and parents. If your school is not yet on EduIgnite, use “Request a school account”.",
+                a: "Your school administrator creates accounts for staff, students and parents. If your school is not yet on EduIgnite, use “Host your school on EduIgnite”.",
               },
               {
                 q: "Windows says the installer is not recognised. Is it safe?",
@@ -338,13 +338,13 @@ export default async function DownloadPage({ searchParams }: { searchParams: Sea
           <div className="mt-10 rounded-2xl bg-[#12314d] px-7 py-8 text-center">
             <p className="text-lg font-black text-white">Not on EduIgnite yet?</p>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-              Request an account for your school and we will set you up.
+              Host your school on EduIgnite and we will set you up.
             </p>
             <Link
               href="/school-account-request"
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#264D73] hover:bg-slate-50"
             >
-              Request a school account <ArrowRight className="h-4 w-4" />
+              Host your school on EduIgnite <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

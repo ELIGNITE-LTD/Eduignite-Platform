@@ -1,6 +1,6 @@
 "use client";
 
-import { CompressVideoButton } from "@/components/shared/compress-video-button";
+import { VideoEmbed } from "@/components/shared/video-embed";
 import { hasExecutiveModule } from "@/lib/executive-modules";
 import { useEffect, useRef, useState } from "react";
 import { isCEOCTO, isRestrictedRole, useAuth } from "@/lib/auth-context";
@@ -33,7 +33,6 @@ import {
   Wallet,
   Heart,
   BookOpen,
-  Video,
   Image as ImageIcon,
   GraduationCap,
   Link as LinkIcon,
@@ -126,9 +125,6 @@ export default function PlatformSettingsPage() {
       .join(" | ");
   };
 
-  const isUploadedVideoSource = (value?: string | null) => !!value && value.startsWith("data:video/");
-  const isDirectVideoSource = (value?: string | null) =>
-    !!value && (isUploadedVideoSource(value) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(value));
 
   useEffect(() => {
     if (!settings) return;
@@ -770,27 +766,7 @@ export default function PlatformSettingsPage() {
                     <Card key={event.id} className="border-none shadow-sm overflow-hidden bg-accent/10 flex flex-col group">
                       <div className="aspect-video relative bg-slate-900 overflow-hidden">
                         {event.type === "video" ? (
-                          isDirectVideoSource(event.url) ? (
-                            <>
-                              <video
-                                src={event.url}
-                                className="w-full h-full object-cover"
-                                controls
-                                muted
-                                playsInline
-                                preload="metadata"
-                              />
-                              <CompressVideoButton url={event.url} />
-                            </>
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <iframe src={event.url} className="w-full h-full pointer-events-none" title={event.title} />
-                              <div className="absolute inset-0 bg-black/40 flex items-center justify-center font-bold text-white uppercase text-[10px]">
-                                <Video className="w-4 h-4 mr-2" />
-                                VIDEO CONTENT
-                              </div>
-                            </div>
-                          )
+                          <VideoEmbed url={event.url} title={event.title} fit="cover" />
                         ) : (
                           <img src={event.url} alt={event.title} className="w-full h-full object-cover" />
                         )}

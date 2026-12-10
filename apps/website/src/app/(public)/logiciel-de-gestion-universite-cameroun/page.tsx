@@ -158,7 +158,7 @@ export default function LogicielUniversitePage() {
               href="/school-account-request"
               className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[15px] font-bold text-[#12314d] transition-transform hover:-translate-y-0.5"
             >
-              Demander un compte établissement
+              Héberger votre établissement sur EduIgnite
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

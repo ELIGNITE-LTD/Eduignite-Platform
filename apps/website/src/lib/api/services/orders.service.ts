@@ -7,6 +7,9 @@ import {
   CreateOrderRequest,
   PlatformStats,
   MyReferral,
+  SchoolDraftResponse,
+  CreateSchoolFromOrderChanges,
+  CreateSchoolFromOrderResponse,
 } from '../types';
 
 export const ordersService = {
@@ -40,6 +43,18 @@ export const ordersService = {
 
   async updateOrder(id: string, orderData: Partial<CreateOrderRequest> & { status?: string; notes?: string }): Promise<Order> {
     const { data } = await apiClient.post(API.ORDERS.PROCESS(id), orderData);
+    return data;
+  },
+
+  /** The school that "Create school account" would create from this request. */
+  async getSchoolDraft(id: string): Promise<SchoolDraftResponse> {
+    const { data } = await apiClient.get(API.ORDERS.SCHOOL_DRAFT(id));
+    return data;
+  },
+
+  /** Create the school and its administrator account from this request, in one step. */
+  async createSchoolFromOrder(id: string, changes: CreateSchoolFromOrderChanges = {}): Promise<CreateSchoolFromOrderResponse> {
+    const { data } = await apiClient.post(API.ORDERS.CREATE_SCHOOL(id), changes);
     return data;
   },
 

@@ -21,7 +21,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import timedelta
 
 from core.upload_validation import image_to_data_url, validate_image_upload
-from core.email_service import send_school_onboarding_email, send_staff_account_email
+from core.email_service import send_staff_account_email
 from apps.grades.models import ClassSubject
 from apps.students import api as students_api
 from apps.students.serializers import StudentCreateSerializer, StudentDetailSerializer
@@ -217,18 +217,12 @@ class SchoolViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         school = serializer.save()
-        try:
-            # A new school starts with everything its subscription includes, so
-            # it is usable immediately rather than arriving with no apps.
-            from apps.registry import api as registry_api
+        # A new school starts with everything its subscription includes, and
+        # its welcome email (see apps.schools.new_school).
+        from .new_school import install_default_apps, send_welcome_email
 
-            registry_api.install_defaults(school, by=request.user)
-        except Exception as exc:  # noqa: BLE001 - never block school creation
-            logger.warning("Default app install failed for %s: %s", school.id, exc)
-        try:
-            send_school_onboarding_email(school, getattr(school, 'principal_user', None))
-        except Exception as exc:
-            logger.warning("School onboarding email failed for %s: %s", school.id, exc)
+        install_default_apps(school, by=request.user)
+        send_welcome_email(school)
         response_data = SchoolDetailSerializer(school).data
         response_data['matricule'] = getattr(school, 'matricule', '')
         return Response(response_data, status=status.HTTP_201_CREATED)

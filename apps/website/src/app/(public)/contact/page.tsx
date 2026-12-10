@@ -48,13 +48,13 @@ export default async function ContactPage() {
               </span>
               <h2 className="mt-4 font-serif text-lg font-bold text-[#12314d]">Bring your school on board</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                Request an account and we will set your school up with its details, classes and administrator.
+                Host your school on EduIgnite and we will set it up with its details, classes and administrator.
               </p>
               <Link
                 href="/school-account-request"
                 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#264D73] hover:underline"
               >
-                Request a school account <ArrowRight className="h-4 w-4" />
+                Host your school on EduIgnite <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -88,14 +88,14 @@ export default async function ContactPage() {
       <Section surface="dark" className="text-center">
         <h2 className="font-serif text-[2rem] font-bold tracking-tight sm:text-[2.6rem]">Ready to get started?</h2>
         <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/70">
-          Download the apps today, or request an account for your school.
+          Download the apps today, or host your school on EduIgnite.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/download" className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-base font-bold text-[#12314d] shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#67D0E4]">
             Download the apps
           </Link>
           <Link href="/school-account-request" className="inline-flex items-center gap-2 rounded-2xl border border-white/25 px-6 py-3.5 text-base font-bold text-white hover:bg-white/10">
-            Request an account
+            Host your school
           </Link>
         </div>
       </Section>

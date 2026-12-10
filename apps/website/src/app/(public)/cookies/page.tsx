@@ -121,9 +121,9 @@ const SECTIONS: LegalSection[] = [
         <p>Some features load another company&rsquo;s service, and only when you use them:</p>
         <ul>
           <li>
-            <strong>Videos.</strong> A YouTube or Vimeo video loads only when you press its play button. We use
-            YouTube&rsquo;s privacy-enhanced player and Vimeo&rsquo;s do-not-track mode. Once a video plays, that service
-            may set its own cookies, under its own policy.
+            <strong>Videos.</strong> A YouTube or Vimeo video loads when it comes into view on the page, and starts
+            playing without sound. If your device is set to save data, it waits for you to press play instead. We use YouTube&rsquo;s privacy-enhanced player and Vimeo&rsquo;s do-not-track mode. Once a
+            video plays, that service may set its own cookies, under its own policy.
           </li>
           <li>
             <strong>Live classes.</strong> When a teacher&rsquo;s live class uses Jitsi Meet, joining it opens Jitsi,

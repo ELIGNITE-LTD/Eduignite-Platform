@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { fetchBlogPost, toEmbedUrl } from "@/lib/public-site";
-import { VideoEmbed } from "@/components/public/video-embed";
+import { fetchBlogPost } from "@/lib/public-site";
+import { isPlayableVideo } from "@/lib/video-links";
+import { VideoEmbed } from "@/components/shared/video-embed";
 import { absoluteImage } from "@/lib/public-schools";
 import { AuthorByline } from "@/components/public/content-cards";
 import { JsonLd } from "@/components/public/json-ld";
 import { articleSchema, breadcrumbSchema, pageMetadata, schemaGraph, toDescription } from "@/lib/seo";
 
-export const revalidate = 600;
+export const revalidate = 60; // edits and deletions from the dashboard show within a minute
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -46,7 +47,7 @@ export default async function BlogPostPage({ params }: Params) {
   const label = Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const embed = toEmbedUrl(post.video_url);
+  const hasVideo = isPlayableVideo(post.video_url);
   const path = `/blog/${post.slug || slug}`;
 
   return (
@@ -106,7 +107,7 @@ export default async function BlogPostPage({ params }: Params) {
           />
         )}
 
-        {embed && (
+        {hasVideo && (
           <div className="mb-10 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-black shadow-sm">
             <div className="relative aspect-video">
               <VideoEmbed url={post.video_url} title={post.title} />

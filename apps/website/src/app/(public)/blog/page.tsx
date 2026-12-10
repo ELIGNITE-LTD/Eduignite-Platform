@@ -15,7 +15,7 @@ const PAGE = {
 
 export const metadata: Metadata = pageMetadata(PAGE);
 
-export const revalidate = 600;
+export const revalidate = 60; // edits and deletions from the dashboard show within a minute
 
 export default async function BlogPage() {
   const posts = await fetchBlogPosts();
