@@ -39,6 +39,8 @@ interface SubjectRow {
   name: string;
   code: string;
   coefficient: string;
+  /** True when the classes do not all use the same coefficient for this subject. */
+  mixed: boolean;
   links: Array<{ linkId: string; classId: string }>;
 }
 
@@ -112,8 +114,10 @@ export function BasicSubjectsPage() {
         name: link.subject_name || "",
         code: link.subject_code || "",
         coefficient: String(link.coefficient ?? "1"),
+        mixed: false,
         links: [],
       };
+      if (Number(link.coefficient ?? 1) !== Number(row.coefficient)) row.mixed = true;
       row.links.push({ linkId: link.id, classId: link.school_class });
       byId.set(link.subject, row);
     }
@@ -198,7 +202,14 @@ export function BasicSubjectsPage() {
     setSaving(true);
     try {
       if (editing) {
-        await gradesService.updateSubject(editing.id, { name: trimmed, code: code.trim() ? code.trim().toUpperCase() : editing.code, coefficient: Number(coef) } as never);
+        // The coefficient is only sent when it was changed here: it then applies to every class of
+        // the subject, so a plain rename must not reset classes that set their own coefficient.
+        const coefficientChanged = Number(coef) !== Number(editing.coefficient);
+        await gradesService.updateSubject(editing.id, {
+          name: trimmed,
+          code: code.trim() ? code.trim().toUpperCase() : editing.code,
+          ...(coefficientChanged ? { coefficient: Number(coef) } : {}),
+        } as never);
         const have = new Map(editing.links.map((l) => [l.classId, l.linkId]));
         const toAdd = targetIds.filter((id) => !have.has(id));
         const toRemove = editing.links.filter((l) => !targetIds.includes(l.classId));
@@ -332,7 +343,7 @@ export function BasicSubjectsPage() {
                       <div className="min-w-0">
                         <p className="truncate text-xl font-black text-primary">{row.name}</p>
                         <p className="mt-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                          {row.code}{usesCoefficients ? ` - ${en ? "coef" : "coef"} ${Number(row.coefficient)}` : ""}
+                          {row.code}{usesCoefficients ? ` - ${en ? "coef" : "coef"} ${row.mixed ? (en ? "varies by class" : "varie selon la classe") : Number(row.coefficient)}` : ""}
                         </p>
                       </div>
                       <BookOpen className="h-5 w-5 shrink-0 text-secondary" />

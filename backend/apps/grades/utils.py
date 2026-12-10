@@ -2,7 +2,13 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db.models import Q, Avg
 from apps.students import api as students_api
 from .assessment_config import get_assessment_config
+from .coefficients import ClassCoefficients
 from .models import AssessmentArea, AssessmentRating, Grade, TermResult, Sequence
+
+
+def _grade_coefficient(config, grade, lookup, class_id=None):
+    """Weight of ``grade``: its class's coefficient for the subject (the report's class for older marks)."""
+    return config.coefficient(grade.subject, grade.school_class_id or class_id, lookup=lookup)
 
 
 def _resolve_class_scope(student, school_class=None, class_name=None):
@@ -49,11 +55,13 @@ def calculate_sequence_average(student, sequence, school_class=None, class_name=
         return Decimal('0.00')
 
     config = get_assessment_config(student.school)
+    class_id, _ = _resolve_class_scope(student, school_class, class_name)
+    lookup = ClassCoefficients()
     total_weighted = Decimal('0.00')
     total_coefficient = Decimal('0.00')
 
     for grade in grades:
-        coefficient = config.coefficient(grade.subject)
+        coefficient = _grade_coefficient(config, grade, lookup, class_id)
         score = Decimal(str(grade.score))
         total_weighted += score * coefficient
         total_coefficient += coefficient
@@ -94,10 +102,13 @@ def calculate_period_average(student, sequences, school_class=None, class_name=N
     ).select_related('subject')
     grades = _class_scoped_grades(grades, student, school_class, class_name)
 
+    class_id, _ = _resolve_class_scope(student, school_class, class_name)
+    lookup = ClassCoefficients()
     subject_scores = {}
     for grade in grades:
         bucket = subject_scores.setdefault(grade.subject_id, {
             'subject': grade.subject,
+            'coefficient': _grade_coefficient(config, grade, lookup, class_id),
             'scores': [],
         })
         bucket['scores'].append(Decimal(str(grade.score)))
@@ -108,7 +119,7 @@ def calculate_period_average(student, sequences, school_class=None, class_name=N
         scores = item['scores']
         if not scores:
             continue
-        coefficient = config.coefficient(item['subject'])
+        coefficient = item['coefficient']
         subject_average = sum(scores, Decimal('0.00')) / Decimal(len(scores))
         total_weighted += subject_average * coefficient
         total_coefficient += coefficient
@@ -571,8 +582,10 @@ def generate_report_card_data(student, sequence, school_class=None, class_name=N
     subject_positions = _subject_positions(student, [sequence.id], cohort_ids)
     subject_averages = _subject_class_averages([sequence.id], cohort_ids) if config.show_class_average else {}
 
+    class_id, _ = _resolve_class_scope(student, school_class, class_name)
+    lookup = ClassCoefficients()
     for grade in grades:
-        coefficient = config.coefficient(grade.subject)
+        coefficient = _grade_coefficient(config, grade, lookup, class_id)
         score = Decimal(str(grade.score))
         total_score += score * coefficient
         total_coefficient += coefficient
@@ -670,6 +683,8 @@ def generate_period_report_card_data(student, sequences, period_label, term=None
         evaluation_index_by_sequence[sequence.id] = _seen_in_term.get(sequence.term, 0)
         _seen_in_term[sequence.term] = _seen_in_term.get(sequence.term, 0) + 1
 
+    class_id, _ = _resolve_class_scope(student, school_class, class_name)
+    lookup = ClassCoefficients()
     subject_rows = {}
     for grade in grades:
         row = subject_rows.setdefault(grade.subject_id, {
@@ -677,7 +692,7 @@ def generate_period_report_card_data(student, sequences, period_label, term=None
             'subject_name': grade.subject.name,
             'subject_code': grade.subject.code,
             'teacher_name': grade.teacher.get_full_name() if grade.teacher_id else '',
-            'coefficient': float(config.coefficient(grade.subject)),
+            'coefficient': float(_grade_coefficient(config, grade, lookup, class_id)),
             'scores': [],
             'sequence_scores': [],
             'comment': '',

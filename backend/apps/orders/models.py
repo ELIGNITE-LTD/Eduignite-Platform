@@ -49,6 +49,17 @@ class Order(TimeStampedModel):
     internet_access = models.CharField(max_length=20, blank=True, default='')
     preferred_language = models.CharField(max_length=5, blank=True, default='')
     preferred_start = models.CharField(max_length=60, blank=True, default='')
+    # Answers of the guided request flow that depend on the school's level:
+    # secondary sections (general / technical / commercial), basic levels
+    # (nursery / primary), and whether a higher school is an institute or a university.
+    town = models.CharField(max_length=120, blank=True, default='')
+    sections = models.JSONField(default=list, blank=True)
+    institution_type = models.CharField(max_length=20, blank=True, default='')
+    # Optional document proving the school exists (authorisation, letterhead...),
+    # kept as a data URL like other small uploads on the platform.
+    document_name = models.CharField(max_length=255, blank=True, default='')
+    document_type = models.CharField(max_length=100, blank=True, default='')
+    document_data = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     processed_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True)
     processed_at = models.DateTimeField(null=True, blank=True)

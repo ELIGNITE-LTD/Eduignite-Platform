@@ -56,7 +56,11 @@ class OrderViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if _can_manage_orders(user):
-            return Order.objects.all()
+            queryset = Order.objects.all()
+            if self.action == 'list':
+                # Uploaded documents can be megabytes each; only the detail view needs them.
+                queryset = queryset.defer('document_data')
+            return queryset
         return Order.objects.none()
 
     def get_permissions(self):

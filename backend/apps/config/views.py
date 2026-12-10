@@ -147,7 +147,7 @@ def school_config(request):
             'subject_id': str(cs.subject_id),
             'subject_name': cs.subject.name,
             'subject_code': cs.subject.code,
-            'coefficient': float(cs.subject.coefficient),
+            'coefficient': float(cs.effective_coefficient),
             'teacher_id': str(cs.teacher_id) if cs.teacher_id else None,
             'teacher_name': cs.teacher.name if cs.teacher else None,
             'type': cs.type,

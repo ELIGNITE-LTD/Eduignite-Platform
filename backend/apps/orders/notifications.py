@@ -291,11 +291,14 @@ def send_order_received(order_id):
         ('Role', _clean(order.occupation)),
         ('Phone / WhatsApp', _clean(order.whatsapp_number, 40)),
         ('Email', _clean(order.email, 254)),
-        ('Location', _clean(', '.join(p for p in (order.sub_division, order.division, order.region) if p), 200)),
+        ('Location', _clean(', '.join(p for p in (order.town, order.sub_division, order.division, order.region) if p), 200)),
     ]
     extra = [
         ('Principal', order.principal_name),
         ('Level', order.education_category),
+        ('Institution', order.institution_type),
+        ('Sections', ', '.join(order.sections or [])),
+        ('Document', order.document_name),
         ('Subsystem', order.subsystem),
         ('School type', order.school_type),
         ('Ownership', order.ownership),

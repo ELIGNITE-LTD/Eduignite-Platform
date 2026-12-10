@@ -620,9 +620,22 @@ class AssessmentConfig:
     def is_pass(self, average):
         return self._dec(average) >= self.pass_mark
 
-    def coefficient(self, subject):
+    def coefficient(self, subject, school_class=None, *, class_subject=None, lookup=None):
+        """Weight of ``subject`` in ``school_class`` (1 when the school turns coefficients off).
+
+        Each class can set its own coefficient for a subject. Pass the class
+        (or the ``class_subject`` link when you have it) to get that class's
+        value; without one this is the subject's default. ``lookup`` is a
+        shared ``ClassCoefficients`` so loops load each class's links once.
+        """
         if not self.use_coefficients:
             return Decimal('1.00')
+        from .coefficients import ClassCoefficients, link_coefficient
+
+        if class_subject is not None:
+            return link_coefficient(class_subject)
+        if school_class is not None:
+            return (lookup or ClassCoefficients()).get(subject, school_class)
         return Decimal(str(subject.coefficient))
 
 

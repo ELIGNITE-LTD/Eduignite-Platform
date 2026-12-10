@@ -193,6 +193,9 @@ def _history_record_payload(student, promotion_record):
         grades = grades.filter(class_filter)
     grades = grades.order_by('sequence__term', 'sequence__name', 'subject__name')
 
+    from apps.grades.coefficients import ClassCoefficients
+
+    coefficients = ClassCoefficients()
     subject_rows = {}
     for grade in grades:
         row = subject_rows.setdefault(grade.subject_id, {
@@ -200,7 +203,7 @@ def _history_record_payload(student, promotion_record):
             'subject_name': grade.subject.name,
             'subject_code': grade.subject.code,
             'teacher_name': grade.teacher.get_full_name() if grade.teacher_id else '',
-            'coefficient': float(grade.subject.coefficient),
+            'coefficient': float(coefficients.get(grade.subject, grade.school_class_id or promotion_record.current_class_id)),
             'scores': [],
         })
         row['scores'].append({

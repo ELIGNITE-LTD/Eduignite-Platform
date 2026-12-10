@@ -14,6 +14,8 @@ export default {
         body: ['Inter', 'sans-serif'],
         headline: ['Inter', 'sans-serif'],
         code: ['monospace'],
+        // Display-only face for big headlines (Instrument Serif is loaded in the root layout).
+        display: ['"Instrument Serif"', 'Newsreader', 'Georgia', 'serif'],
       },
       colors: {
         background: 'hsl(var(--background))',

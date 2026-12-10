@@ -28,6 +28,7 @@ import {
   User,
   AlertCircle,
   RefreshCw,
+  FileDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,31 @@ import { ordersService } from "@/lib/api/services/orders.service";
 import { supportService } from "@/lib/api/services/support.service";
 import { platformService } from "@/lib/api/services/platform.service";
 import { MessageSquare } from "lucide-react";
+
+/** Readable labels for what a school answered on the request page. */
+const ORDER_LABELS: Record<string, Record<string, string>> = {
+  education_category: { basic: "Basic education", secondary: "Secondary", higher: "Higher education" },
+  subsystem: { bilingual: "Bilingual", anglophone: "Anglophone", francophone: "Francophone" },
+  internet_access: { good: "Reliable internet", unstable: "Unstable internet", none: "No internet" },
+  institution_type: { institute: "Higher institute", university: "University" },
+  school_type: { general: "General", technical: "Technical", mixed: "General & technical" },
+  preferred_language: { en: "Writes in English", fr: "Writes in French" },
+};
+
+const orderFacts = (order: any): string[] => {
+  const label = (field: string) => ORDER_LABELS[field]?.[order?.[field]] ?? "";
+  const sections = Array.isArray(order?.sections)
+    ? order.sections.map((item: string) => item.charAt(0).toUpperCase() + item.slice(1)).join(" · ")
+    : "";
+  return [
+    label("education_category"),
+    label("institution_type"),
+    sections,
+    label("subsystem"),
+    label("internet_access"),
+    label("preferred_language"),
+  ].filter(Boolean);
+};
 
 const normalizeList = (payload: any) => {
   if (Array.isArray(payload)) return payload;
@@ -185,6 +211,27 @@ export default function SupportLedgerPage() {
     return stopCPoll;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cTxn?.transaction_id, cTxn?.status]);
+
+  const [downloadingOrderId, setDownloadingOrderId] = useState<string | null>(null);
+
+  /** The document lives only on the detail endpoint, so it is fetched when asked for. */
+  const handleDownloadOrderDocument = async (order: any) => {
+    setDownloadingOrderId(String(order.id));
+    try {
+      const detail: any = await ordersService.getOrder(String(order.id));
+      if (!detail?.document_data) throw new Error("missing");
+      const link = document.createElement("a");
+      link.href = detail.document_data;
+      link.download = detail.document_name || order.document_name || "school-document";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch {
+      toast({ variant: "destructive", title: "Error", description: "Could not download the document." });
+    } finally {
+      setDownloadingOrderId(null);
+    }
+  };
 
   const handleAdvanceOrder = async (order: any) => {
     const nextStatus = ORDER_STATUS_CYCLE[order.status] ?? "contacted";
@@ -372,7 +419,7 @@ export default function SupportLedgerPage() {
                     <div className="flex items-center gap-2 text-sm">
                       <MapPin className="w-4 h-4 text-primary/50 shrink-0" />
                       <span className="text-muted-foreground">
-                        {order.region}, {order.division}
+                        {[order.town, order.sub_division, order.division, order.region].filter(Boolean).join(", ")}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-sm">
@@ -390,6 +437,39 @@ export default function SupportLedgerPage() {
                       </div>
                     )}
                   </div>
+                  {(orderFacts(order).length > 0 || order.principal_name || order.address || order.document_name) && (
+                    <div className="md:col-span-2 space-y-3">
+                      {orderFacts(order).length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {orderFacts(order).map((fact) => (
+                            <Badge key={fact} variant="outline" className="rounded-full border-primary/15 bg-primary/5 px-3 py-1 text-[10px] font-black text-primary">
+                              {fact}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      {(order.principal_name || order.address) && (
+                        <p className="text-xs text-muted-foreground">
+                          {order.principal_name && <>Head of school: <strong className="text-primary">{order.principal_name}</strong></>}
+                          {order.principal_name && order.address && " · "}
+                          {order.address && <>Address: <strong className="text-primary">{order.address}</strong></>}
+                        </p>
+                      )}
+                      {order.document_name && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDownloadOrderDocument(order)}
+                          disabled={downloadingOrderId === String(order.id)}
+                          className="gap-2 rounded-xl font-bold"
+                        >
+                          {downloadingOrderId === String(order.id) ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+                          Download {order.document_name}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   {order.message && (
                     <div className="md:col-span-2 bg-accent/30 rounded-xl p-4 italic text-sm text-muted-foreground">
                       "{order.message}"

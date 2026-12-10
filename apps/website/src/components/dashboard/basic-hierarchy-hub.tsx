@@ -73,7 +73,8 @@ export function BasicHierarchyHub() {
   const [classDlg, setClassDlg] = useState<{ item: HierarchyClass | null; names: string; section: string; level?: string; streams?: string; count?: string } | null>(null);
   const [levelDlg, setLevelDlg] = useState<{ item: ClassLevel | null; name: string; cycle: "nursery" | "primary"; is_final: boolean } | null>(null);
   const [subjectDlg, setSubjectDlg] = useState<{ klass: HierarchyClass } | null>(null);
-  const [coefDlg, setCoefDlg] = useState<{ subjectId: string; name: string; value: string } | null>(null);
+  // With `link`, the coefficient is for that one class; without it, for every class that has the subject.
+  const [coefDlg, setCoefDlg] = useState<{ subjectId: string; name: string; value: string; link?: HierarchyClassSubject; classCount?: number } | null>(null);
   const [wizard, setWizard] = useState(false);
 
   useEffect(() => {
@@ -155,10 +156,11 @@ export function BasicHierarchyHub() {
   const teacherInfo = useMemo(() => new Map((summary?.teachers ?? []).map((t) => [t.id, t])), [summary]);
 
   const subjectRows = useMemo(() => {
-    const by = new Map<string, { id: string; name: string; code: string; coefficient: string; classIds: string[] }>();
+    const by = new Map<string, { id: string; name: string; code: string; coefficient: string; mixed: boolean; classIds: string[] }>();
     for (const l of links) {
       if (!l.subject) continue;
-      const row = by.get(l.subject) ?? { id: l.subject, name: l.subject_name || "", code: l.subject_code || "", coefficient: String(l.coefficient ?? "1"), classIds: [] };
+      const row = by.get(l.subject) ?? { id: l.subject, name: l.subject_name || "", code: l.subject_code || "", coefficient: String(l.coefficient ?? "1"), mixed: false, classIds: [] };
+      if (Number(l.coefficient ?? 1) !== Number(row.coefficient)) row.mixed = true;
       row.classIds.push(l.school_class);
       by.set(l.subject, row);
     }
@@ -324,7 +326,17 @@ export function BasicHierarchyHub() {
     if (!coefDlg) return;
     const value = Number(coefDlg.value);
     if (!(value > 0)) return toast({ variant: "destructive", title: en ? "Coefficient must be above 0" : "Le coefficient doit etre superieur a 0" });
-    const ok = await run(() => gradesService.updateSubject(coefDlg.subjectId, { coefficient: value } as never), en ? "Coefficient saved" : "Coefficient enregistre", coefDlg.name);
+    const link = coefDlg.link;
+    const ok = await run(
+      () => link
+        // One class: saved on that class's subject link, so the other classes keep their coefficient.
+        ? schoolsService.updateHierarchySubject(link.id, {
+          school_class: link.school_class, subject: link.subject, type: link.type, coefficient: String(value), school_id: schoolId,
+        })
+        : gradesService.updateSubject(coefDlg.subjectId, { coefficient: value } as never),
+      en ? "Coefficient saved" : "Coefficient enregistre",
+      link?.class_name ? `${coefDlg.name} - ${link.class_name}` : coefDlg.name,
+    );
     if (ok) setCoefDlg(null);
   };
 
@@ -406,7 +418,7 @@ export function BasicHierarchyHub() {
           ) : null}
           {rows.map((l) => (
             <span key={l.id} className="inline-flex items-center gap-1 rounded-full bg-sky-50 py-1 pl-3 pr-1 text-xs font-bold text-sky-800">
-              <button type="button" className="text-left" title={usesCoefficients ? (en ? "Change coefficient" : "Changer le coefficient") : undefined} onClick={() => usesCoefficients && l.subject && setCoefDlg({ subjectId: l.subject, name: l.subject_name || "", value: String(Number(l.coefficient ?? 1)) })}>
+              <button type="button" className="text-left" title={usesCoefficients ? (en ? "Change coefficient" : "Changer le coefficient") : undefined} onClick={() => usesCoefficients && l.subject && setCoefDlg({ subjectId: l.subject, name: l.subject_name || "", value: String(Number(l.coefficient ?? 1)), link: { ...l, class_name: l.class_name || c.name } })}>
                 {l.subject_name}{usesCoefficients ? ` x${Number(l.coefficient ?? 1)}` : ""}
               </button>
               <button type="button" aria-label={en ? "Remove subject" : "Retirer la matiere"} className="rounded-full p-1 hover:bg-sky-100" onClick={() => void removeLink(l)}><X className="h-3 w-3" /></button>
@@ -571,8 +583,8 @@ export function BasicHierarchyHub() {
             <p className="line-clamp-2 text-xs text-muted-foreground">{row.classIds.map((id) => classes.find((c) => c.id === id)?.name).filter(Boolean).join(", ")}</p>
           </div>
           {usesCoefficients ? (
-            <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setCoefDlg({ subjectId: row.id, name: row.name, value: String(Number(row.coefficient)) })}>
-              {en ? "Coefficient" : "Coefficient"} {Number(row.coefficient)} <Pencil className="ml-2 h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setCoefDlg({ subjectId: row.id, name: row.name, value: String(Number(row.coefficient)), classCount: row.classIds.length })}>
+              {en ? "Coefficient" : "Coefficient"} {row.mixed ? (en ? "varies by class" : "varie selon la classe") : Number(row.coefficient)} <Pencil className="ml-2 h-3.5 w-3.5" />
             </Button>
           ) : null}
         </div>
@@ -778,8 +790,12 @@ export function BasicHierarchyHub() {
       <Dialog open={Boolean(coefDlg)} onOpenChange={(o) => !o && setCoefDlg(null)}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black text-primary">{coefDlg?.name}</DialogTitle>
-            <DialogDescription>{en ? "The coefficient applies to this subject in every class that has it." : "Le coefficient s'applique a cette matiere dans toutes les classes qui l'ont."}</DialogDescription>
+            <DialogTitle className="text-xl font-black text-primary">{coefDlg?.name}{coefDlg?.link?.class_name ? ` - ${coefDlg.link.class_name}` : ""}</DialogTitle>
+            <DialogDescription>
+              {coefDlg?.link
+                ? (en ? `Changes the coefficient for ${coefDlg.link.class_name} only. Other classes keep their own.` : `Change le coefficient pour ${coefDlg.link.class_name} seulement. Les autres classes gardent le leur.`)
+                : (en ? `Sets this coefficient in all ${coefDlg?.classCount ?? 1} class(es) that have the subject. To change one class only, click the subject on that class.` : `Applique ce coefficient dans les ${coefDlg?.classCount ?? 1} classe(s) qui ont la matiere. Pour une seule classe, cliquez sur la matiere dans cette classe.`)}
+            </DialogDescription>
           </DialogHeader>
           <Input type="number" min="0.01" step="0.5" value={coefDlg?.value ?? ""} onChange={(e) => setCoefDlg((p) => p && { ...p, value: e.target.value })} className="h-12 rounded-xl" />
           <Button disabled={busy} onClick={() => void saveCoefficient()} className="h-12 w-full rounded-2xl font-bold">{en ? "Save" : "Enregistrer"}</Button>

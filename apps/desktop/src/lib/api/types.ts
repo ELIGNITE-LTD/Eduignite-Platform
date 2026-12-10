@@ -179,7 +179,6 @@ export interface HierarchyClassSubject {
   subject_name?: string;
   subject_code?: string;
   coefficient?: number | string;
-  coefficient?: number | string;
   teacher?: string | null;
   teacher_name?: string;
   display_name?: string;
@@ -1537,6 +1536,22 @@ export interface Order {
   region: string;
   division?: string;
   subDivision?: string;
+  sub_division?: string;
+  town?: string;
+  address?: string;
+  message?: string;
+  principal_name?: string;
+  education_category?: string;
+  school_type?: string;
+  subsystem?: string;
+  internet_access?: string;
+  institution_type?: string;
+  sections?: string[];
+  preferred_language?: string;
+  document_name?: string;
+  document_type?: string;
+  /** Only on the detail endpoint: the uploaded document as a data URL. */
+  document_data?: string;
   status: "pending" | "contacted" | "processed" | "rejected" | string;
   created_at?: string;
   createdAt?: Date;
@@ -1576,6 +1591,14 @@ export interface CreateOrderRequest {
   preferred_start?: string;
   /** The code of whoever invited this school, when they came by a link. */
   referral_code?: string;
+  town?: string;
+  /** Secondary: general / technical / commercial. Basic: nursery / primary. */
+  sections?: string[];
+  /** Higher education only: institute or university. */
+  institution_type?: string;
+  /** An optional supporting document, as a base64 data URL (5 MB at most). */
+  document?: string;
+  document_name?: string;
 }
 
 export interface ProcessOrderRequest {
