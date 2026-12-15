@@ -185,7 +185,7 @@ class UserViewSet(viewsets.ModelViewSet):
         """Set permissions based on action."""
         if self.action == 'create':
             permission_classes = [IsExecutiveOrSchoolAdmin]
-        elif self.action == 'toggle_license':
+        elif self.action in ['toggle_license', 'school_admin_accounts']:
             permission_classes = [IsCEOOrCTO]
         elif self.action in ['destroy', 'restore']:
             permission_classes = [IsExecutiveOrSchoolAdmin]
@@ -554,41 +554,71 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response({'avatar_url': avatar_data_url}, status=status.HTTP_200_OK)
 
+    # Staff a principal may issue a new password to, besides students. School
+    # administrators are not on this list: their passwords are reset by the
+    # founders (and by a linked proprietor, through the proprietor portal).
+    STAFF_PASSWORD_RESET_ROLES = ('TEACHER', 'BURSAR', 'LIBRARIAN')
+    # School accounts the founders (CEO / CTO) may issue a new password to.
+    FOUNDER_PASSWORD_RESET_ROLES = ('SCHOOL_ADMIN', 'SUB_ADMIN')
+
     @action(detail=True, methods=['post'], url_path='admin-reset-password', permission_classes=[IsAuthenticated])
     def admin_reset_password(self, request, id=None):
-        """A principal (or vice principal) resets a student's password.
+        """Issue a new password to someone who has lost theirs.
+
+        - A principal (or vice principal) resets a student, a teacher or other
+          non-administrator staff of their own school; a vice principal only
+          within their own section(s).
+        - A founder (CEO / CTO) resets a school's administrator account
+          (principal or vice principal).
 
         Stored passwords are hashed, so the old one can never be shown — this
-        replaces it. The new password is returned once, for the principal to
-        hand to the student; only its hash is stored. The old password stops
-        working at once, and the student must choose their own at next login.
-        No email is sent: students recover through their principal.
+        replaces it. The new password is returned once, to hand to the person;
+        only its hash is stored. The old password and every signed-in session
+        stop working at once, and the person must choose their own password at
+        next sign-in. No email is sent: this is for people who no longer use
+        their email address.
         """
         import secrets
 
+        from django.utils import timezone
+
         admin = request.user
-        if admin.role not in ['SCHOOL_ADMIN', 'SUB_ADMIN']:
+        is_founder = admin.role in ('CEO', 'CTO')
+        if admin.role not in ('SCHOOL_ADMIN', 'SUB_ADMIN') and not is_founder:
             return Response(
-                {'detail': 'Only school administrators can reset student passwords.'},
+                {'detail': 'Only school administrators can reset passwords.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
         target = self.get_object()
-        if target.role != 'STUDENT' or not admin.school_id or target.school_id != admin.school_id:
-            return Response(
-                {'detail': 'You can only reset passwords for students of your own school.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        # A vice principal is limited to the students of their own sub-school(s).
-        from apps.schools.scoping import managed_sub_school_ids
-        managed_ids = managed_sub_school_ids(admin)
-        if managed_ids is not None:
-            student = getattr(target, 'student_profile', None)
-            sub_school_id = getattr(getattr(student, 'school_class', None), 'sub_school_id', None)
-            if sub_school_id not in managed_ids:
+
+        if is_founder:
+            if target.role not in self.FOUNDER_PASSWORD_RESET_ROLES or not target.school_id:
                 return Response(
-                    {'detail': 'You can only reset passwords for students of your own section.'},
+                    {'detail': 'From here you can only reset the passwords of school administrator accounts.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+        else:
+            allowed_roles = ('STUDENT', *self.STAFF_PASSWORD_RESET_ROLES)
+            if target.role not in allowed_roles or not admin.school_id or target.school_id != admin.school_id:
+                return Response(
+                    {'detail': 'You can only reset passwords for students and staff of your own school.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            # A vice principal is limited to their own sub-school(s): a
+            # student's comes from their class, staff carry it directly.
+            from apps.schools.scoping import managed_sub_school_ids
+            managed_ids = managed_sub_school_ids(admin)
+            if managed_ids is not None:
+                if target.role == 'STUDENT':
+                    student = getattr(target, 'student_profile', None)
+                    sub_school_id = getattr(getattr(student, 'school_class', None), 'sub_school_id', None)
+                else:
+                    sub_school_id = target.sub_school_id
+                if sub_school_id not in managed_ids:
+                    return Response(
+                        {'detail': 'You can only reset passwords for people in your own section.'},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
         chosen = (request.data.get('new_password') or '').strip()
         if chosen and len(chosen) < 6:
@@ -601,11 +631,49 @@ class UserViewSet(viewsets.ModelViewSet):
         new_password = chosen or 'EI-' + ''.join(secrets.choice(alphabet) for _ in range(10))
         target.set_password(new_password)
         target.must_change_password = True
-        target.save(update_fields=['password', 'must_change_password'])
+        # Anyone still signed in to the account (possibly not its owner) is signed out.
+        target.sessions_valid_after = timezone.now()
+        target.save(update_fields=['password', 'must_change_password', 'sessions_valid_after'])
+        who = 'the student' if target.role == 'STUDENT' else (target.name or 'them')
         return Response({
             'password': new_password,
+            'matricule': target.matricule or '',
             'must_change_password': True,
-            'detail': 'Password reset. Give it to the student; they will choose their own password when they next sign in.',
+            'detail': f'Password reset. Give it to {who}; they will choose their own password when they next sign in.',
+        })
+
+    @action(detail=False, methods=['get'], url_path='school-admin-accounts', permission_classes=[IsCEOOrCTO])
+    def school_admin_accounts(self, request):
+        """A school's administrator accounts, for the founders' password reset.
+
+        ``?school_id=`` is the school's id. Teacher twins and drafted accounts
+        are left out, like in every other user listing.
+        """
+        school_id = (request.query_params.get('school_id') or '').strip()
+        if not school_id:
+            return Response({'detail': 'school_id query parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+        admins = (
+            User.objects.filter(
+                school_id=school_id, role__in=self.FOUNDER_PASSWORD_RESET_ROLES,
+                is_teacher_twin=False, is_drafted=False,
+            )
+            .order_by('role', 'name')
+        )
+        return Response({
+            'results': [
+                {
+                    'id': str(u.id),
+                    'name': u.name or '',
+                    'role': u.role,
+                    'role_label': 'Principal' if u.role == 'SCHOOL_ADMIN' else 'Vice principal',
+                    'matricule': u.matricule or '',
+                    'email': u.email or '',
+                    'is_active': u.is_active,
+                    'must_change_password': bool(u.must_change_password),
+                    'last_login': u.last_login.isoformat() if u.last_login else None,
+                }
+                for u in admins
+            ],
         })
 
     @action(detail=True, methods=['post'], permission_classes=[IsCEOOrCTO])

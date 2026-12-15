@@ -124,7 +124,8 @@ PATH_ACTIONS = {
     'unpublish': 'unpublish', 'export': 'export', 'suspend': 'suspend', 'unsuspend': 'unsuspend',
     'restore': 'restore', 'logout': 'logout', 'change-password': 'password_change',
     'update-role': 'config_change', 'add-shares': 'config_change', 'renew-shares': 'config_change',
-    'reset-password': 'password_reset', 'resolve': 'resolve', 'assign': 'assign',
+    'reset-password': 'password_reset', 'admin-reset-password': 'password_reset',
+    'resolve': 'resolve', 'assign': 'assign',
 }
 METHOD_ACTIONS = {'POST': 'create', 'PUT': 'update', 'PATCH': 'update', 'DELETE': 'delete'}
 ACTION_PAST = {

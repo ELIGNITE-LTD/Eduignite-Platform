@@ -3,7 +3,8 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { hasExecutiveModule } from "@/lib/executive-modules";
+import { hasExecutiveModule, isFounderRole } from "@/lib/executive-modules";
+import { SchoolAdminAccounts } from "@/components/dashboard/school-admin-accounts";
 import { useQuery, useInfiniteQuery, type InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -920,6 +921,9 @@ export default function SchoolsManagementPage() {
                </div>
             </div>
             
+            {/* Founders give a locked-out principal / vice principal a new password. */}
+            {managedSchool && isFounderRole(user?.role) ? <SchoolAdminAccounts schoolId={String(managedSchool.id)} /> : null}
+
             <div className="flex flex-col items-center gap-4 text-center">
                <QrCode className="w-24 h-24 text-primary opacity-10" />
                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.3em]">Institutional Node Certificate</p>

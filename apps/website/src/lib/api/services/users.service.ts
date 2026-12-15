@@ -220,4 +220,33 @@ export const usersService = {
     );
     return data;
   },
+
+  /**
+   * Issue a new password to a teacher or other staff member (principal side),
+   * or to a school administrator (founders). Same server rules as the student
+   * reset: the value comes back once, the person must choose their own at next
+   * sign-in, and every session they had open ends.
+   */
+  async adminResetPassword(id: string): Promise<{ password: string; matricule?: string; detail: string }> {
+    const { data } = await apiClient.post(API.USERS.ADMIN_RESET_PASSWORD(id), {});
+    return data;
+  },
+
+  /** Founders only: a school's principal and vice principal accounts. */
+  async getSchoolAdminAccounts(schoolId: string): Promise<SchoolAdminAccount[]> {
+    const { data } = await apiClient.get(API.USERS.SCHOOL_ADMIN_ACCOUNTS(schoolId));
+    return Array.isArray(data?.results) ? data.results : [];
+  },
 };
+
+export interface SchoolAdminAccount {
+  id: string;
+  name: string;
+  role: string;
+  role_label: string;
+  matricule: string;
+  email: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  last_login: string | null;
+}

@@ -55,6 +55,7 @@ import { schoolsService } from "@/lib/api/services/schools.service";
 import { generateBrandedTablePdf } from "@/lib/pdf-branded";
 import { usePagination, DataPagination } from "@/components/ui/data-pagination";
 import { UserModerationControls } from "@/components/dashboard/user-moderation";
+import { PasswordResetDialog } from "@/components/dashboard/password-reset-dialog";
 import type { HierarchyClass, HierarchyClassSubject, HierarchySubSchool } from "@/lib/api/types";
 import { useSchool } from "@/lib/hooks/useSchools";
 import { BASIC_STAFF_POSITIONS } from "@/lib/form-requirements";
@@ -142,6 +143,10 @@ const getClassSubSchoolId = (schoolClass: HierarchyClass): string => {
   if (typeof subSchool === "string") return subSchool;
   return (subSchool as { id?: string | null }).id || "";
 };
+
+// Staff a principal can give a new password to. School administrators are
+// reset by the EduIgnite founders instead.
+const STAFF_PASSWORD_RESET_ROLES = ["TEACHER", "BURSAR", "LIBRARIAN"];
 
 const getApiErrorMessage = (error: any) => {
   const data = error?.response?.data;
@@ -356,6 +361,9 @@ export default function StaffPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [createdStaff, setCreatedStaff] = useState<any>(null);
   const [viewingStaff, setViewingStaff] = useState<any | null>(null);
+  // A teacher (or bursar / librarian) who has lost their password and no longer
+  // uses their email gets a new one from the principal, shown once.
+  const [resettingStaff, setResettingStaff] = useState<any | null>(null);
 
   // Admin edit of a staff member's information (name, email, phone, whatsapp).
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
@@ -1029,14 +1037,14 @@ export default function StaffPage() {
                   ) : null}
                 </CardContent>
 
-                <div className="p-4 flex justify-between items-center gap-2">
+                <div className="p-4 flex flex-wrap justify-between items-center gap-2">
                   <Badge className={cn(
                     "text-[8px] h-5 font-black border-none",
                     staffRegistryMode === "draft" ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"
                   )}>
                     {staffRegistryMode === "draft" ? "Draft" : "Active"}
                   </Badge>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <Button
                       size="sm"
                       variant="outline"
@@ -1055,6 +1063,17 @@ export default function StaffPage() {
                         <Pencil className="h-4 w-4" /> Edit
                       </Button>
                     ) : null}
+                    {isAdmin && staffRegistryMode !== "draft" && STAFF_PASSWORD_RESET_ROLES.includes(staff.role) ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest border-primary/30 text-primary"
+                        onClick={() => setResettingStaff(staff)}
+                        title="Give this person a new password"
+                      >
+                        <KeyRound className="h-4 w-4" /> Reset password
+                      </Button>
+                    ) : null}
                     {staffRegistryMode === "draft" ? (
                       <Button
                         size="sm"
@@ -1068,7 +1087,7 @@ export default function StaffPage() {
                     ) : null}
                   </div>
                   {isAdmin && staffRegistryMode !== "draft" ? (
-                    <div className="mt-3 border-t pt-3">
+                    <div className="mt-1 w-full border-t pt-3">
                       <UserModerationControls
                         user={staff}
                         onChanged={() => {
@@ -1598,6 +1617,12 @@ export default function StaffPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <PasswordResetDialog
+        person={resettingStaff ? { id: String(resettingStaff.id), name: resettingStaff.name || "", matricule: resettingStaff.matricule || "" } : null}
+        onClose={() => setResettingStaff(null)}
+        roleNoun={resettingStaff?.role === "TEACHER" ? "teacher" : "staff"}
+      />
 
       <Dialog open={!!viewingStaff} onOpenChange={(open) => { if (!open) setViewingStaff(null); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">

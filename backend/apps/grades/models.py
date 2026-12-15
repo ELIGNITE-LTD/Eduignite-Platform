@@ -448,6 +448,37 @@ class ReportCardPublication(TimeStampedModel):
         return f"{self.class_name} - {period}"
 
 
+class ReportCardResumption(TimeStampedModel):
+    """The date school resumes after a report-card period, printed on the card.
+
+    The principal sets it in the report-card section, once per school, academic
+    year and period, so every card of that period tells pupils and parents when
+    to come back. ``scope_key`` uses the same keys as ``ReportCardIssue``:
+    ``'seq-<sequence id>'`` for a sequence card, ``'term-<n>'`` for a term card.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey('schools.School', on_delete=models.CASCADE, related_name='report_card_resumptions')
+    academic_year = models.CharField(max_length=20)
+    scope_key = models.CharField(max_length=60)
+    resumes_on = models.DateField()
+    set_by = models.ForeignKey(
+        'users.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        db_table = 'report_card_resumptions'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['school', 'academic_year', 'scope_key'],
+                name='uniq_report_card_resumption',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.school_id} {self.academic_year} {self.scope_key}: {self.resumes_on}'
+
+
 class ReportCardIssue(models.Model):
     """What a printed report card said when it was issued.
 

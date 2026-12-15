@@ -12,6 +12,7 @@
  * carries the `rc` class that the PDF capture looks for.
  */
 import { resolveMediaUrl } from "@/lib/media";
+import { formatResumptionDate } from "@/lib/resumption-date";
 import type { BasicReportCardPayload, BasicReportLayout } from "@/lib/api/types";
 
 export type BasicReportLanguage = "en" | "fr";
@@ -42,6 +43,7 @@ export function isBasicReportLayout(layout: unknown): layout is Extract<BasicRep
 const LABELS = {
   en: {
     reportTitle: "PUPIL'S TERMINAL REPORT CARD",
+    resumesOn: "School resumes on",
     reportSub: "Bulletin Scolaire",
     nurseryTitle: "NURSERY PROGRESS REPORT",
     nurserySub: "Bulletin de la Maternelle",
@@ -112,6 +114,7 @@ const LABELS = {
   },
   fr: {
     reportTitle: "BULLETIN SCOLAIRE",
+    resumesOn: "Reprise des cours le",
     reportSub: "Pupil's Terminal Report Card",
     nurseryTitle: "BULLETIN DE LA MATERNELLE",
     nurserySub: "Nursery Progress Report",
@@ -465,6 +468,8 @@ function normalise(report: BasicReportCardPayload, options: BasicReportCardOptio
       headImg: clean(sig.headmaster?.signature),
     },
     qrCode: clean(options.qrCode || (report as any).qr_code || (report as any).verification_qr),
+    // Set by the principal for this term; printed in a banner under the title.
+    resumesOn: formatResumptionDate((report as any).resumption_date, lang),
     gradeBands: assessment,
     areas: (Array.isArray(report.areas) ? report.areas : [])
       .map((a: any) => ({
@@ -514,6 +519,9 @@ function styles(m: Model, compact: boolean): string {
     .bx .chips{display:flex;gap:.7em;margin-bottom:.9em}
     .bx .chip{background:${t.soft};border-radius:2em;padding:.35em .9em;font-size:.8em;color:#334155}
     .bx .chip b{font-size:1.1em;color:${t.dark};margin-left:.2em}
+    .bx .resume{margin:0 0 .9em;border:.25em solid #d97706;border-radius:.7em;background:#fef3c7;padding:.7em 1em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bx .resume small{display:block;font-size:.85em;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#92400e}
+    .bx .resume b{display:block;font-size:1.85em;font-weight:900;color:#7c2d12;margin-top:.1em}
     .bx .pupil{display:flex;gap:1em;background:${t.cream};border:1px solid #cbd5e1;border-radius:.6em;padding:${compact ? ".7em" : ".95em"} 1em;margin-bottom:.9em}
     .bx .cells{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:${compact ? ".35em" : ".6em"} 1.1em;align-content:center}
     .bx .cell small{display:block;font-size:.58em;font-weight:800;letter-spacing:.06em;color:#64748b;text-transform:uppercase}
@@ -602,6 +610,12 @@ function header(m: Model, title: string, sub: string): string {
       </div>
     </div>
     <div class="title"><b>${esc(title)}</b><i>${esc(sub)}</i></div>`;
+}
+
+/** "School resumes on ..." in large type, when the principal has set a date for this term. */
+function resumes(m: Model): string {
+  if (!m.resumesOn) return "";
+  return `<div class="resume"><small>${esc(m.L.resumesOn)}</small><b>${esc(m.resumesOn)}</b></div>`;
 }
 
 function chips(m: Model): string {
@@ -797,6 +811,7 @@ function buildPrimary(m: Model): string {
     <section class="rc bx bx-primary" data-layout="primary">
       ${header(m, L.reportTitle, L.reportSub)}
       ${chips(m)}
+      ${resumes(m)}
       ${pupilBlock(m, [L.roll, m.roll !== null ? String(m.roll) : ""], compact)}
       <table class="t"><thead><tr>${heads.join("")}</tr></thead><tbody>${body}${totals}</tbody></table>
       ${marks ? gradeLegend(m) : '<div style="height:.8em"></div>'}
@@ -859,6 +874,7 @@ function buildNursery(m: Model): string {
     <section class="rc bx bx-nursery" data-layout="nursery">
       ${header(m, L.nurseryTitle, L.nurserySub)}
       ${chips(m)}
+      ${resumes(m)}
       ${pupilBlock(m, [L.term, m.termName], false)}
       <table class="n"><thead>${head}</thead><tbody>${rows}</tbody></table>
       ${attendance}
