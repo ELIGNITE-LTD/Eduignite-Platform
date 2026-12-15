@@ -17,6 +17,7 @@ import { pupilName } from "@/lib/pupil-name";
 import { useHierarchyClasses, useSchoolSettings } from "@/lib/hooks/useSchools";
 import { useAllStudents, useMyChildren } from "@/lib/hooks/useStudents";
 import { useActiveSequence } from "@/lib/hooks/useGrades";
+import { ResumptionDateControl } from "@/components/dashboard/resumption-date-control";
 
 const TERM_FROM_SETTING: Record<string, number> = { First: 1, Second: 2, Third: 3 };
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -255,6 +256,10 @@ export function StaffReportCards() {
             ))}
           </div>
           <TermPicker term={term} onChange={setPicked} />
+          <ResumptionDateControl
+            period={academicYear ? { term, academic_year: academicYear } : null}
+            periodLabel={en ? `Term ${term} - ${academicYear}` : `Trimestre ${term} - ${academicYear}`}
+          />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}

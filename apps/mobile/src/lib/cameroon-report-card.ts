@@ -1,5 +1,6 @@
 import { resolveMediaUrl } from "@/lib/media";
 import { buildBasicReportCardHtml, isBasicReportLayout } from "@/lib/basic-report-card";
+import { formatResumptionDate } from "@/lib/resumption-date";
 
 type ReportCardBuildOptions = {
   title?: string;
@@ -205,6 +206,9 @@ function normalizeReport(report: any, options: ReportCardBuildOptions) {
     principalRemark: clean(report?.principal_remark || report?.principals_remark),
     qrCode: clean(options.qrCode || report?.qr_code || report?.verification_qr),
     verifyUrl: clean(options.verifyUrl || report?.verify_url),
+    // Set by the principal for this period; printed in a banner under the title.
+    resumesOn: formatResumptionDate(report?.resumption_date, "en"),
+    resumesOnFr: formatResumptionDate(report?.resumption_date, "fr"),
   };
 }
 
@@ -264,6 +268,10 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
       .rc-year{display:block;width:fit-content;margin:0 auto 4px;border:1px solid #dde5ee;border-radius:6px;padding:3px 12px;font-size:10.5px;color:#64748b}
       .rc-year b{color:${NAVY}}
       .rc-rule{height:1px;background:#dde5ee;margin:10px 0 12px}
+      .rc-resume{margin:10px 0 2px;border:3px solid #d97706;border-radius:10px;background:#fef3c7;padding:9px 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .rc-resume .l{font-size:10.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#92400e}
+      .rc-resume .d{font-size:21px;font-weight:900;color:#7c2d12;margin-top:2px;letter-spacing:.2px}
+      .rc-resume .f{font-size:10.5px;font-style:italic;color:#92400e;margin-top:1px}
       .rc-info{display:grid;grid-template-columns:110px 1fr 1fr;gap:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:12px}
       .rc-photo{border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;height:120px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:9px;text-align:center;overflow:hidden}
       .rc-photo img{width:100%;height:100%;object-fit:cover}
@@ -331,6 +339,7 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
         ${d.motto ? `<div class="rc-motto">&ldquo;${escapeHtml(d.motto)}&rdquo;</div>` : ""}
         <div class="rc-badge">Official ${escapeHtml(d.termName || "")} Report Card</div>
         <div class="rc-year">Academic Year: <b>${escapeHtml(d.academicYear)}</b></div>
+        ${d.resumesOn ? `<div class="rc-resume"><div class="l">School resumes on &middot; Reprise des cours</div><div class="d">${escapeHtml(d.resumesOn)}</div><div class="f">${escapeHtml(d.resumesOnFr)}</div></div>` : ""}
         <div class="rc-rule"></div>
 
         <div class="rc-info">
