@@ -22,6 +22,8 @@ def person(matricule, role, email=None, **extra):
 
 
 class WatchBase(APITestCase):
+    alerts_on = True
+
     def setUp(self):
         cache.clear()
         self.ceo, self.cto = person('CEO-W1', 'CEO'), person('CTO-W1', 'CTO')
@@ -30,7 +32,9 @@ class WatchBase(APITestCase):
         patcher = patch('core.email_service.send_transactional_email', side_effect=lambda **kw: self.sent.append(kw) or True)
         patcher.start()
         self.addCleanup(patcher.stop)
-        eager = override_settings(CELERY_TASK_ALWAYS_EAGER=True)
+        # These tests describe System Watch with its founder emails switched on (WATCH_FOUNDER_ALERTS);
+        # FounderAlertsOffTests covers the default, off.
+        eager = override_settings(CELERY_TASK_ALWAYS_EAGER=True, WATCH_FOUNDER_ALERTS=self.alerts_on)
         eager.enable()
         self.addCleanup(eager.disable)
 
@@ -339,6 +343,55 @@ class TrafficTests(WatchBase):
         before = WatchIncident.objects.count()
         _watch_email_failed(EmailEvent.SYSTEM_ALERT, 'ignored')      # alert emails never feed the alarm
         self.assertEqual(WatchIncident.objects.count(), before)
+
+
+class FounderAlertsOffTests(WatchBase):
+    """The default: System Watch keeps recording problems but sends the founders no email at all."""
+
+    alerts_on = False
+
+    def login(self, user):
+        c = APIClient()
+        c.force_authenticate(user)
+        return c
+
+    def test_the_setting_is_off_by_default(self):
+        from config.settings import base
+
+        self.assertIs(base.WATCH_FOUNDER_ALERTS, False)  # nothing in the environment turns it on
+
+    def test_a_critical_problem_is_recorded_but_nobody_is_emailed(self):
+        recorder.record('health', 'Database is failing', severity='critical', message='no answer', fingerprint='off-1')
+        incident = WatchIncident.objects.get(fingerprint='off-1')
+        self.assertEqual((incident.severity, incident.status, incident.alert_count), ('critical', 'open', 0))
+        self.assertEqual(self.sent, [])
+        self.assertFalse(WatchAlertLog.objects.exists())
+
+    def test_no_recovery_digest_or_queued_alert_email(self):
+        only_cache = [c for c in checks.CHECKS if c[0] == 'cache']
+        with patch.object(checks, 'CHECKS', only_cache):
+            with patch.object(checks, '_cache', return_value=(checks.FAIL, 'Redis did not answer.', None)):
+                checks.run_all()
+            checks.run_all()
+        self.assertEqual(WatchIncident.objects.get(fingerprint='check:cache').status, 'resolved')
+        recorder.record('client', 'Screen crashed', fingerprint='off-2')
+        self.assertEqual(alerts.send_digest(), 0)
+        incident = WatchIncident.objects.get(fingerprint='off-2')
+        self.assertEqual(alerts.send_incident_email(str(incident.pk), 'critical'), 0)
+        self.assertEqual(self.sent, [])
+        self.assertFalse(WatchAlertLog.objects.exists())
+
+    def test_the_page_says_alerts_are_off_and_the_test_alert_sends_nothing(self):
+        c = self.login(self.ceo)
+        self.assertFalse(c.get(BASE + 'overview/').data['alerts_enabled'])
+        r = c.post(BASE + 'test-alert/', {}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.sent, [])
+
+    @override_settings(WATCH_FOUNDER_ALERTS=True)
+    def test_switching_it_back_on_restores_the_emails(self):
+        recorder.record('health', 'Database is failing', severity='critical', fingerprint='off-3')
+        self.assertEqual(self.to(), sorted([self.ceo.email, self.cto.email]))
 
 
 class FixPromptTests(APITestCase):

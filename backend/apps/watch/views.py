@@ -72,6 +72,7 @@ class OverviewView(APIView):
             'monitor_last_run': monitor.checked_at.isoformat() if monitor else None,
             'series': series, 'schools': sorted(schools.values(), key=lambda r: -r['events'])[:10],
             'security_open': open_qs.filter(category='security').count(),
+            'alerts_enabled': alerts.enabled(),
             'recipients': [{'name': p['name'], 'email': p['email'], 'role': p['role']} for p in alerts.recipients()],
             'last_alerts': [{'kind': a.kind, 'subject': a.subject, 'sent_at': a.sent_at.isoformat(), 'delivered': a.delivered, 'to': len(a.recipients)}
                             for a in WatchAlertLog.objects.all()[:8]],
@@ -149,6 +150,9 @@ class TestAlertView(APIView):
     permission_classes = [IsFounder]
 
     def post(self, request):
+        if not alerts.enabled():
+            return Response({'detail': 'Alert emails to the founders are switched off, so no test was sent. '
+                                       'Problems are still recorded on this page.'}, status=400)
         people = alerts.recipients()
         if not people:
             return Response({'detail': 'No founder has an email address that can receive alerts. Add one on the Staff page.'}, status=400)
