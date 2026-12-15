@@ -16,6 +16,7 @@ from apps.schools.models import SubSchool, SchoolClass
 from apps.schools.class_teaching import is_basic_school
 from apps.schools.school_kind import school_kind
 from apps.grades.models import Subject, ClassSubject
+from core.email_domains import typo_error
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -443,6 +444,12 @@ class UserCreateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['matricule']
 
+    def validate_email(self, value):
+        typo = typo_error(value)
+        if typo:
+            raise serializers.ValidationError(typo)
+        return value
+
     def validate(self, data):
         """Validate password confirmation."""
         request = self.context.get('request')
@@ -827,6 +834,9 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         ]
 
     def validate_email(self, value):
+        typo = typo_error(value)
+        if typo:
+            raise serializers.ValidationError(typo)
         user = self.instance
         if user and User.objects.filter(email=value).exclude(pk=user.pk).exists():
             raise serializers.ValidationError('A user with this email already exists.')

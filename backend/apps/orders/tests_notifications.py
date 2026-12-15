@@ -52,6 +52,16 @@ class OrderEmailTests(APITestCase):
         self.assertIn('Demande', ack['subject'])
 
     @patch(SEND, return_value=True)
+    def test_a_mistyped_address_is_refused_so_the_requester_is_not_left_waiting(self, send):
+        response = self.submit(email='jane@gmal.com')
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('jane@gmail.com', response.content.decode())
+        self.assertFalse(Order.objects.exists())
+        send.assert_not_called()
+        french = self.submit(email='jane@gmail.cm', preferred_language='fr')
+        self.assertIn('Vouliez-vous dire jane@gmail.com', french.content.decode())
+
+    @patch(SEND, return_value=True)
     def test_user_text_is_escaped_and_subject_single_line(self, send):
         self.submit(school_name='Evil\r\nBcc: x@y.z <script>alert(1)</script>')
         for call in send.call_args_list:

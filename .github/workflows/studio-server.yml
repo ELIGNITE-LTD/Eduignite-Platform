@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, mail-audit, resend-welcomes-preview, resend-welcomes, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
 
 concurrency:
   group: studio-server
@@ -124,6 +124,21 @@ jobs:
             mail-check)
               # Which email route is active, whether a mailbox is saved (never its password), and what is waiting in the outbox. No addresses printed.
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"from apps.platform import runtime_config as rc, email_outbox as eo; from apps.platform.models import IntegrationSecrets as S; s=S.objects.first(); print('active route:', rc.email_provider()); print('mailbox saved:', bool(getattr(s,'smtp_email','')), '| password saved:', bool(getattr(s,'smtp_password','')), '| host:', getattr(s,'smtp_host','') or '-'); print('brevo key saved:', bool(getattr(s,'brevo_api_key','') if s else False)); print('outbox:', eo.counts())\" 2>&1 | tail -8"
+              ;;
+            mail-audit)
+              # Read-only email audit (backend/deploy/mail_audit.py): mailbox login, outbox, recent schools and staff and whether their
+              # welcome email went out, bounces the mailbox received. No names; every address is cut to its domain.
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web sh -c 'cat > /tmp/mail_audit.py'" < backend/deploy/mail_audit.py
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"exec(open('/tmp/mail_audit.py').read())\" 2>&1 | tail -150"
+              echo "== email lines in the web and worker logs since the last deploy (addresses masked)"
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml logs --no-color web worker 2>&1 | grep -iE 'email|smtp|brevo|mailbox' | sed -E 's/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+)/***@\\1/g' | tail -60" || true
+              ;;
+            resend-welcomes-preview|resend-welcomes)
+              # Welcome email again to schools and school staff created in the last 45 days who never signed in
+              # (backend/deploy/resend_welcomes.py). The preview only counts; resend-welcomes sends. No names or addresses printed.
+              DRY=True; [ "$STAGE" = resend-welcomes ] && DRY=False
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web sh -c 'cat > /tmp/resend_welcomes.py'" < backend/deploy/resend_welcomes.py
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"DRY=$DRY; exec(open('/tmp/resend_welcomes.py').read())\" 2>&1 | tail -60"
               ;;
             brief-check)
               # Run the real brief interpreter on the sample prompts inside the live site (queues nothing).

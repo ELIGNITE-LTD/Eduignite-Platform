@@ -528,6 +528,15 @@ LOGGING = {
             'level': 'DEBUG',
             'propagate': False,
         },
+        # core.email_service / core.email_transport: one line per email (accepted, failed, skipped), so the server log shows
+        # what happened to each school and staff welcome email; without this only warnings reached it. The lines carry the
+        # kind of email and the address's domain, never the address or the subject. The root logger has no handlers, so
+        # propagating writes nothing twice (and keeps these lines visible to tests that listen on the root logger).
+        'core': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
     },
 }
 

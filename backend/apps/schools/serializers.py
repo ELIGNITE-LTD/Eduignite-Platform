@@ -15,6 +15,7 @@ from apps.grades.models import Subject, ClassSubject
 from apps.users.models import UserRole
 from .relations import resolve_school_class
 from .models import ClassLevel, School, SchoolSettings, SubSchool, SchoolClass, TimetableEntry, ClassTeacherAssignment
+from core.email_domains import typo_error
 
 User = get_user_model()
 TEACHING_STAFF_ROLES = ['TEACHER', 'SUB_ADMIN', 'SCHOOL_ADMIN']
@@ -330,6 +331,12 @@ class SchoolCreateSerializer(serializers.ModelSerializer):
             'id': {'required': False, 'allow_blank': True},
         }
 
+    def validate_email(self, value):
+        typo = typo_error(value)
+        if typo:
+            raise serializers.ValidationError(typo)
+        return value
+
     def validate_id(self, value):
         """Validate and normalise the optional school ID."""
         if value:
@@ -459,6 +466,9 @@ class SchoolUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def validate_email(self, value):
+        typo = typo_error(value)
+        if typo:
+            raise serializers.ValidationError(typo)
         school = self.instance
         principal_user_id = getattr(school.principal_user, 'id', None) if school else None
         duplicate_user = User.objects.filter(email=value)
