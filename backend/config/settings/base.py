@@ -528,6 +528,13 @@ LOGGING = {
             'level': 'DEBUG',
             'propagate': False,
         },
+        # core.email_service / core.email_transport: one line per email (accepted, failed, skipped), so the server log shows
+        # what happened to each school and staff welcome email. Without this, only warnings reached the log.
+        'core': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
 
