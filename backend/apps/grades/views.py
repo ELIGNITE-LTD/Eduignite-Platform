@@ -25,7 +25,7 @@ from .serializers import (
     TermResultSerializer, AnnualResultSerializer, ReportCardSerializer, StudentSubjectEnrollmentSerializer,
     ReportCardPublicationSerializer
 )
-from . import card_verification
+from . import card_verification, resumption
 from .utils import (
     calculate_sequence_average, calculate_term_average, calculate_annual_average,
     calculate_period_average, compute_rank, compute_period_rank, generate_report_card_data, generate_term_report_card_data,
@@ -2183,7 +2183,64 @@ class GradeViewSet(viewsets.ModelViewSet):
         except Exception:  # noqa: BLE001
             logger.exception('Could not record report card issue')
         data.update(build_report_card_verification(student, academic_year, term=term, sequence=sequence, token=token))
+        # When school resumes, set by the principal for this period. Added after
+        # the card is recorded, so changing the date never re-issues the card.
+        data['resumption_date'] = resumption.resumption_date(
+            student.school_id, academic_year, sequence=sequence, term=term,
+        )
         return Response(data)
+
+    @action(detail=False, methods=['get', 'put'], url_path='report-card-resumption')
+    def report_card_resumption(self, request):
+        """The date school resumes after a report-card period (principal side).
+
+        GET with ``sequence_id``, or ``term`` and ``academic_year`` -> ``{"resumes_on": "YYYY-MM-DD" or ""}``.
+        PUT the same keys in the body with ``resumes_on``; an empty value removes it.
+        The date is printed in a banner near the top of every card of that period.
+        """
+        import uuid
+
+        from django.utils.dateparse import parse_date
+
+        user = request.user
+        if user.role not in SCHOOL_ADMIN_ROLES or not user.school_id:
+            raise PermissionDenied('Only the principal or a vice principal can set the resumption date.')
+        params = request.query_params if request.method == 'GET' else request.data
+        sequence_id = str(params.get('sequence_id') or '').strip()
+        sequence = None
+        term = None
+        academic_year = str(params.get('academic_year') or '').strip()
+        if sequence_id:
+            try:
+                uuid.UUID(sequence_id)
+            except ValueError:
+                raise ValidationError({'sequence_id': 'Unknown sequence.'})
+            sequence = Sequence.objects.filter(id=sequence_id, school_id=user.school_id).first()
+            if sequence is None:
+                return Response({'error': 'Sequence not found.'}, status=status.HTTP_404_NOT_FOUND)
+            academic_year = sequence.academic_year
+        else:
+            try:
+                term = int(params.get('term'))
+            except (TypeError, ValueError):
+                term = None
+            if term not in (1, 2, 3) or not academic_year:
+                raise ValidationError({'term': 'Provide sequence_id, or term (1, 2 or 3) and academic_year.'})
+
+        if request.method == 'PUT':
+            raw = params.get('resumes_on')
+            raw = str(raw).strip() if raw is not None else ''
+            resumes_on = None
+            if raw:
+                resumes_on = parse_date(raw)
+                if resumes_on is None:
+                    raise ValidationError({'resumes_on': 'Use a date like 2027-01-06.'})
+            value = resumption.set_resumption_date(
+                user.school_id, academic_year, resumes_on, sequence=sequence, term=term, set_by=user,
+            )
+        else:
+            value = resumption.resumption_date(user.school_id, academic_year, sequence=sequence, term=term)
+        return Response({'resumes_on': value, 'academic_year': academic_year})
 
     def _resolve_verify_year(self, school, academic_year):
         """QR links slug the academic year (2025-2026) because a raw slash
@@ -2440,6 +2497,17 @@ class GradeViewSet(viewsets.ModelViewSet):
             if sequence else
             f"Term {request.query_params.get('term', '')} · {request.query_params.get('academic_year', '')}"
         )
+        resumes_banner = ''
+        if data.get('resumption_date'):
+            from datetime import date as _date
+            try:
+                resumes = _date.fromisoformat(data['resumption_date'])
+                resumes_banner = (
+                    "<div class='resume'><span>School resumes on</span>"
+                    f"<b>{resumes:%A} {resumes.day} {resumes:%B %Y}</b></div>"
+                )
+            except ValueError:
+                resumes_banner = ''
         average = data.get('average')
         rank = data.get('rank')
         total_students = data.get('total_students')
@@ -2458,12 +2526,16 @@ class GradeViewSet(viewsets.ModelViewSet):
         .summary span{{display:inline-block;margin-right:24px;}}
         .summary b{{color:#4B2FD1;font-size:16px;}}
         .foot{{margin-top:26px;font-size:10px;color:#888;text-align:center;}}
+        .resume{{margin:0 0 16px;padding:12px 16px;border:3px solid #b45309;border-radius:10px;background:#fef3c7;text-align:center;}}
+        .resume span{{display:block;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#92400e;}}
+        .resume b{{display:block;font-size:22px;color:#7c2d12;margin-top:2px;}}
         </style></head><body>
         <div class='head'>
           <h1>{school.get('name', 'EduIgnite School')}</h1>
           <p>{school.get('motto', '') or ''}</p>
           <p>Report Card — {period}</p>
         </div>
+        {resumes_banner}
         <div class='meta'>
           <div><b>Student:</b> {student.get('name', '')}<br/><b>Class:</b> {student.get('class_name', student.get('class', ''))}</div>
           <div style='text-align:right'><b>Admission №:</b> {student.get('admission_number', '')}<br/><b>Matricule:</b> {student.get('matricule', '')}</div>

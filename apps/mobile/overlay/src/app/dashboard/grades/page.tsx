@@ -68,6 +68,7 @@ import { buildSequenceLedger } from "@/lib/sequence-ledger";
 import { remarkForMark } from "@/lib/mark-remarks";
 import { MarksClassCards } from "./class-cards";
 import { buildCameroonReportCardDocument, buildCameroonReportCardHtml } from "@/lib/cameroon-report-card";
+import { ResumptionDateControl } from "@/components/dashboard/resumption-date-control";
 import { isNativeApp } from "@/lib/native-download";
 
 const ACADEMIC_YEARS = ["2023 / 2024", "2022 / 2023", "2021 / 2022"];
@@ -1509,6 +1510,15 @@ export default function GradeBookPage() {
               </Button>
             </div>
           </div>
+
+          <ResumptionDateControl
+            period={
+              adminReportScope === "sequence"
+                ? (selectedSequence ? { sequence_id: selectedSequence } : null)
+                : (selectedAdminTerm && selectedAdminAcademicYear ? { term: selectedAdminTerm, academic_year: selectedAdminAcademicYear } : null)
+            }
+            periodLabel={selectedReportLabel}
+          />
 
           <div className="grid gap-4 md:grid-cols-5">
             {[

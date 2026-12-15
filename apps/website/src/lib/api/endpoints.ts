@@ -31,6 +31,8 @@ export const API = {
     UNSUSPEND: (id: string) => `/users/${id}/unsuspend/`,
     HARD_DELETE: (id: string) => `/users/${id}/hard-delete/`,
     ADMIN_RESET_PASSWORD: (id: string) => `/users/${id}/admin-reset-password/`,
+    // Founders only: a school's principal / vice principal accounts, for a password reset.
+    SCHOOL_ADMIN_ACCOUNTS: (schoolId: string) => `/users/school-admin-accounts/?school_id=${encodeURIComponent(schoolId)}`,
   },
   SCHOOLS: {
     BASE: '/schools/schools/',
@@ -160,6 +162,8 @@ export const API = {
       `/grades/grades/report_card/?student_id=${studentId}&sequence_id=${sequenceId}`,
     TERM_REPORT_CARD: (studentId: string, term: number | string, academicYear: string) =>
       `/grades/grades/report_card/?student_id=${studentId}&term=${term}&academic_year=${encodeURIComponent(academicYear)}`,
+    // The date school resumes after a report-card period (GET / PUT, principal side).
+    REPORT_CARD_RESUMPTION: '/grades/grades/report-card-resumption/',
     CLASS_RESULTS: (cls: string, seqId: string, subjectId?: string) =>
       `/grades/grades/class_results/?class_name=${encodeURIComponent(cls)}&sequence_id=${seqId}${subjectId ? `&subject_id=${subjectId}` : ''}`,
     PUBLISH_REPORT_CARDS: '/grades/grades/report-cards/publish/',

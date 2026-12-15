@@ -17,6 +17,11 @@ import {
   CreateSubjectMaterialRequest,
 } from '../types';
 
+/** A report-card period: one sequence, or one term of an academic year. */
+export type ReportCardPeriod =
+  | { sequence_id: string }
+  | { term: number | string; academic_year: string };
+
 type CalendarSequencePayload = {
   name: string;
   term: number;
@@ -784,6 +789,22 @@ export const gradesService = {
       total_students: classResults.length,
       promotion_status: average >= 10 ? 'Promoted' : 'Requires Review',
     } as unknown as ReportCard;
+  },
+
+  /**
+   * The date school resumes after a report-card period, printed on every card
+   * of that period. A period is a sequence, or a term of an academic year.
+   * Returns "YYYY-MM-DD", or "" when none is set.
+   */
+  async getReportCardResumption(period: ReportCardPeriod): Promise<string> {
+    const { data } = await apiClient.get(API.GRADES.REPORT_CARD_RESUMPTION, { params: period });
+    return String(data?.resumes_on || '');
+  },
+
+  /** Save the resumption date for a period; an empty value removes it. */
+  async setReportCardResumption(period: ReportCardPeriod, resumesOn: string): Promise<string> {
+    const { data } = await apiClient.put(API.GRADES.REPORT_CARD_RESUMPTION, { ...period, resumes_on: resumesOn || '' });
+    return String(data?.resumes_on || '');
   },
 
   async getTermReportCard(studentId: string, term: number, academicYear: string): Promise<ReportCard> {
