@@ -3,6 +3,9 @@ import binascii
 import re
 
 from rest_framework import serializers
+
+from core.email_domains import typo_error
+
 from .models import Order
 
 # The optional proof-of-school document: small, and only types the office can open.
@@ -159,6 +162,13 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         if len(raw) > DOCUMENT_MAX_BYTES:
             raise serializers.ValidationError('The document must be 5 MB or smaller.')
         return {'type': mime, 'data': f'data:{mime};base64,{payload}'}
+
+    def validate_email(self, value):
+        # A mistyped address never gets the "request received" email, nor the one when the school is set up.
+        typo = typo_error(value, 'fr' if str(self.initial_data.get('preferred_language') or '').lower().startswith('fr') else 'en')
+        if typo:
+            raise serializers.ValidationError(typo)
+        return value
 
     def validate(self, attrs):
         level = attrs.get('education_category') or ''

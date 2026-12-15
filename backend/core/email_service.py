@@ -120,7 +120,28 @@ def _is_deliverable_email(email: str | None) -> bool:
     value = (email or "").strip().lower()
     if not value or "@" not in value:
         return False
-    return not any(value.endswith(suffix) for suffix in LOCAL_EMAIL_SUFFIXES)
+    from core.email_domains import is_mistyped
+
+    # A known typo of a big provider (gmal.com, gmail.cm...) only bounces, and bounces push the mailbox towards spam.
+    return not any(value.endswith(suffix) for suffix in LOCAL_EMAIL_SUFFIXES) and not is_mistyped(value)
+
+
+def _masked(email: str | None) -> str:
+    """An address as it may appear in the server log: the domain only (``***@gmail.com``), never the person."""
+    value = (email or "").strip().lower()
+    return "***@" + value.rsplit("@", 1)[1] if "@" in value else "(none)"
+
+
+_ADDRESS = re.compile(r"[A-Za-z0-9._%+'-]+@([A-Za-z0-9.-]+)")
+
+
+def _scrub(text) -> str:
+    """Provider errors can quote the recipient (``550 <ama@gmail.com> not found``): keep only the domain."""
+    return _ADDRESS.sub(r"***@\1", str(text or ""))
+
+
+def _event_name(event) -> str:
+    return getattr(event, "value", str(event))
 
 
 def _front_end_url(path: str = "") -> str:
@@ -384,7 +405,7 @@ def send_transactional_email(
     """
 
     if not isinstance(event, EmailEvent) or event not in APPROVED_EMAIL_EVENTS:
-        logger.info("Email blocked by policy: event=%s subject=%s", event, subject)
+        logger.info("Email blocked by policy: event=%s", _event_name(event))
         return False
 
     attachment_list = list(attachments or [])
@@ -399,7 +420,7 @@ def send_transactional_email(
             reply_to_email = reply_to_email or sender_email
 
     if not _is_deliverable_email(to_email):
-        logger.info("Skipped transactional email to non-deliverable address: %s", to_email)
+        logger.info("Email skipped, the address cannot receive mail: event=%s to=%s", _event_name(event), _masked(to_email))
         return False
 
     captured = CAPTURE.get()
@@ -436,7 +457,7 @@ def _deliver(provider, *, event, to_email, to_name, subject, html, text, sender_
     if provider == "smtp":
         account = runtime_config.smtp_account()
         if not account["email"] or not account["password"]:
-            logger.warning("SMTP is chosen but no mailbox is set. subject=%s to=%s", subject, to_email)
+            logger.warning("SMTP is chosen but no mailbox is set. event=%s to=%s", _event_name(event), _masked(to_email))
             return failed("The mailbox is not set up.")
         from core import email_transport
 
@@ -450,10 +471,10 @@ def _deliver(provider, *, event, to_email, to_name, subject, html, text, sender_
                 headers=headers,
             )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("SMTP email failed: %s", exc)
+            logger.warning("SMTP email failed: event=%s to=%s error=%s", _event_name(event), _masked(to_email), _scrub(exc))
             _watch_email_failed(event, "The mailbox could not send.")
             return failed(email_transport.explain(exc, host, port))
-        logger.info("SMTP email accepted. subject=%s to=%s attachments=%s", subject, to_email, len(attachments))
+        logger.info("SMTP email accepted: event=%s to=%s attachments=%s", _event_name(event), _masked(to_email), len(attachments))
         return True
 
     try:
@@ -461,7 +482,7 @@ def _deliver(provider, *, event, to_email, to_name, subject, html, text, sender_
     except Exception:  # noqa: BLE001
         api_key = getattr(settings, "BREVO_API_KEY", "")
     if provider != "brevo" or not api_key:
-        logger.warning("Transactional email not sent because Brevo is not configured. subject=%s to=%s", subject, to_email)
+        logger.warning("Email not sent, Brevo is not configured: event=%s to=%s", _event_name(event), _masked(to_email))
         return failed("Brevo is not configured.")
 
     payload = _brevo_payload(
@@ -476,13 +497,13 @@ def _deliver(provider, *, event, to_email, to_name, subject, html, text, sender_
             timeout=getattr(settings, "EMAIL_PROVIDER_TIMEOUT_SECONDS", 12),
         )
         if response.status_code >= 400:
-            logger.warning("Brevo email failed: %s %s", response.status_code, response.text[:800])
+            logger.warning("Brevo email failed: event=%s to=%s %s %s", _event_name(event), _masked(to_email), response.status_code, _scrub(response.text[:800]))
             _watch_email_failed(event, f"The email provider answered {response.status_code}.")
             return failed(f"Brevo answered {response.status_code}.")
-        logger.info("Brevo email accepted by provider. subject=%s to=%s attachments=%s", subject, to_email, len(attachments))
+        logger.info("Brevo email accepted: event=%s to=%s attachments=%s", _event_name(event), _masked(to_email), len(attachments))
         return True
     except requests.RequestException as exc:
-        logger.warning("Brevo email request failed: %s", exc)
+        logger.warning("Brevo email request failed: event=%s to=%s %s", _event_name(event), _masked(to_email), _scrub(exc))
         _watch_email_failed(event, "The email provider could not be reached.")
         return failed("Brevo could not be reached.")
 

@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, mail-audit, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, mail-audit, resend-welcomes-preview, resend-welcomes, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
 
 concurrency:
   group: studio-server
@@ -132,6 +132,13 @@ jobs:
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"exec(open('/tmp/mail_audit.py').read())\" 2>&1 | tail -150"
               echo "== email lines in the web and worker logs since the last deploy (addresses masked)"
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml logs --no-color web worker 2>&1 | grep -iE 'email|smtp|brevo|mailbox' | sed -E 's/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+)/***@\\1/g' | tail -60" || true
+              ;;
+            resend-welcomes-preview|resend-welcomes)
+              # Welcome email again to schools and school staff created in the last 45 days who never signed in
+              # (backend/deploy/resend_welcomes.py). The preview only counts; resend-welcomes sends. No names or addresses printed.
+              DRY=True; [ "$STAGE" = resend-welcomes ] && DRY=False
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web sh -c 'cat > /tmp/resend_welcomes.py'" < backend/deploy/resend_welcomes.py
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"DRY=$DRY; exec(open('/tmp/resend_welcomes.py').read())\" 2>&1 | tail -60"
               ;;
             brief-check)
               # Run the real brief interpreter on the sample prompts inside the live site (queues nothing).
