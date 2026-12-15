@@ -227,11 +227,11 @@ function Watch() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="flex items-center gap-3 text-2xl font-black text-primary sm:text-3xl"><ShieldAlert className="h-7 w-7" /> Security &amp; System Watch</h1>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">EduIgnite watches itself, every school and every device. When something fails you see it here, and the CEO and CTO are emailed straight away about anything urgent, before anyone has to complain.</p>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">EduIgnite watches itself, every school and every device. When something fails you see it here{o?.alerts_enabled ? ", and the CEO and CTO are emailed straight away about anything urgent, before anyone has to complain" : ". Alert emails to the founders are switched off"}.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="gap-2" disabled={run.isPending} onClick={() => run.mutate()}>{run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Run checks now</Button>
-            <Button variant="outline" className="gap-2" disabled={test.isPending} onClick={() => test.mutate()}>{test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />} Send a test alert</Button>
+            <Button variant="outline" className="gap-2" disabled={test.isPending || !o?.alerts_enabled} title={o && !o.alerts_enabled ? "Alert emails to the founders are switched off" : undefined} onClick={() => test.mutate()}>{test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />} Send a test alert</Button>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -335,9 +335,14 @@ function Watch() {
       {tab === "alerts" && o && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="border-none shadow-sm">
-            <CardHeader><CardTitle className="text-base">Who is emailed</CardTitle><CardDescription>Every urgent problem is emailed to all of them, as soon as it is found.</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="text-base">Who is emailed</CardTitle><CardDescription>{o.alerts_enabled ? "Every urgent problem is emailed to all of them, as soon as it is found." : "Nobody: alert emails are switched off."}</CardDescription></CardHeader>
             <CardContent className="space-y-4">
-              {o.recipients.length === 0 ? <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">No founder has an email address that can receive alerts. Add one on the Staff page.</p> : (
+              {!o.alerts_enabled && (
+                <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+                  Alert emails to the founders are switched off. Problems are still recorded and shown on this page; no alert, recovery or morning summary email is sent. To turn them back on, set WATCH_FOUNDER_ALERTS=true on the server.
+                </p>
+              )}
+              {!o.alerts_enabled ? null : o.recipients.length === 0 ? <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">No founder has an email address that can receive alerts. Add one on the Staff page.</p> : (
                 <ul className="divide-y rounded-xl border">{o.recipients.map((r) => <li key={r.email} className="flex items-center justify-between gap-3 p-3 text-sm"><span><b>{r.name}</b><br /><span className="text-xs text-muted-foreground">{r.email}</span></span><Badge variant="secondary">{r.role || "Extra"}</Badge></li>)}</ul>
               )}
               <div className="rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">

@@ -1,5 +1,9 @@
 """Telling the founders. Urgent problems email both the CEO and the CTO the moment they are found.
 
+Only while ``settings.WATCH_FOUNDER_ALERTS`` is on (it is off by default, at the founders' request). Off, no email of
+any kind leaves here: no alert, no "fixed itself" notice, no morning digest, no test alert. Problems are still recorded
+and shown on the System Watch page.
+
 Three rules keep the inbox useful instead of noisy: the same problem is emailed once and then again only if it gets
 much worse or after a cooldown; at most a fixed number of alert emails go out per hour (the rest are summarised in
 one message); and when a critical problem fixes itself the founders are told that too.
@@ -43,6 +47,11 @@ GUIDE = {
 }
 
 
+def enabled() -> bool:
+    """Whether System Watch may email the founders at all (``WATCH_FOUNDER_ALERTS``)."""
+    return bool(getattr(settings, 'WATCH_FOUNDER_ALERTS', False))
+
+
 def recipients() -> list[dict]:
     """The CEO and CTO (and any extra addresses in WATCH_ALERT_EXTRA_EMAILS) who can actually receive email."""
     from apps.users.models import User
@@ -73,7 +82,7 @@ def _under_hourly_cap() -> bool:
 
 def maybe_alert(incident: WatchIncident, *, created: bool, reopened: bool, previous_severity):
     """Decide whether this occurrence must reach the founders now, and send it in the background if so."""
-    if incident.status == 'ignored' or incident.severity != 'critical':
+    if not enabled() or incident.status == 'ignored' or incident.severity != 'critical':
         return None
     now = timezone.now()
     escalated = previous_severity is not None and previous_severity != 'critical'
@@ -154,6 +163,8 @@ def _body(incident: WatchIncident, intro: str) -> tuple[str, str]:
 
 def send_incident_email(incident_id: str, kind: str = 'critical') -> int:
     """Email the incident to every founder. Returns how many emails the provider accepted."""
+    if not enabled():
+        return 0  # also stops anything queued before the alerts were switched off
     from core.email_service import EmailEvent, _layout, send_transactional_email
 
     incident = WatchIncident.objects.filter(pk=incident_id).first()
@@ -184,6 +195,8 @@ def send_incident_email(incident_id: str, kind: str = 'critical') -> int:
 
 
 def send_recovery(incident: WatchIncident) -> int:
+    if not enabled():
+        return 0
     from core.email_service import EmailEvent, _layout, send_transactional_email
 
     people = recipients()
@@ -203,6 +216,8 @@ def send_recovery(incident: WatchIncident) -> int:
 
 def send_digest() -> int:
     """One morning email listing what is still open at warning level, so nothing quiet is forgotten."""
+    if not enabled():
+        return 0
     from core.email_service import EmailEvent, _button, _front_end_url, _layout, send_transactional_email
 
     open_items = list(WatchIncident.objects.filter(status='open', severity__in=('warning', 'critical')).order_by('-severity', '-last_seen')[:25])

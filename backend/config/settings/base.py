@@ -562,6 +562,11 @@ REPORT_CARD_VERIFY_BASE = config(
     default='https://api.eduignite.online/api/v1/grades/grades/verify-report-card-page',
 )
 
+# Security & System Watch emails to the CEO and CTO: urgent alerts, "fixed itself" notices and the morning
+# digest. Off by default, at the founders' request: problems are still recorded and shown on the System Watch
+# page, only the emails stop. Set WATCH_FOUNDER_ALERTS=true in the server environment to turn them back on.
+WATCH_FOUNDER_ALERTS = config('WATCH_FOUNDER_ALERTS', default=False, cast=bool)
+
 # Transactional email provider.  Brevo is the default because its free plan is
 # generous for school onboarding and account notifications.
 EMAIL_PROVIDER = config('EMAIL_PROVIDER', default='brevo')

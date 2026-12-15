@@ -14,6 +14,8 @@ export interface WatchOverview {
   series: WatchHour[];
   schools: Array<{ id: string; name: string; incidents: number; events: number }>;
   security_open: number;
+  /** Whether System Watch emails the founders at all (server setting WATCH_FOUNDER_ALERTS; off by default). */
+  alerts_enabled?: boolean;
   recipients: Array<{ name: string; email: string; role: string }>;
   last_alerts: Array<{ kind: string; subject: string; sent_at: string; delivered: number; to: number }>;
 }
