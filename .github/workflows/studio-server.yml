@@ -20,7 +20,7 @@ on:
         description: What to do
         type: choice
         required: true
-        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, mail-audit, resend-welcomes-preview, resend-welcomes, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
+        options: [install, start, stop, reset, status, run-now, jobs, logs, request-test, request-commercial, request-commercial-fr, request-tutorials, request-samples, request-commercials-more, peek, tick, clear-failed, clear-superseded, media-check, compress-all, mail-check, mail-audit, resend-welcomes-preview, resend-welcomes, play-review-school-preview, play-review-school, brief-check, request-brief, request-test-fr, failures, running, fail-running, drop-duplicates]
 
 concurrency:
   group: studio-server
@@ -139,6 +139,14 @@ jobs:
               DRY=True; [ "$STAGE" = resend-welcomes ] && DRY=False
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web sh -c 'cat > /tmp/resend_welcomes.py'" < backend/deploy/resend_welcomes.py
               new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"DRY=$DRY; exec(open('/tmp/resend_welcomes.py').read())\" 2>&1 | tail -60"
+              ;;
+            play-review-school-preview|play-review-school)
+              # Google Play review school (backend/deploy/play_review_school.py): one fake secondary school with sample data and
+              # four reviewer accounts created WITHOUT passwords (the owner sets them in the app: Activate account). Hidden
+              # from the public directory and public numbers; emails nobody. The preview writes nothing. Prints no real data.
+              DRY=True; [ "$STAGE" = play-review-school ] && DRY=False
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web sh -c 'cat > /tmp/play_review_school.py'" < backend/deploy/play_review_school.py
+              new "cd /opt/eduignite/backend && docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c \"DRY=$DRY; exec(open('/tmp/play_review_school.py').read())\" 2>&1 | tail -20"
               ;;
             brief-check)
               # Run the real brief interpreter on the sample prompts inside the live site (queues nothing).

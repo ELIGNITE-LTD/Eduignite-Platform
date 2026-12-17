@@ -46,8 +46,11 @@ def live_schools():
 
     Used by the "all schools" public directory. Listing a school here only exposes
     non-personal card fields; its website is linked only if it is also published.
+    Demonstration schools (the Google Play review school) are never listed.
     """
-    return School.objects.filter(status=SchoolStatus.ACTIVE, is_drafted=False)
+    from .demo import HIDDEN_SCHOOL_IDS
+
+    return School.objects.filter(status=SchoolStatus.ACTIVE, is_drafted=False).exclude(id__in=HIDDEN_SCHOOL_IDS)
 
 
 def school_public_handle(school_id):
