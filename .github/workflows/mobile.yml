@@ -169,10 +169,13 @@ jobs:
 
       # Capacitor 6 scaffolds target SDK 34. Since 31 August 2026 Google Play only accepts new apps and updates
       # that target Android 16 (API 36); raise PLAY_TARGET_SDK when Google raises the floor again (every August).
-      - name: Raise Android target SDK for Google Play
+      # Play's automatic protection (anti-tampering) refuses bundles that still run on Android below 7.0 (API 24);
+      # Capacitor 6 starts at 22. The website APK keeps Capacitor's minimum so old phones can still install it.
+      - name: Raise Android SDK levels for Google Play
         if: ${{ inputs.play_bundle }}
         env:
           PLAY_TARGET_SDK: '36'
+          PLAY_MIN_SDK: '24'
         run: |
           set -e
           V=android/variables.gradle
@@ -184,6 +187,11 @@ jobs:
           grep -E "SdkVersion" "$V"
           got=$(grep -oE "targetSdkVersion *= *[0-9]+" "$V" | grep -oE "[0-9]+$")
           [ "$got" -ge "$PLAY_TARGET_SDK" ] || { echo "FAILED: target SDK is $got, Google Play needs $PLAY_TARGET_SDK"; exit 1; }
+          cur=$(grep -oE "minSdkVersion *= *[0-9]+" "$V" | grep -oE "[0-9]+$" || echo 0)
+          if [ "${cur:-0}" -lt "$PLAY_MIN_SDK" ]; then sed -i -E "s/(minSdkVersion *= *)[0-9]+/\1$PLAY_MIN_SDK/" "$V"; fi
+          got=$(grep -oE "minSdkVersion *= *[0-9]+" "$V" | grep -oE "[0-9]+$")
+          echo "minSdkVersion = $got"
+          [ "$got" -ge "$PLAY_MIN_SDK" ] || { echo "FAILED: minimum SDK is $got, Play automatic protection needs $PLAY_MIN_SDK"; exit 1; }
 
       - name: Decode release keystore
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/eduignite-release.jks
