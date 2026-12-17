@@ -108,10 +108,20 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: node scripts/release/build-info.mjs --app mobile --out apps/mobile/public/build-info.json
 
+      # main already carries the assembled app (the shell-sync bot commits it); assembling here as well means a build
+      # from any branch is exactly the website plus the mobile overlay, never an older copy.
+      - name: Assemble the app from the website source
+        working-directory: ${{ github.workspace }}
+        run: node scripts/assemble-shell.mjs mobile
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      # NEXT_PUBLIC_DISTRIBUTION=play turns off the in-app APK download + install flow (src/lib/distribution.ts):
+      # Google Play only allows an app from Play to be updated through Play.
       - name: Build Next.js static export
+        env:
+          NEXT_PUBLIC_DISTRIBUTION: ${{ inputs.play_bundle && 'play' || 'apk' }}
         run: npm run build
 
       - name: Add Android platform
@@ -143,6 +153,7 @@ jobs:
       # -- ApkInstallerPlugin.canInstall()/openInstallPermissionSettings()
       # handle routing the user to that settings screen from the JS side.
       - name: Add APK-install permission + FileProvider to Android manifest
+        if: ${{ !inputs.play_bundle }}
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           XML_DIR=android/app/src/main/res/xml
@@ -249,6 +260,11 @@ jobs:
           done
           echo "files in bundle: $(echo "$LIST" | tail -1 | awk '{print $2}')"
           [ "$missing" = 0 ] || { echo "FAILED: the bundle is missing required parts"; exit 1; }
+          echo "--- permissions Google Play does not allow for this app"
+          if unzip -p "$OUT" base/manifest/AndroidManifest.xml | grep -aq "REQUEST_INSTALL_PACKAGES"; then
+            echo "FAILED: the bundle asks for REQUEST_INSTALL_PACKAGES (installing APKs); Google Play would reject it"; exit 1
+          fi
+          echo "  ok       no REQUEST_INSTALL_PACKAGES"
           echo "--- signature"
           jarsigner -verify "$OUT" 2>&1 | head -2
       - name: Keep the bundle as a downloadable file
