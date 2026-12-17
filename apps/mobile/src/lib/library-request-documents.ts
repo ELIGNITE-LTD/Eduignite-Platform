@@ -17,6 +17,7 @@
  * This file is identical in the website, mobile and desktop apps.
  */
 import { resolveMediaUrl } from "@/lib/media";
+import { getDocumentStyle, type DocumentStyle } from "@/lib/document-styles";
 
 type SchoolBranding = {
   name?: string;
@@ -75,12 +76,25 @@ export type LibraryRequestDocumentData = {
 
 type Row = [label: string, value: string | number | null | undefined];
 
-const NAVY = "#173A5B";
 const INK = "#12314D";
-const CYAN = "#15809A";
 const MUTED = "#64748B";
+
+/**
+ * The school's library document palette (Document Settings). An unchanged
+ * style keeps the original EduIgnite colours exactly.
+ */
+function libraryPalette(override?: DocumentStyle | null) {
+  const style = getDocumentStyle("library_document", override);
+  const c = style.colors;
+  return {
+    template: style.template,
+    NAVY: style.customized ? c.primary : "#173A5B",
+    CYAN: style.customized ? c.accent : "#15809A",
+    BAND: style.customized ? c.accent : "#67D0E4",
+    SOFT: style.customized ? c.secondary : "#F5F9FC",
+  };
+}
 const LINE = "#DDE5EE";
-const SOFT = "#F5F9FC";
 
 function escapeHtml(value: unknown) {
   return `${value ?? ""}`
@@ -182,7 +196,8 @@ function logoHtml(school: SchoolBranding | undefined, className: string) {
 
 // ── Requester document ──────────────────────────────────────────────────────
 
-export function buildRequesterDocumentHtml(data: LibraryRequestDocumentData) {
+export function buildRequesterDocumentHtml(data: LibraryRequestDocumentData, options: { style?: DocumentStyle | null } = {}) {
+  const { template, NAVY, CYAN, BAND } = libraryPalette(options.style);
   const school = data.school ?? {};
   const book = data.book ?? {};
   const requester = data.requester ?? {};
@@ -229,7 +244,7 @@ export function buildRequesterDocumentHtml(data: LibraryRequestDocumentData) {
       .lr-school{font-size:22px;font-weight:800;letter-spacing:.3px;color:${NAVY};text-transform:uppercase}
       .lr-motto{font-size:12.5px;font-style:italic;color:${MUTED};margin-top:4px}
       .lr-divider{height:4px;border-radius:4px;margin:20px auto 26px;width:100%;
-        background:linear-gradient(90deg,${NAVY} 0%,${NAVY} 60%,#67D0E4 60%,#67D0E4 100%)}
+        background:linear-gradient(90deg,${NAVY} 0%,${NAVY} 60%,${BAND} 60%,${BAND} 100%)}
       .lr-title{text-align:center;font-size:30px;font-weight:900;letter-spacing:6px;color:${NAVY};margin:0}
       .lr-ref{text-align:center;margin-top:8px;font-size:13px;color:${MUTED}}
       .lr-ref b{color:${INK};font-family:Consolas,'Courier New',monospace;letter-spacing:1px}
@@ -249,6 +264,9 @@ export function buildRequesterDocumentHtml(data: LibraryRequestDocumentData) {
       .lr-empty{margin:0;font-size:13.5px;color:${MUTED}}
       .lr-foot{margin-top:auto;padding-top:28px;text-align:center;font-size:11px;color:${MUTED}}
       .lr-foot b{color:${NAVY}}
+      ${template === "banner" ? `.lr-head{background:${NAVY};color:#fff;padding:18px 16px;border-radius:10px}
+      .lr-head .lr-school,.lr-head .lr-motto{color:#fff}
+      .lr-logo{background:#fff;border-radius:8px;padding:4px}` : ""}
     </style>
     <div class="lr">
       <header class="lr-head">
@@ -297,7 +315,8 @@ const EVENT_LABELS: Record<string, string> = {
   lost: "Recorded as lost",
 };
 
-export function buildOfficialRecordHtml(data: LibraryRequestDocumentData) {
+export function buildOfficialRecordHtml(data: LibraryRequestDocumentData, options: { style?: DocumentStyle | null } = {}) {
+  const { template, NAVY, SOFT } = libraryPalette(options.style);
   const school = data.school ?? {};
   const book = data.book ?? {};
   const requester = data.requester ?? {};
@@ -411,6 +430,9 @@ export function buildOfficialRecordHtml(data: LibraryRequestDocumentData) {
       .or-foot{margin-top:auto;padding-top:22px;border-top:1px solid ${LINE};display:flex;justify-content:space-between;
         align-items:flex-end;font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:${MUTED}}
       .or-foot b{color:${NAVY};font-size:11.5px}
+      ${template === "banner" ? `.or-letterhead{background:${NAVY};padding:14px 16px;border-radius:6px}
+      .or-letterhead .or-school,.or-letterhead .or-motto,.or-letterhead .or-contact{color:#fff}
+      .or-logo{background:#fff;border-radius:6px;padding:3px}` : ""}
     </style>
     <div class="or">
       <header class="or-letterhead">

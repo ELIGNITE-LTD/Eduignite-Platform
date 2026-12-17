@@ -66,7 +66,7 @@ class OrderDetailSerializer(LinkedSchoolFields, serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['id', 'full_name', 'occupation', 'school_name', 'whatsapp_number', 'email',
-                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'status', 'processed_by',
+                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'opening_number', 'matriculation_number', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'status', 'processed_by',
                   'processed_by_name', 'processed_at', 'notes', 'created_at', 'updated_at',
                   'referral_code', 'referred_by_name',
                   'town', 'sections', 'institution_type', 'document_name', 'document_type', 'document_data',
@@ -85,7 +85,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['full_name', 'occupation', 'school_name', 'whatsapp_number', 'email',
-                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'referral_code',
+                  'region', 'division', 'sub_division', 'message', 'principal_name', 'education_category', 'school_type', 'subsystem', 'ownership', 'school_phone', 'address', 'website', 'registration_number', 'year_founded', 'opening_number', 'matriculation_number', 'student_count', 'teacher_count', 'campuses', 'classes_offered', 'current_system', 'fee_collection', 'modules_interest', 'internet_access', 'preferred_language', 'preferred_start', 'referral_code',
                   'town', 'sections', 'institution_type', 'document_name', 'document']
 
     def _one_of(self, value, allowed, label):

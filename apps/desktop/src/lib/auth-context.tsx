@@ -56,6 +56,12 @@ export interface SchoolInfo {
   phone: string;
   email: string;
   matricule?: string;
+  /** Official identification printed on secondary report cards and transcripts. */
+  foundedYear?: number | null;
+  openingNumber?: string;
+  matriculationNumber?: string;
+  /** Official French name (left side of the bilingual header); blank = name. */
+  nameFr?: string;
   status: string;
   /** 'basic' | 'secondary' | 'higher' when the API sends it. */
   educationCategory?: "basic" | "secondary" | "higher";
@@ -335,6 +341,11 @@ const mapSchoolInfo = (school: any): SchoolInfo | undefined => {
     postalCode: school.postalCode ?? school.postal_code,
     phone: school.phone ?? "",
     email: school.email ?? "",
+    matricule: school.matricule ?? undefined,
+    foundedYear: school.foundedYear ?? school.founded_year ?? null,
+    openingNumber: school.openingNumber ?? school.opening_number ?? "",
+    matriculationNumber: school.matriculationNumber ?? school.matriculation_number ?? "",
+    nameFr: school.nameFr ?? school.name_fr ?? "",
     status: school.status ?? "",
     educationCategory: (school.educationCategory ?? school.education_category) as SchoolInfo["educationCategory"],
     subsystem: school.subsystem as SchoolInfo["subsystem"],
@@ -837,6 +848,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         phone: updates.phone,
         email: updates.email,
         status: updates.status,
+        founded_year: updates.foundedYear,
+        opening_number: updates.openingNumber,
+        matriculation_number: updates.matriculationNumber,
+        name_fr: updates.nameFr,
       } as any);
 
       const mappedSchool = mapSchoolInfo(savedSchool);

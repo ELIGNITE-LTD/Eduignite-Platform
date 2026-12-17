@@ -1632,6 +1632,10 @@ export interface CreateOrderRequest {
   website?: string;
   registration_number?: string;
   year_founded?: number | null;
+  /** Official opening (authorisation) number, e.g. "No. 676/A/501/MINEDUC/CAB of 24th August 2004". */
+  opening_number?: string;
+  /** Ministry matriculation number of the school. */
+  matriculation_number?: string;
   student_count?: number | null;
   teacher_count?: number | null;
   campuses?: number | null;

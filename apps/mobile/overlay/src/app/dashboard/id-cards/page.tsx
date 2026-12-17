@@ -68,6 +68,7 @@ import {
   type StaffCardRow,
 } from "@/components/basic-id-card-controls";
 import { computeAcademicYear } from "@/components/student-id-card";
+import { getDocumentStyle } from "@/lib/document-styles";
 
 const STAFF_ROLES_FOR_CARDS = "TEACHER,SUB_ADMIN,BURSAR,LIBRARIAN,SCHOOL_ADMIN";
 const STAFF_ROLE_LABELS: Record<string, string> = {
@@ -110,11 +111,18 @@ export default function IdCardsPage() {
   const [cardMode, setCardMode] = useState<CardListMode>("students");
   const showStaff = useBasicCard && cardMode === "staff" && !isStudent;
   const [staffSearch, setStaffSearch] = useState("");
-  const [basicOptions, setBasicOptions] = useState<BasicIdCardOptions>(() => ({
-    ...DEFAULT_BASIC_CARD_OPTIONS,
-    schoolColor:
-      ((user?.school as unknown as { primary_color?: string } | undefined)?.primary_color) || DEFAULT_BASIC_CARD_OPTIONS.schoolColor,
-  }));
+  const [basicOptions, setBasicOptions] = useState<BasicIdCardOptions>(() => {
+    // The school's ID card style (Document Settings) sets the starting accent;
+    // choices saved on this device still win, as before.
+    const cardStyle = getDocumentStyle("id_card");
+    return {
+      ...DEFAULT_BASIC_CARD_OPTIONS,
+      accent: cardStyle.template === "school_colour" ? "school" : DEFAULT_BASIC_CARD_OPTIONS.accent,
+      schoolColor: cardStyle.customized
+        ? cardStyle.colors.primary
+        : ((user?.school as unknown as { primary_color?: string } | undefined)?.primary_color) || DEFAULT_BASIC_CARD_OPTIONS.schoolColor,
+    };
+  });
   const optionsStorageKey = `eduignite.basic-id-card.${basicSchoolId}`;
 
   useEffect(() => {

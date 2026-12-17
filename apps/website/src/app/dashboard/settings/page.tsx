@@ -64,6 +64,11 @@ export default function SchoolSettingsPage() {
     email: "",
     logo: "",
     banner: "",
+    // Official identification (secondary report card and transcript header).
+    nameFr: "",
+    foundedYear: "",
+    openingNumber: "",
+    matriculationNumber: "",
   });
 
   useEffect(() => {
@@ -84,6 +89,10 @@ export default function SchoolSettingsPage() {
         email: user.school.email || "",
         logo: user.school.logo || "",
         banner: user.school.banner || "",
+        nameFr: user.school.nameFr || "",
+        foundedYear: user.school.foundedYear ? String(user.school.foundedYear) : "",
+        openingNumber: user.school.openingNumber || "",
+        matriculationNumber: user.school.matriculationNumber || "",
       });
     }
   }, [user?.school]);
@@ -140,10 +149,24 @@ export default function SchoolSettingsPage() {
       return;
     }
 
+    const yearText = formData.foundedYear.trim();
+    const foundedYear = yearText ? Number(yearText) : null;
+    if (foundedYear !== null && (!Number.isInteger(foundedYear) || foundedYear < 1800 || foundedYear > new Date().getFullYear())) {
+      toast({ variant: "destructive", title: "Check the creation year", description: `Enter a year between 1800 and ${new Date().getFullYear()}, for example 2003.` });
+      return;
+    }
+
     setLoading(true);
     try {
       const location = `${formData.cityVillage}, ${formData.region}`;
-      await updateSchool({ ...formData, location } as Partial<SchoolInfo>);
+      await updateSchool({
+        ...formData,
+        location,
+        foundedYear,
+        nameFr: formData.nameFr.trim(),
+        openingNumber: formData.openingNumber.trim(),
+        matriculationNumber: formData.matriculationNumber.trim(),
+      } as Partial<SchoolInfo>);
       toast({
         title: "Profile Updated",
         description: "Institutional records have been synchronized successfully.",
@@ -261,6 +284,38 @@ export default function SchoolSettingsPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Section 2b: Official identification (secondary schools) */}
+          {!isBasicSchool && !isHigher ? (
+            <Card className="border-none shadow-sm overflow-hidden rounded-3xl">
+              <CardHeader className="bg-primary/5 border-b p-6">
+                <CardTitle className="flex items-center gap-2 text-primary text-lg"><Hash className="w-5 h-5" /> Official School Identification</CardTitle>
+                <CardDescription>
+                  Printed in the header of your report cards and transcripts. The telephone number is the Official Phone above.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6 pt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="name-fr" className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Official French Name (left side of the header)</Label>
+                    <Input id="name-fr" value={formData.nameFr} onChange={(e) => setFormData({...formData, nameFr: e.target.value})} className="bg-accent/30 border-none h-11 rounded-xl font-bold" placeholder="e.g. Lycée de Kedjom Ketinguh (leave blank to use the main name)" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="creation-year" className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Creation Year</Label>
+                    <Input id="creation-year" inputMode="numeric" maxLength={4} value={formData.foundedYear} onChange={(e) => setFormData({...formData, foundedYear: e.target.value.replace(/[^0-9]/g, "")})} className="bg-accent/30 border-none h-11 rounded-xl font-bold" placeholder="e.g. 2003" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="matriculation-no" className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Matriculation No.</Label>
+                    <Input id="matriculation-no" value={formData.matriculationNumber} onChange={(e) => setFormData({...formData, matriculationNumber: e.target.value})} className="bg-accent/30 border-none h-11 rounded-xl font-mono font-bold" placeholder="e.g. JLIGSAD11/842/09" maxLength={100} />
+                  </div>
+                  <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="opening-no" className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Opening No. (authorisation reference)</Label>
+                    <Input id="opening-no" value={formData.openingNumber} onChange={(e) => setFormData({...formData, openingNumber: e.target.value})} className="bg-accent/30 border-none h-11 rounded-xl" placeholder="e.g. No. 676/A/501/MINEDUC/CAB of 24th August 2004" maxLength={255} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
         </div>
 
         <div className="lg:col-span-4 space-y-8">

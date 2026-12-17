@@ -1,6 +1,8 @@
 import { resolveMediaUrl } from "@/lib/media";
 import { buildBasicReportCardHtml, isBasicReportLayout } from "@/lib/basic-report-card";
 import { formatResumptionDate } from "@/lib/resumption-date";
+import { FAIL_BG, FAIL_RED, getDocumentStyle, isFailingMark, readableText, tint, type DocumentColors } from "@/lib/document-styles";
+import { buildOfficialHeader } from "@/lib/official-header";
 
 type ReportCardBuildOptions = {
   title?: string;
@@ -10,13 +12,10 @@ type ReportCardBuildOptions = {
   qrCode?: string | null;
   verifyUrl?: string | null;
   includeDocument?: boolean;
+  /** Explicit style (Document Settings preview); otherwise the payload's, then the school's. */
+  style?: Record<string, any> | null;
 };
 
-// EduIgnite's palette, shared with every other official document
-// (see pdf-official.ts): the navy and cyan of the shield.
-const NAVY = "#173a5b";
-const CYAN = "#67d0e4";
-const CYAN_TEXT = "#15809a";
 
 function escapeHtml(value: unknown) {
   return `${value ?? ""}`
@@ -118,11 +117,15 @@ function getSubjectRows(report: any, columns: { id: string; label: string }[]) {
       : [];
   return rows.map((row: any, index: number) => {
     const subjectName = clean(row.subject_name || row.name || row.subject?.name, "Subject");
-    const average = asNumber(row.average ?? row.score ?? row.mark);
+    // A compulsory subject the learner has no mark in comes as a display-only row:
+    // it is printed with empty cells (never "0") and is left out of the totals.
+    const hasMarks = row.has_marks !== false;
+    const rawAverage = row.average ?? row.score ?? row.mark;
+    const average = hasMarks && rawAverage !== null && rawAverage !== undefined && `${rawAverage}` !== "" ? asNumber(rawAverage) : null;
     const coefficient = asNumber(row.coefficient ?? row.coef ?? row.subject?.coefficient, 1);
-    const seqScores: Record<string, number> = {};
+    const seqScores: Record<string, number | null> = {};
     (Array.isArray(row.sequence_scores) ? row.sequence_scores : []).forEach((item: any) => {
-      if (item?.sequence_id != null) seqScores[String(item.sequence_id)] = asNumber(item.score);
+      if (item?.sequence_id != null) seqScores[String(item.sequence_id)] = item.score === null || item.score === undefined ? null : asNumber(item.score);
     });
     const values = columns.map((col) => {
       if (col.id === "single") return average;
@@ -135,11 +138,23 @@ function getSubjectRows(report: any, columns: { id: string; label: string }[]) {
       coefficient,
       values,
       average,
+      hasMarks,
+      isOptional: Boolean(row.is_optional),
       position: row.position != null ? Number(row.position) : null,
-      coefAvg: asNumber(row.total, average * coefficient),
-      remark: clean(row.remark),
+      coefAvg: average === null ? null : asNumber(row.total, average * coefficient),
+      remark: clean(row.remark) || (hasMarks ? "" : "No mark"),
+      grade: clean(row.grade_letter || row.grade_label),
+      classAverage: row.class_average === null || row.class_average === undefined || row.class_average === "" ? null : asNumber(row.class_average),
     };
   });
+}
+
+/** Was attendance really taken for this learner and period? Old payloads without the flag: only when a figure is non-zero. */
+function attendanceWasRecorded(report: any, attendance: Record<string, any>) {
+  if (typeof report?.attendance_recorded === "boolean") return report.attendance_recorded;
+  if (attendance?.recorded !== undefined) return Boolean(attendance.recorded);
+  const figures = [attendance?.present, attendance?.absent, attendance?.late, attendance?.excused, attendance?.present_days, attendance?.absent_days];
+  return figures.some((v) => Number(v) > 0);
 }
 
 function normalizeReport(report: any, options: ReportCardBuildOptions) {
@@ -148,34 +163,39 @@ function normalizeReport(report: any, options: ReportCardBuildOptions) {
   const school = { ...(student.school || {}), ...(report?.school || {}), ...(options.school || {}) };
   const attendance = options.attendance || report?.attendance || {};
   const sequence = report?.sequence || {};
+  const style = getDocumentStyle("report_card", options.style, report?.document_style);
 
   const columns = buildSequenceColumns(report);
   const rows = getSubjectRows({ ...report, student }, columns);
+  const marked = rows.filter((r) => r.average !== null);
 
-  const totalCoef = rows.reduce((s, r) => s + r.coefficient, 0);
-  const totalPoints = rows.reduce((s, r) => s + r.coefAvg, 0);
+  const totalCoef = marked.reduce((s, r) => s + r.coefficient, 0);
+  const totalPoints = marked.reduce((s, r) => s + (r.coefAvg ?? 0), 0);
+  const hasAverage = report?.average !== null && report?.average !== undefined && `${report.average}` !== "";
   const generalAverage = asNumber(report?.average, totalCoef ? totalPoints / totalCoef : 0);
   const term = Number(sequence.term || report?.term || 0);
   const isAnnual = term === 3 || columns.length > 2;
+  const maxScore = asNumber(report?.max_score, 20) || 20;
+  const passMark = asNumber(report?.pass_mark, maxScore / 2);
 
   const photo = resolveMediaUrl(clean(getNested(student, ["photo", "avatar", "user.avatar"])));
   // The school's own crest only -- never the EduIgnite mark on a school's report card.
   const logo = resolveMediaUrl(clean(getNested(school, ["logo", "logo_url", "emblem"])));
+  const attendanceRecorded = attendanceWasRecorded(report, attendance);
 
   return {
     title: options.title || "Report Card",
-    navy: NAVY,
+    style,
     school,
     schoolName: clean(school.name || school.school_name, "SCHOOL NAME"),
     motto: clean(school.motto),
     logo,
-    region: clean(school.region),
-    division: clean(school.division || school.department),
-    poBox: clean(school.postal_code || school.address || school.location),
     academicYear: formatYear(sequence.academic_year || report?.academic_year || school.academic_year),
     termName: termName(term),
     columns,
     rows,
+    maxScore,
+    passMark,
     student: {
       name: clean(student.name || student.full_name, ""),
       cycle: cycleLabel(student.cycle || student.school_class?.cycle),
@@ -192,6 +212,8 @@ function normalizeReport(report: any, options: ReportCardBuildOptions) {
     totalCoef,
     totalPoints,
     generalAverage,
+    // Failure is judged on the school's own figure and pass mark (10/20 by default); exactly the pass mark is a pass.
+    overallFailing: (hasAverage || marked.length > 0) && isFailingMark(generalAverage, passMark),
     honorRoll: Boolean(report?.honor_roll ?? report?.honour_roll),
     isAnnual,
     promotionStatus: clean(report?.promotion_status || (report?.is_promoted ? "Promoted" : "")),
@@ -199,41 +221,106 @@ function normalizeReport(report: any, options: ReportCardBuildOptions) {
     classAverage: clean(report?.class_average),
     classLowest: clean(report?.min_average),
     totalStudents: clean(report?.total_students),
-    daysPresent: clean(attendance.present ?? attendance.present_days ?? attendance.days_present),
-    daysAbsent: clean(attendance.absent ?? attendance.absent_days ?? attendance.days_absent),
-    lateComing: clean(attendance.late ?? attendance.late_coming),
+    attendanceRecorded,
+    daysPresent: clean(attendance.present ?? attendance.present_days ?? attendance.days_present, "0"),
+    daysAbsent: clean(attendance.absent ?? attendance.absent_days ?? attendance.days_absent, "0"),
+    lateComing: clean(attendance.late ?? attendance.late_coming, "0"),
     conductGrade: clean(report?.conduct || attendance.conduct || attendance.conduct_remark, "Excellent"),
     principalRemark: clean(report?.principal_remark || report?.principals_remark),
     qrCode: clean(options.qrCode || report?.qr_code || report?.verification_qr),
     verifyUrl: clean(options.verifyUrl || report?.verify_url),
-    // Set by the principal for this period; printed in a banner under the title.
+    // Set by the principal for this period; printed at the bottom of the card.
     resumesOn: formatResumptionDate(report?.resumption_date, "en"),
     resumesOnFr: formatResumptionDate(report?.resumption_date, "fr"),
   };
+}
+
+/** Template-specific CSS on top of the classic card. Every colour comes from the school's style. */
+function templateCss(template: string, c: DocumentColors) {
+  const soft = tint(c.primary, 0.92);
+  const softer = tint(c.primary, 0.96);
+  const thText = readableText(c.table_header);
+  switch (template) {
+    case "modern":
+      return `
+      .rc.t-modern{padding-top:0}
+      .rc.t-modern .rc-band{margin:0 -26px 12px;padding:9px 26px;background:linear-gradient(90deg,${c.primary},${c.accent});color:${readableText(c.primary)};font-weight:800;letter-spacing:2px;font-size:11.5px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .rc.t-modern .rc-badge{background:${c.primary};color:${readableText(c.primary)};border:none;border-radius:999px}
+      .rc.t-modern .rc-info,.rc.t-modern .stat,.rc.t-modern .panel,.rc.t-modern .rc-remark{border-color:${tint(c.primary, 0.75)};border-radius:14px}
+      .rc.t-modern table.rc-tbl th{border-color:${c.table_header};border-radius:0}
+      .rc.t-modern table.rc-tbl tr:nth-child(even) td{background:${softer}}
+      .rc.t-modern .rc-bar{border-radius:999px;background:${c.accent};color:${readableText(c.accent)}}
+      .rc.t-modern .panel h4{background:${soft};color:${c.primary}}`;
+    case "minimal":
+      return `
+      .rc.t-minimal .rc-badge{background:#fff;border:none;border-top:1px solid #111827;border-bottom:1px solid #111827;border-radius:0}
+      .rc.t-minimal .rc-info,.rc.t-minimal .stat,.rc.t-minimal .panel,.rc.t-minimal .rc-remark{border-radius:0;border-color:#9ca3af}
+      .rc.t-minimal .rc-bar{background:#fff;color:${c.primary};border-bottom:2px solid ${c.primary};border-radius:0;padding-left:0}
+      .rc.t-minimal table.rc-tbl th{background:#fff;color:${c.primary};border:none;border-bottom:2px solid ${c.table_header}}
+      .rc.t-minimal table.rc-tbl td{border:none;border-bottom:1px solid #e5e7eb}
+      .rc.t-minimal table.rc-tbl tr:nth-child(even) td{background:#fff}
+      .rc.t-minimal .panel h4{background:#fff;border-bottom:1px solid #9ca3af}`;
+    case "detailed":
+      return `
+      .rc.t-detailed{font-size:10.5px}
+      .rc.t-detailed table.rc-tbl{font-size:9.8px}
+      .rc.t-detailed table.rc-tbl td{height:20px;padding:4px 3px}
+      .rc.t-detailed table.rc-tbl th.cmp,.rc.t-detailed table.rc-tbl td.cmp{background:${soft};color:${c.primary}}
+      .rc.t-detailed table.rc-tbl th.cmp{background:${tint(c.table_header, 0.25)};color:${readableText(tint(c.table_header, 0.25))}}
+      .rc.t-detailed .rc-legend{font-size:8.5px;color:#64748b;margin:4px 0 0;text-transform:none}`;
+    case "contemporary":
+      return `
+      .rc.t-contemporary{border-left:14px solid ${c.primary};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .rc.t-contemporary .rc-badge{background:${c.accent};color:${readableText(c.accent)};border:none;border-radius:4px 18px 4px 18px}
+      .rc.t-contemporary .stat{background:${softer};border:none;border-top:4px solid ${c.accent};border-radius:6px}
+      .rc.t-contemporary .stat-v{color:${c.primary}}
+      .rc.t-contemporary .panel{border:none;background:${softer}}
+      .rc.t-contemporary .panel h4{background:${c.primary};color:${readableText(c.primary)}}
+      .rc.t-contemporary .rc-bar{background:none;color:${c.primary};font-size:13px;padding-left:0;border-bottom:3px solid ${c.accent};border-radius:0}
+      .rc.t-contemporary table.rc-tbl th{background:${c.table_header};color:${thText};border-color:${c.table_header}}
+      .rc.t-contemporary table.rc-tbl tr:nth-child(even) td{background:${softer}}`;
+    default:
+      return "";
+  }
 }
 
 export function buildCameroonReportCardHtml(report: any, options: ReportCardBuildOptions = {}) {
   // Basic Education (nursery / primary) payloads use their own templates; secondary and higher are unchanged.
   if (isBasicReportLayout(report?.layout)) return buildBasicReportCardHtml(report, options);
   const d = normalizeReport(report, options);
-  const totalColumns = 3 + d.columns.length + 4; // Subject,Teacher,Coef + seqs + Avg,Position,Coef×Avg,Remark
+  const c = d.style.colors;
+  const template = d.style.template;
+  const detailed = template === "detailed";
+  const NAVY = c.primary;
+  const CYAN_TEXT = c.accent;
+  const TH = c.table_header;
+  const TH_TEXT = readableText(TH);
+  const totalColumns = 3 + d.columns.length + 4 + (detailed ? 2 : 0);
+  const scale = Number.isInteger(d.maxScore) ? String(d.maxScore) : d.maxScore.toFixed(1);
+  const header = buildOfficialHeader(d.school, {
+    color: NAVY, logo: d.logo, academicYear: d.academicYear, prefix: "rc-oh", showRef: true,
+  });
 
-  const seqHeaders = d.columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("");
+  const seqHeaders = d.columns.map((col) => `<th>${escapeHtml(col.label)}</th>`).join("");
   const bodyRows = d.rows.length
     ? d.rows
-        .map(
-          (r) => `
-      <tr>
-        <td class="left">${escapeHtml(r.subjectName)}</td>
+        .map((r) => {
+          // The whole row is red when the subject mark is below the pass mark (10/20); exactly 10 is normal.
+          const failing = r.average !== null && isFailingMark(r.average, d.passMark);
+          const cls = [failing ? "fail" : "", r.hasMarks ? "" : "nomark"].filter(Boolean).join(" ");
+          return `
+      <tr${cls ? ` class="${cls}"` : ""}>
+        <td class="left">${escapeHtml(r.subjectName)}${r.isOptional ? ` <span class="opt">(opt.)</span>` : ""}</td>
         <td class="left">${escapeHtml(r.teacherName)}</td>
         <td>${escapeHtml(r.coefficient)}</td>
         ${r.values.map((v) => `<td>${v === null || v === undefined ? "" : escapeHtml(asNumber(v).toFixed(0))}</td>`).join("")}
-        <td>${escapeHtml(r.average.toFixed(1))}</td>
+        <td>${r.average === null ? "" : escapeHtml(r.average.toFixed(1))}</td>
+        ${detailed ? `<td class="cmp">${r.classAverage === null ? "" : escapeHtml(r.classAverage.toFixed(1))}</td><td class="cmp">${escapeHtml(r.grade)}</td>` : ""}
         <td>${r.position ? escapeHtml(r.position) : ""}</td>
-        <td>${escapeHtml(r.coefAvg.toFixed(1))}</td>
+        <td>${r.coefAvg === null ? "" : escapeHtml(r.coefAvg.toFixed(1))}</td>
         <td>${escapeHtml(r.remark)}</td>
-      </tr>`
-        )
+      </tr>`;
+        })
         .join("")
     : `<tr><td colspan="${totalColumns}" class="empty">No marks have been published for this report-card period.</td></tr>`;
 
@@ -245,30 +332,26 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
     ? `<img src="${escapeHtml(d.qrCode)}" alt="Verification QR" class="qr-img" />`
     : `<div class="qr-ph">QR</div>`;
 
+  // Attendance is printed only when the register was really taken for this period;
+  // otherwise the panel keeps the conduct line alone (never "0 days present").
+  const attendanceRows = d.attendanceRecorded
+    ? `<div class="row"><span>Days Present</span><span>${escapeHtml(d.daysPresent)}</span></div>
+            <div class="row"><span>Days Absent</span><span>${escapeHtml(d.daysAbsent)}</span></div>
+            <div class="row"><span>Late Coming</span><span>${escapeHtml(d.lateComing)}</span></div>`
+    : "";
+  const failClass = d.overallFailing ? " fail" : "";
+
   return `
     <style>
       @page{size:A4 portrait;margin:8mm}
       .rc-wrap{width:100%;overflow-x:auto;padding:8px;background:#eef1f4}
       .rc{box-sizing:border-box;width:794px;margin:0 auto;background:#fff;color:#111827;padding:20px 26px 22px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;text-transform:uppercase}
       .rc *{box-sizing:border-box}
-      .rc-head{display:grid;grid-template-columns:1fr 120px 1fr;gap:8px;align-items:start;padding-bottom:12px;border-bottom:1px solid #dde5ee}
-      .rc-head .side{font-size:9.5px;line-height:1.45;color:#64748b}
-      .rc-head .side.en{text-align:left}
-      .rc-head .side.fr{text-align:right}
-      .rc-head .side b{display:block;font-size:12px;color:${NAVY};letter-spacing:.2px}
-      .rc-head .side i{display:block;font-size:10px;color:#64748b;margin:2px 0 3px}
-      .rc-head .side .rule{display:inline-block;width:62px;height:2px;background:${CYAN};margin:1px 0 4px}
-      .rc-head .side .min{display:block;font-weight:800;font-size:9.5px;color:${NAVY};text-transform:uppercase;letter-spacing:.2px;margin-bottom:3px}
-      .rc-logo{width:86px;height:86px;margin:0 auto;display:flex;align-items:center;justify-content:center}
-      .rc-logo span{width:86px;height:86px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-      .rc-logo img{width:86px;height:86px;object-fit:contain}
-      .rc-school{text-align:center;font-weight:800;font-size:18px;color:${NAVY};margin:12px 0 2px;letter-spacing:.3px;text-transform:uppercase}
-      .rc-motto{text-align:center;font-size:11px;font-weight:700;font-style:italic;color:${CYAN_TEXT};margin-bottom:8px}
-      .rc-badge{display:block;width:fit-content;margin:6px auto 8px;background:#f5f9fc;border:1px solid #dde5ee;color:${NAVY};font-weight:800;letter-spacing:2px;padding:7px 22px;border-radius:8px;font-size:11.5px;text-transform:uppercase}
-      .rc-year{display:block;width:fit-content;margin:0 auto 4px;border:1px solid #dde5ee;border-radius:6px;padding:3px 12px;font-size:10.5px;color:#64748b}
-      .rc-year b{color:${NAVY}}
-      .rc-rule{height:1px;background:#dde5ee;margin:10px 0 12px}
-      .rc-resume{margin:10px 0 2px;border:3px solid #d97706;border-radius:10px;background:#fef3c7;padding:9px 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      ${header.css}
+      .rc-top{background:${c.header_bg};margin:-20px -26px 0;padding:16px 26px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .rc-motto{text-align:center;font-size:10.5px;font-weight:700;font-style:italic;color:${CYAN_TEXT};margin:0 0 4px;text-transform:none}
+      .rc-badge{display:block;width:fit-content;margin:6px auto 10px;background:${tint(NAVY, 0.95)};border:1px solid #dde5ee;color:${NAVY};font-weight:800;letter-spacing:2px;padding:7px 22px;border-radius:8px;font-size:11.5px;text-transform:uppercase}
+      .rc-resume{margin:14px 0 4px;border:3px solid #d97706;border-radius:10px;background:#fef3c7;padding:9px 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
       .rc-resume .l{font-size:10.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#92400e}
       .rc-resume .d{font-size:21px;font-weight:900;color:#7c2d12;margin-top:2px;letter-spacing:.2px}
       .rc-resume .f{font-size:10.5px;font-style:italic;color:#92400e;margin-top:1px}
@@ -278,12 +361,17 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
       .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;align-content:start}
       .kv .k{color:#6b7280}
       .kv .v{font-weight:800;color:#111827;text-align:right}
-      .rc-bar{background:${NAVY};color:#fff;font-weight:800;letter-spacing:.4px;padding:5px 12px;border-radius:5px;font-size:11px;margin-bottom:6px}
+      .kv .v.fail{color:${FAIL_RED}}
+      .rc-bar{background:${NAVY};color:${readableText(NAVY)};font-weight:800;letter-spacing:.4px;padding:5px 12px;border-radius:5px;font-size:11px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.rc-tbl{width:100%;border-collapse:collapse;font-size:10.5px;text-align:center}
-      table.rc-tbl th{background:${NAVY};color:#fff;border:1px solid #2c4c72;padding:6px 4px;font-weight:700}
+      table.rc-tbl th{background:${TH};color:${TH_TEXT};border:1px solid ${tint(TH, 0.2)};padding:6px 4px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.rc-tbl td{border:1px solid #d7dee7;padding:5px 4px;color:#1f2937;height:22px}
       table.rc-tbl td.left{text-align:left;padding-left:8px}
       table.rc-tbl tr:nth-child(even) td{background:#f6f8fb}
+      table.rc-tbl td .opt{font-size:8px;color:#64748b;font-weight:700}
+      table.rc-tbl tr.nomark td{color:#64748b;font-style:italic}
+      /* Failing subject (below the pass mark): the whole row in red. Fixed colours, never the school's. */
+      table.rc-tbl tr.fail td,.rc table.rc-tbl tr.fail:nth-child(even) td{background:${FAIL_BG};color:${FAIL_RED};font-weight:800;border-color:#f5b5b5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .empty{color:#6b7280;font-weight:600;padding:16px!important}
       .rc-stats{display:flex;gap:10px;margin:12px 0}
       .stat{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:8px 6px;text-align:center}
@@ -291,6 +379,8 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
       .stat-v{font-size:15px;font-weight:800;color:#111827;margin-top:3px}
       .stat.highlight{background:${NAVY}0d;border-color:${NAVY}}
       .stat.highlight .stat-v{color:${NAVY}}
+      .rc .stat.fail{background:${FAIL_BG};border:2px solid ${FAIL_RED};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .rc .stat.fail .stat-v,.rc .stat.fail .stat-l{color:${FAIL_RED}}
       .rc-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
       .panel{border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
       .panel h4{margin:0;background:#f1f5f9;color:#374151;text-align:center;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:6px}
@@ -309,38 +399,15 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
       .rc-sign .who{font-size:11px;font-weight:800;color:${NAVY};min-height:15px;margin-bottom:4px}
       .rc-sign .line{border-top:1px solid #94a3b8;padding-top:5px;font-size:9.5px;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
       .rc-foot{margin-top:14px;padding-top:6px;border-top:1px solid #eef2f6;font-size:8.5px;color:#94a3b8;text-align:center}
+      ${templateCss(template, c)}
       @media print{html,body{background:#fff!important}.rc-wrap{padding:0;background:#fff;overflow:visible}.rc{width:100%;box-shadow:none;page-break-after:always}}
     </style>
     <div class="rc-wrap">
-      <section class="rc">
-        <header class="rc-head">
-          <div class="side en">
-            <b>REPUBLIC OF CAMEROON</b>
-            <i>Peace - Work - Fatherland</i>
-            <span class="rule"></span>
-            <span class="min">Ministry of Secondary Education</span>
-            ${d.region ? `${escapeHtml(d.region)}<br />` : ""}
-            ${d.division ? `${escapeHtml(d.division)}<br />` : ""}
-            ${d.poBox ? `P.O Box: ${escapeHtml(d.poBox)}` : ""}
-          </div>
-          <div class="rc-logo"><span>${d.logo ? `<img src="${escapeHtml(d.logo)}" alt="${escapeHtml(d.schoolName)}" />` : ""}</span></div>
-          <div class="side fr">
-            <b>RÉPUBLIQUE DU CAMEROUN</b>
-            <i>Paix - Travail - Patrie</i>
-            <span class="rule"></span>
-            <span class="min">Ministère des Enseignements Secondaires</span>
-            ${d.region ? `Région: ${escapeHtml(d.region)}<br />` : ""}
-            ${d.division ? `Département: ${escapeHtml(d.division)}<br />` : ""}
-            ${d.poBox ? `B.P: ${escapeHtml(d.poBox)}` : ""}
-          </div>
-        </header>
-
-        <div class="rc-school">${escapeHtml(d.schoolName)}</div>
+      <section class="rc t-${escapeHtml(template)}" data-template="${escapeHtml(template)}">
+        <div class="rc-top">${header.html}</div>
+        ${template === "modern" ? `<div class="rc-band">${escapeHtml(d.schoolName)}</div>` : ""}
         ${d.motto ? `<div class="rc-motto">&ldquo;${escapeHtml(d.motto)}&rdquo;</div>` : ""}
         <div class="rc-badge">Official ${escapeHtml(d.termName || "")} Report Card</div>
-        <div class="rc-year">Academic Year: <b>${escapeHtml(d.academicYear)}</b></div>
-        ${d.resumesOn ? `<div class="rc-resume"><div class="l">School resumes on &middot; Reprise des cours</div><div class="d">${escapeHtml(d.resumesOn)}</div><div class="f">${escapeHtml(d.resumesOnFr)}</div></div>` : ""}
-        <div class="rc-rule"></div>
 
         <div class="rc-info">
           <div class="rc-photo">${d.student.photo ? `<img src="${escapeHtml(d.student.photo)}" alt="photo" />` : "Profile Image"}</div>
@@ -354,7 +421,7 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
           <div class="kv">
             <span class="k">Class</span><span class="v">${escapeHtml(d.student.className)}</span>
             <span class="k">Enrollment</span><span class="v">${escapeHtml(d.enrollment)}</span>
-            <span class="k">Class Position</span><span class="v">${escapeHtml(d.classPosition)}</span>
+            <span class="k">Class Position</span><span class="v${failClass}">${escapeHtml(d.classPosition)}</span>
             <span class="k">Class Master</span><span class="v">${escapeHtml(d.classMaster)}</span>
             <span class="k">Principal</span><span class="v">${escapeHtml(d.principal)}</span>
           </div>
@@ -369,6 +436,7 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
               <th>Coef</th>
               ${seqHeaders}
               <th>Average</th>
+              ${detailed ? `<th class="cmp">Class Avg</th><th class="cmp">Grade</th>` : ""}
               <th>Position</th>
               <th>Coef × Avg</th>
               <th>Remark</th>
@@ -376,11 +444,13 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
           </thead>
           <tbody>${bodyRows}</tbody>
         </table>
+        ${detailed ? `<div class="rc-legend">Class Avg: the class's mean mark in the subject. Rows in red are below ${escapeHtml(d.passMark)}/${escapeHtml(scale)}.</div>` : ""}
 
         <div class="rc-stats">
           <div class="stat"><div class="stat-l">Total Coef</div><div class="stat-v">${escapeHtml(d.totalCoef)}</div></div>
           <div class="stat"><div class="stat-l">Total Points</div><div class="stat-v">${escapeHtml(d.totalPoints.toFixed(1))}</div></div>
-          <div class="stat"><div class="stat-l">General Average</div><div class="stat-v">${escapeHtml(d.generalAverage.toFixed(2))} / 20</div></div>
+          <div class="stat${failClass}"><div class="stat-l">General Average</div><div class="stat-v">${escapeHtml(d.generalAverage.toFixed(2))} / ${escapeHtml(scale)}</div></div>
+          <div class="stat${failClass}"><div class="stat-l">Class Position</div><div class="stat-v">${escapeHtml(d.classPosition || "-")}${d.enrollment ? ` / ${escapeHtml(d.enrollment)}` : ""}</div></div>
           <div class="stat"><div class="stat-l">Honor Roll</div><div class="stat-v">${d.honorRoll ? "YES" : "NO"}</div></div>
           ${statusBox}
         </div>
@@ -394,10 +464,8 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
             <div class="row"><span>Total Students</span><span>${escapeHtml(d.totalStudents)}</span></div>
           </div>
           <div class="panel">
-            <h4>Conduct &amp; Attendance</h4>
-            <div class="row"><span>Days Present</span><span>${escapeHtml(d.daysPresent)}</span></div>
-            <div class="row"><span>Days Absent</span><span>${escapeHtml(d.daysAbsent)}</span></div>
-            <div class="row"><span>Late Coming</span><span>${escapeHtml(d.lateComing)}</span></div>
+            <h4>${d.attendanceRecorded ? "Conduct &amp; Attendance" : "Conduct"}</h4>
+            ${attendanceRows}
             <div class="row"><span>Conduct Grade</span><span>${escapeHtml(d.conductGrade)}</span></div>
           </div>
         </div>
@@ -415,6 +483,7 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
           <div><div class="who">${escapeHtml(d.classMaster) || "&nbsp;"}</div><div class="line">Class Master</div></div>
           <div><div class="who">${escapeHtml(d.principal) || "&nbsp;"}</div><div class="line">Principal / Le Proviseur</div></div>
         </div>
+        ${d.resumesOn ? `<div class="rc-resume"><div class="l">School resumes on &middot; Reprise des cours</div><div class="d">${escapeHtml(d.resumesOn)}</div><div class="f">${escapeHtml(d.resumesOnFr)}</div></div>` : ""}
         <div class="rc-foot">Generated by EduIgnite &middot; Republic of Cameroon certified record</div>
       </section>
     </div>

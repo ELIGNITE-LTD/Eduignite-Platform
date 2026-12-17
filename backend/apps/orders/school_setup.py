@@ -144,6 +144,8 @@ def draft_from_order(order):
         'address': (order.address or '').strip()[:255],
         'location': place[:255] or name[:255],
         'founded_year': order.year_founded,
+        'opening_number': (getattr(order, 'opening_number', '') or '').strip()[:255],
+        'matriculation_number': (getattr(order, 'matriculation_number', '') or '').strip()[:100],
         'motto': '' if higher else 'Discipline - Work - Success',
         'description': '',
         'status': 'Pending',

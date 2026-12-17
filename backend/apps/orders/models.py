@@ -39,6 +39,10 @@ class Order(TimeStampedModel):
     website = models.CharField(max_length=255, blank=True, default='')
     registration_number = models.CharField(max_length=100, blank=True, default='')
     year_founded = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Secondary schools: the opening (authorisation) reference and the
+    # government Matriculation No., copied onto the school when it is created.
+    opening_number = models.CharField(max_length=255, blank=True, default='')
+    matriculation_number = models.CharField(max_length=100, blank=True, default='')
     student_count = models.PositiveIntegerField(null=True, blank=True)
     teacher_count = models.PositiveIntegerField(null=True, blank=True)
     campuses = models.PositiveSmallIntegerField(null=True, blank=True)

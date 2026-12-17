@@ -82,7 +82,8 @@ def public_card_summary(data: dict) -> dict:
                     {k: item.get(k) for k in _SEQ_SCORE_KEYS} for item in (row.get('sequence_scores') or [])
                 ],
             }
-            for row in (data.get('grades') or [])
+            # Display-only rows (a compulsory subject with no mark) carry nothing to verify.
+            for row in (data.get('grades') or []) if row.get('has_marks', True)
         ],
         'attendance': {k: attendance.get(k) for k in _ATTENDANCE_KEYS} if attendance else {},
         'signatures': {

@@ -1,4 +1,6 @@
 import { resolveMediaUrl } from "@/lib/media";
+import { FAIL_BG, FAIL_RED, getDocumentStyle, readableText, tint } from "@/lib/document-styles";
+import { buildOfficialHeader } from "@/lib/official-header";
 
 /**
  * Official multi-year transcript.
@@ -12,7 +14,6 @@ import { resolveMediaUrl } from "@/lib/media";
  * rendered into the downloaded PDF so the document is identical everywhere.
  */
 
-const NAVY = "#17385a";
 
 function escapeHtml(value: unknown) {
   return `${value ?? ""}`
@@ -26,6 +27,18 @@ function escapeHtml(value: unknown) {
 function clean(value: unknown, fallback = "") {
   const text = `${value ?? ""}`.trim();
   return text || fallback;
+}
+
+/** Below 10/20 (the Cameroon pass mark): printed in red. Blank is never failing. */
+function failing(value: unknown) {
+  if (value === null || value === undefined || value === "") return false;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed < 10;
+}
+
+function cell(value: unknown, cls = "") {
+  const classes = [cls, failing(value) ? "fail" : ""].filter(Boolean).join(" ");
+  return `<td${classes ? ` class="${classes}"` : ""}>${fmt(value)}</td>`;
 }
 
 function fmt(value: unknown) {
@@ -73,9 +86,9 @@ function cycleTable(title: string, cycle: CycleData | undefined | null) {
     .map((row) => {
       const cells = levels
         .map((level) => {
-          const cell = row.cells?.[level];
-          if (!cell) return `<td></td><td></td><td></td><td class="ann"></td>`;
-          return `<td>${fmt(cell.t1)}</td><td>${fmt(cell.t2)}</td><td>${fmt(cell.t3)}</td><td class="ann">${fmt(cell.ann)}</td>`;
+          const c = row.cells?.[level];
+          if (!c) return `<td></td><td></td><td></td><td class="ann"></td>`;
+          return `${cell(c.t1)}${cell(c.t2)}${cell(c.t3)}${cell(c.ann, "ann")}`;
         })
         .join("");
       return `<tr><td class="subj">${escapeHtml(row.subject)}</td>${cells}</tr>`;
@@ -86,7 +99,7 @@ function cycleTable(title: string, cycle: CycleData | undefined | null) {
     .map((level) => {
       const avg = cycle?.annual?.[level];
       const label = avg === null || avg === undefined ? "" : `${fmt(avg)}/20`;
-      return `<td colspan="3"></td><td class="ann avg">${label}</td>`;
+      return `<td colspan="3"></td><td class="ann avg${failing(avg) ? " fail" : ""}">${label}</td>`;
     })
     .join("");
 
@@ -105,14 +118,33 @@ function cycleTable(title: string, cycle: CycleData | undefined | null) {
   `;
 }
 
-export function buildOfficialTranscriptHtml(data: any) {
+export function buildOfficialTranscriptHtml(data: any, options: { style?: Record<string, any> | null } = {}) {
   const student = data?.student || {};
   const school = data?.school || {};
+  const style = getDocumentStyle("transcript", options.style, data?.document_style);
+  const c = style.colors;
+  const NAVY = c.primary;
+  const TH = c.table_header;
+  const template = style.template;
   const logo = resolveMediaUrl(clean(school.logo || school.logo_url));
   const photo = resolveMediaUrl(clean(student.photo || student.avatar));
-  const region = clean(school.region);
-  const division = clean(school.division || school.department);
-  const poBox = clean(school.postal_code || school.address || school.location);
+  const header = buildOfficialHeader(school, { color: NAVY, logo, prefix: "tr-oh" });
+  const templateCss =
+    template === "modern"
+      ? `.transcript.t-modern .tr-top{background:${c.header_bg};margin:-26px -34px 0;padding:18px 34px 2px}
+         .transcript.t-modern .tr-title{background:${NAVY};color:${readableText(NAVY)};padding:7px 0;border-radius:999px;margin:8px auto 12px;width:420px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+         .transcript.t-modern .tr-rule{display:none}
+         .transcript.t-modern .tr-photo,.transcript.t-modern .tr-info{border-radius:16px;border-color:${tint(NAVY, 0.6)}}
+         .transcript.t-modern table.tr-tbl th.lvl{background:${c.secondary};color:${NAVY}}
+         .transcript.t-modern table.tr-tbl tr:nth-child(even) td{background:${tint(NAVY, 0.96)}}
+         .transcript.t-modern .cycle-bar{border-radius:999px 999px 0 0;background:linear-gradient(90deg,${TH},${c.accent})}`
+      : template === "minimal"
+        ? `.transcript.t-minimal .cycle-bar{background:#fff;color:${NAVY};border-bottom:2px solid ${NAVY};border-radius:0;padding-left:0}
+           .transcript.t-minimal table.tr-tbl th,.transcript.t-minimal table.tr-tbl th.lvl,.transcript.t-minimal table.tr-tbl th.ann{background:#fff;border-color:#9ca3af}
+           .transcript.t-minimal table.tr-tbl td{border-color:#e5e7eb}
+           .transcript.t-minimal table.tr-tbl td.ann,.transcript.t-minimal table.tr-tbl tr.annual td{background:#fff}
+           .transcript.t-minimal .tr-photo,.transcript.t-minimal .tr-info{border-radius:0;border-color:#9ca3af;border-width:1px}`
+        : "";
 
   return `
     <style>
@@ -120,11 +152,7 @@ export function buildOfficialTranscriptHtml(data: any) {
       .transcript{box-sizing:border-box;width:1123px;margin:0 auto;background:#fff;color:#111827;
         padding:26px 34px 30px;font-family:Arial,Helvetica,sans-serif;font-size:12px;text-transform:uppercase}
       .transcript *{box-sizing:border-box}
-      .tr-head{display:grid;grid-template-columns:1fr 110px 1fr;gap:8px;align-items:start;text-align:center}
-      .tr-head .side{font-size:11.5px;line-height:1.6;color:#1f2937;font-family:Georgia,'Times New Roman',serif}
-      .tr-head .side b{display:block;font-size:12px;color:#111827;letter-spacing:.3px}
-      .tr-logo{width:76px;height:76px;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
-      .tr-logo img{width:100%;height:100%;object-fit:contain}
+      ${header.css}
       .tr-school{text-align:center;font-weight:700;font-size:17px;color:${NAVY};margin-top:10px;letter-spacing:.5px;text-transform:uppercase;font-family:Georgia,serif}
       .tr-title{text-align:center;font-weight:700;font-size:19px;color:#111827;letter-spacing:5px;margin:8px 0 10px}
       .tr-rule{height:3px;background:${NAVY};margin-bottom:16px}
@@ -133,10 +161,10 @@ export function buildOfficialTranscriptHtml(data: any) {
       .tr-photo img{width:100%;height:100%;object-fit:cover}
       .tr-info{border:1.5px solid ${NAVY};border-radius:10px;padding:14px 18px;display:grid;grid-template-columns:150px 1fr 150px 1fr;gap:10px 8px;align-content:center;font-size:12.5px}
       .tr-info .k{font-weight:700;color:#111827}
-      .cycle-bar{background:${NAVY};color:#fff;font-weight:700;letter-spacing:.6px;padding:8px 14px;border-radius:4px 4px 0 0;font-size:12.5px;margin-top:14px}
+      .cycle-bar{background:${TH};color:${readableText(TH)};-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700;letter-spacing:.6px;padding:8px 14px;border-radius:4px 4px 0 0;font-size:12.5px;margin-top:14px}
       table.tr-tbl{width:100%;border-collapse:collapse;font-size:11px;text-align:center}
       table.tr-tbl th{border:1px solid ${NAVY};padding:5px 3px;font-weight:700;color:#111827;background:#f1f5f9}
-      table.tr-tbl th.lvl{background:#e8eef5;color:${NAVY}}
+      table.tr-tbl th.lvl{background:${c.secondary};color:${NAVY}}
       table.tr-tbl th.subj-h{text-align:left;padding-left:8px;background:#fff;color:#6b7280;font-size:10px}
       table.tr-tbl th.ann{background:#dbe4ee}
       table.tr-tbl td{border:1px solid #b6c2d1;padding:5px 3px;color:#1f2937}
@@ -144,34 +172,17 @@ export function buildOfficialTranscriptHtml(data: any) {
       table.tr-tbl td.ann{font-weight:700;color:${NAVY};background:#f4f7fa}
       table.tr-tbl tr.annual td{background:#eef3f8;font-weight:700;color:${NAVY};border-color:${NAVY}}
       table.tr-tbl tr.annual td.avg{font-size:11.5px}
+      /* Below 10/20: red, whatever the school's colours. */
+      .transcript table.tr-tbl td.fail,.transcript table.tr-tbl tr.annual td.fail{color:${FAIL_RED};background:${FAIL_BG};font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      ${templateCss}
       .tr-foot{display:flex;justify-content:space-between;margin-top:34px;padding:0 24px}
       .tr-foot .sig{text-align:center;font-size:12px;font-weight:700;color:#111827}
       .tr-foot .sig .line{border-top:1.5px solid #111827;width:230px;margin-bottom:6px}
       @media print{html,body{background:#fff!important}.transcript-wrap{padding:0;background:#fff;overflow:visible}}
     </style>
     <div class="transcript-wrap">
-      <section class="transcript">
-        <header class="tr-head">
-          <div class="side">
-            <b>REPUBLIC OF CAMEROON</b>
-            Peace - Work - Fatherland<br />
-            Ministry of Secondary Education<br />
-            ${region ? `${escapeHtml(region)}<br />` : ""}
-            ${division ? `${escapeHtml(division)}<br />` : ""}
-            ${poBox ? `P.O Box: ${escapeHtml(poBox)}` : ""}
-          </div>
-          ${logo ? `<div class="tr-logo"><img src="${escapeHtml(logo)}" alt="logo" /></div>` : ""}
-          <div class="side">
-            <b>REPUBLIQUE DU CAMEROUN</b>
-            Paix - Travail - Patrie<br />
-            Ministère des Enseignements Secondaires<br />
-            ${region ? `Région: ${escapeHtml(region)}<br />` : ""}
-            ${division ? `Département: ${escapeHtml(division)}<br />` : ""}
-            ${poBox ? `B.P: ${escapeHtml(poBox)}` : ""}
-          </div>
-        </header>
-
-        <div class="tr-school">${escapeHtml(clean(school.name, "SCHOOL NAME"))}</div>
+      <section class="transcript t-${template}" data-template="${template}">
+        <div class="tr-top">${header.html}</div>
         <div class="tr-title">OFFICIAL TRANSCRIPT</div>
         <div class="tr-rule"></div>
 

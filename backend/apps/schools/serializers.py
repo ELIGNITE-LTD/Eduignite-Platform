@@ -225,6 +225,9 @@ class SchoolDetailSerializer(serializers.ModelSerializer):
             'education_category',
             'school_kind',
             'founded_year',
+            'opening_number',
+            'matriculation_number',
+            'name_fr',
             'student_count',
             'teacher_count',
             'matricule',
@@ -325,6 +328,8 @@ class SchoolCreateSerializer(serializers.ModelSerializer):
             'email',
             'status',
             'founded_year',
+            'opening_number',
+            'matriculation_number',
             'matricule',
         ]
         extra_kwargs = {
@@ -450,9 +455,20 @@ class SchoolUpdateSerializer(serializers.ModelSerializer):
             'status',
             'education_category',
             'founded_year',
+            'opening_number',
+            'matriculation_number',
+            'name_fr',
             'public_profile_enabled',
             'public_staff_directory_enabled',
         ]
+
+    def validate_founded_year(self, value):
+        if value is None:
+            return value
+        from datetime import date
+        if value < 1800 or value > date.today().year:
+            raise serializers.ValidationError(f'Enter a year between 1800 and {date.today().year}.')
+        return value
 
     def validate_education_category(self, value):
         """Only platform executives may change a school's education category."""

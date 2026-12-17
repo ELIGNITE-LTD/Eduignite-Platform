@@ -2078,7 +2078,7 @@ class GradeViewSet(viewsets.ModelViewSet):
                 annual[lvl['label']] = round(total / coef_total, 2) if coef_total else None
             return {'levels': [lvl['label'] for lvl in levels], 'rows': rows, 'annual': annual}
 
-        from .utils import _school_payload
+        from .utils import _document_style, _school_payload
         return Response({
             'student': {
                 'name': student.display_name,
@@ -2090,6 +2090,7 @@ class GradeViewSet(viewsets.ModelViewSet):
                 'class_name': current_class,
             },
             'school': _school_payload(student.school),
+            'document_style': _document_style(student.school, 'transcript'),
             'first_cycle': build_cycle('first', FIRST_ORDER),
             'second_cycle': build_cycle('second', SECOND_ORDER),
         })
@@ -2196,7 +2197,7 @@ class GradeViewSet(viewsets.ModelViewSet):
 
         GET with ``sequence_id``, or ``term`` and ``academic_year`` -> ``{"resumes_on": "YYYY-MM-DD" or ""}``.
         PUT the same keys in the body with ``resumes_on``; an empty value removes it.
-        The date is printed in a banner near the top of every card of that period.
+        The date is printed in a banner at the bottom of every card of that period.
         """
         import uuid
 
@@ -2310,7 +2311,8 @@ class GradeViewSet(viewsets.ModelViewSet):
         except Exception:  # noqa: BLE001
             data = None
         if not data or not (
-            data.get('grades') or data.get('subjects') or any(a.get('level') for a in (data.get('areas') or []))
+            any(row.get('has_marks', True) for row in (data.get('grades') or []))
+            or data.get('subjects') or any(a.get('level') for a in (data.get('areas') or []))
         ):
             return None, None, Response(
                 verification.verification_response(
@@ -2476,81 +2478,9 @@ class GradeViewSet(viewsets.ModelViewSet):
             return json_response
         data = json_response.data
 
-        school = data.get('school') or {}
         student = data.get('student') or {}
-        from django.utils.html import escape
-
-        sequence = data.get('sequence') or {}
-        grades = data.get('grades') or []
-        rows = ''.join(
-            f"<tr><td>{g.get('subject_name', '')}</td>"
-            f"<td class='c'>{g.get('coefficient', '')}</td>"
-            f"<td class='c'>{g.get('score', '')}</td>"
-            f"<td class='c'>{g.get('grade_letter', '')}</td>"
-            f"<td class='c'>{g.get('total', '')}</td>"
-            f"<td>{g.get('teacher_name', '')}</td>"
-            f"<td>{escape(str(g.get('remark') or ''))}</td></tr>"
-            for g in grades
-        )
-        period = (
-            f"{sequence.get('name', '')} · Term {sequence.get('term', '')} · {sequence.get('academic_year', '')}"
-            if sequence else
-            f"Term {request.query_params.get('term', '')} · {request.query_params.get('academic_year', '')}"
-        )
-        resumes_banner = ''
-        if data.get('resumption_date'):
-            from datetime import date as _date
-            try:
-                resumes = _date.fromisoformat(data['resumption_date'])
-                resumes_banner = (
-                    "<div class='resume'><span>School resumes on</span>"
-                    f"<b>{resumes:%A} {resumes.day} {resumes:%B %Y}</b></div>"
-                )
-            except ValueError:
-                resumes_banner = ''
-        average = data.get('average')
-        rank = data.get('rank')
-        total_students = data.get('total_students')
-        html = f"""<!doctype html><html><head><meta charset='utf-8'><style>
-        body{{font-family:'Helvetica','Arial',sans-serif;color:#1d1b33;margin:28px;text-transform:uppercase;}}
-        .head{{text-align:center;border-bottom:3px solid #6C4CE0;padding-bottom:10px;margin-bottom:16px;}}
-        .head h1{{margin:0;font-size:20px;color:#4B2FD1;}}
-        .head p{{margin:2px 0;font-size:11px;color:#555;}}
-        .meta{{display:flex;justify-content:space-between;font-size:12px;margin-bottom:14px;}}
-        .meta b{{color:#4B2FD1;}}
-        table{{width:100%;border-collapse:collapse;font-size:11.5px;}}
-        th,td{{border:1px solid #d8d0f0;padding:6px 8px;text-align:left;}}
-        th{{background:#EDE9FB;color:#4B2FD1;}}
-        td.c,th.c{{text-align:center;}}
-        .summary{{margin-top:16px;font-size:13px;}}
-        .summary span{{display:inline-block;margin-right:24px;}}
-        .summary b{{color:#4B2FD1;font-size:16px;}}
-        .foot{{margin-top:26px;font-size:10px;color:#888;text-align:center;}}
-        .resume{{margin:0 0 16px;padding:12px 16px;border:3px solid #b45309;border-radius:10px;background:#fef3c7;text-align:center;}}
-        .resume span{{display:block;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#92400e;}}
-        .resume b{{display:block;font-size:22px;color:#7c2d12;margin-top:2px;}}
-        </style></head><body>
-        <div class='head'>
-          <h1>{school.get('name', 'EduIgnite School')}</h1>
-          <p>{school.get('motto', '') or ''}</p>
-          <p>Report Card — {period}</p>
-        </div>
-        {resumes_banner}
-        <div class='meta'>
-          <div><b>Student:</b> {student.get('name', '')}<br/><b>Class:</b> {student.get('class_name', student.get('class', ''))}</div>
-          <div style='text-align:right'><b>Admission №:</b> {student.get('admission_number', '')}<br/><b>Matricule:</b> {student.get('matricule', '')}</div>
-        </div>
-        <table>
-          <tr><th>Subject</th><th class='c'>Coef</th><th class='c'>Score/{_scale_label(data.get('max_score', 20))}</th><th class='c'>Grade</th><th class='c'>Total</th><th>Teacher</th><th>Remark</th></tr>
-          {rows}
-        </table>
-        <div class='summary'>
-          <span>Average: <b>{average if average is not None else '—'}/{_scale_label(data.get('max_score', 20))}</b></span>
-          <span>Rank: <b>{rank if rank is not None else '—'}{f' / {total_students}' if total_students else ''}</b></span>
-          <span>Status: <b>{data.get('promotion_status', '')}</b></span>
-        </div>
-        <div class='foot'>Generated by EduIgnite · This report card reflects officially published marks.</div>
-        </body></html>"""
+        from .report_card_pdf import build_report_card_pdf_html
+        html = build_report_card_pdf_html(data, request.query_params)
 
         try:
             from apps.ai_features.pdf_utils import render_html_to_pdf

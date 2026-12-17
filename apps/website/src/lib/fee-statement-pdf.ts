@@ -10,12 +10,11 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-import { OFFICIAL, drawOfficialHeader, loadOfficialCrest } from "@/lib/pdf-official";
+import { drawOfficialHeader, loadOfficialCrest, officialPalette } from "@/lib/pdf-official";
 
 const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [71, 85, 105];
 const RULE: [number, number, number] = [148, 163, 184];
-const NAVY: [number, number, number] = OFFICIAL.navyDeep;
 
 export type FeeStatementRow = {
   student: string;
@@ -53,6 +52,9 @@ export async function buildFeeStatementPdf(options: FeeStatementOptions): Promis
 
   // ---- Official header; the filters that produced the list are its facts ----
   const crest = await loadOfficialCrest(options.schoolLogo);
+  // The school's "Official Lists" colours (Document Settings).
+  const palette = officialPalette();
+  const NAVY = palette.navyDeep;
   let y = drawOfficialHeader(
     doc,
     {
@@ -116,8 +118,8 @@ export async function buildFeeStatementPdf(options: FeeStatementOptions): Promis
     theme: "grid",
     styles: { font: "helvetica", fontSize: 7.5, textColor: INK, cellPadding: 1.8, lineColor: RULE, lineWidth: 0.15 },
     headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold" },
-    footStyles: { fillColor: OFFICIAL.soft, textColor: INK, fontStyle: "bold" },
-    alternateRowStyles: { fillColor: OFFICIAL.soft },
+    footStyles: { fillColor: palette.soft, textColor: INK, fontStyle: "bold" },
+    alternateRowStyles: { fillColor: palette.soft },
     columnStyles: {
       0: { cellWidth: 8, halign: "center" },
       4: { halign: "right" },

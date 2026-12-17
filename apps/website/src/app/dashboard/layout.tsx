@@ -65,6 +65,7 @@ import { SurveyPrompt } from "@/components/surveys/survey-prompt";
 import { CreditPromptHost } from "@/components/ai-credits/credit-prompts";
 import { CreditPill } from "@/components/ai-credits/credit-summary";
 import { NotificationWatcher } from "@/components/notification-watcher";
+import { DocumentStylesLoader } from "@/components/document-styles-loader";
 import { HeaderNotifications } from "@/components/header-notifications";
 
 const EXECUTIVE_ROLES: UserRole[] = ["SUPER_ADMIN", "CEO", "CTO", "COO", "INV", "DESIGNER", "SYSTEM_DEV"];
@@ -314,6 +315,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <CreditPromptHost />
         {/* Tells the person about new notifications while they work. */}
         <NotificationWatcher />
+        <DocumentStylesLoader />
 
         <main className="flex-1 overflow-y-auto">
           <div className="px-3 py-4 sm:px-4 md:p-8 min-h-full flex flex-col">

@@ -20,6 +20,7 @@ import {
   loadOfficialCrest,
   type OfficialCrest,
 } from "@/lib/pdf-official";
+import { getDocumentStyle, hexToRgb, type DocumentStyle } from "@/lib/document-styles";
 
 export const CURRENCY = "XAF";
 
@@ -330,6 +331,43 @@ const MUTED: [number, number, number] = [71, 85, 105];
 const RULE: [number, number, number] = [148, 163, 184];
 const RED: [number, number, number] = [200, 30, 30];
 
+type RGB = [number, number, number];
+interface ReceiptPalette {
+  template: string;
+  navy: RGB;
+  navyDeep: RGB;
+  cyan: RGB;
+  cyanText: RGB;
+  soft: RGB;
+}
+
+/**
+ * The school's receipt colours (Document Settings). An unchanged style keeps
+ * the exact EduIgnite palette the receipt always had.
+ */
+function receiptPalette(style?: DocumentStyle | null): ReceiptPalette {
+  const chosen = getDocumentStyle("fee_receipt", style);
+  if (!chosen.customized) {
+    return {
+      template: chosen.template,
+      navy: OFFICIAL.navy,
+      navyDeep: OFFICIAL.navyDeep,
+      cyan: OFFICIAL.cyan,
+      cyanText: OFFICIAL.cyanText,
+      soft: OFFICIAL.soft,
+    };
+  }
+  const c = chosen.colors;
+  return {
+    template: chosen.template,
+    navy: hexToRgb(c.primary),
+    navyDeep: hexToRgb(c.table_header),
+    cyan: hexToRgb(c.accent),
+    cyanText: hexToRgb(c.accent),
+    soft: hexToRgb(c.secondary),
+  };
+}
+
 /** Draws one receipt copy and returns the y just past its footer. */
 function drawReceiptCopy(
   doc: jsPDF,
@@ -339,10 +377,13 @@ function drawReceiptCopy(
   left: number,
   right: number,
   top: number,
-  crest: OfficialCrest | null
+  crest: OfficialCrest | null,
+  palette: ReceiptPalette = receiptPalette()
 ): number {
   const width = right - left;
   const mid = left + width / 2;
+  const minimal = palette.template === "minimal";
+  const banner = palette.template === "banner";
   let y = top;
 
   // ---- Official header, compact: the state either side of the crest ----
@@ -358,7 +399,7 @@ function drawReceiptCopy(
   doc.setTextColor(...OFFICIAL.muted);
   doc.text("Peace - Work - Fatherland", left, y + 3.4);
   doc.text("Paix - Travail - Patrie", right, y + 3.4, { align: "right" });
-  doc.setDrawColor(...OFFICIAL.cyan);
+  doc.setDrawColor(...(minimal ? RULE : palette.cyan));
   doc.setLineWidth(0.45);
   doc.line(left, y + 5, left + 16, y + 5);
   doc.line(right - 16, y + 5, right, y + 5);
@@ -370,16 +411,23 @@ function drawReceiptCopy(
   y += crestSize + 3;
 
   // ---- School identity ----
-  doc.setTextColor(...OFFICIAL.navy);
+  if (banner) {
+    // Banner template: the school name sits on a band in the school colour.
+    doc.setFillColor(...palette.navy);
+    doc.rect(left, y - 5.2, width, 7.6, "F");
+    doc.setTextColor(...OFFICIAL.white);
+  } else {
+    doc.setTextColor(...(minimal ? INK : palette.navy));
+  }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12.5);
   doc.text(school.toUpperCase(), mid, y, { align: "center", maxWidth: width });
-  y += 5;
+  y += banner ? 6.5 : 5;
 
   if (data.schoolMotto) {
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(8.5);
-    doc.setTextColor(...OFFICIAL.cyanText);
+    doc.setTextColor(...(minimal ? MUTED : palette.cyanText));
     doc.text(`"${data.schoolMotto}"`, mid, y, { align: "center", maxWidth: width });
     y += 4.2;
   }
@@ -404,12 +452,21 @@ function drawReceiptCopy(
   const charSpace = 0.3;
   const titleWidth = doc.getTextWidth(title) + charSpace * title.length;
   const pillW = titleWidth + 12;
-  doc.setFillColor(...OFFICIAL.soft);
-  doc.setDrawColor(...OFFICIAL.line);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(mid - pillW / 2, y - 5, pillW, 7.5, 1.8, 1.8, "FD");
-  doc.setTextColor(...OFFICIAL.navy);
-  doc.text(title, mid - titleWidth / 2, y, { charSpace });
+  if (minimal) {
+    // Minimal template: an underlined title, no filled pill.
+    doc.setTextColor(...INK);
+    doc.text(title, mid - titleWidth / 2, y, { charSpace });
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.3);
+    doc.line(mid - titleWidth / 2, y + 1, mid + titleWidth / 2, y + 1);
+  } else {
+    doc.setFillColor(...(banner ? palette.navy : palette.soft));
+    doc.setDrawColor(...(banner ? palette.navy : OFFICIAL.line));
+    doc.setLineWidth(0.3);
+    doc.roundedRect(mid - pillW / 2, y - 5, pillW, 7.5, 1.8, 1.8, "FD");
+    doc.setTextColor(...(banner ? OFFICIAL.white : palette.navy));
+    doc.text(title, mid - titleWidth / 2, y, { charSpace });
+  }
   y += 8;
 
   // ---- Meta row ----
@@ -490,7 +547,9 @@ function drawReceiptCopy(
     ],
     theme: "grid",
     styles: { font: "helvetica", fontSize: 8.2, textColor: INK, cellPadding: 1.5, lineColor: RULE, lineWidth: 0.2 },
-    headStyles: { fillColor: OFFICIAL.navyDeep, textColor: OFFICIAL.white, fontStyle: "bold" },
+    headStyles: minimal
+      ? { fillColor: OFFICIAL.white, textColor: INK, fontStyle: "bold" }
+      : { fillColor: palette.navyDeep, textColor: OFFICIAL.white, fontStyle: "bold" },
     columnStyles: {
       0: { cellWidth: 11, halign: "center" },
       2: { halign: "right", cellWidth: 40 },
@@ -554,7 +613,12 @@ function drawReceiptCopy(
 }
 
 /** The full sheet: both copies, divided by a cut line. */
-export async function buildFeeReceiptPdf(data: ReceiptData, schoolName: string): Promise<jsPDF> {
+export async function buildFeeReceiptPdf(
+  data: ReceiptData,
+  schoolName: string,
+  style?: DocumentStyle | null
+): Promise<jsPDF> {
+  const palette = receiptPalette(style);
   const school = data.schoolName || schoolName || "EduIgnite School";
   const crest = await loadOfficialCrest(data.schoolLogo);
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -562,7 +626,7 @@ export async function buildFeeReceiptPdf(data: ReceiptData, schoolName: string):
   const left = 14;
   const right = pageWidth - 14;
 
-  const afterFirst = drawReceiptCopy(doc, data, school, data.higher ? "INSTITUTION COPY" : "SCHOOL COPY", left, right, 14, crest);
+  const afterFirst = drawReceiptCopy(doc, data, school, data.higher ? "INSTITUTION COPY" : "SCHOOL COPY", left, right, 14, crest, palette);
 
   // Cut line, with the label sitting in a gap in the middle of the dashes.
   const cutY = afterFirst + 5;
@@ -582,7 +646,7 @@ export async function buildFeeReceiptPdf(data: ReceiptData, schoolName: string):
   doc.setLineDashPattern([], 0);
   doc.text(label, mid, cutY + 1.2, { align: "center" });
 
-  drawReceiptCopy(doc, data, school, "STUDENT COPY", left, right, cutY + 9, crest);
+  drawReceiptCopy(doc, data, school, "STUDENT COPY", left, right, cutY + 9, crest, palette);
 
   return doc;
 }

@@ -46,7 +46,7 @@
     "lib/public-site.ts",
     "lib/public-verify.ts",
     "lib/releases.ts",
-    "lib/sample-documents",
+    "lib/sample-documents/catalog.tsx",
     "lib/school-blog-text.ts",
     "lib/school-blog.ts",
     "lib/school-site-content.ts",

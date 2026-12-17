@@ -11,7 +11,7 @@ import { formatResumptionDate } from "@/lib/resumption-date";
 
 /**
  * Principal side of the report-card section: the date school resumes after the
- * chosen period. It is printed in large type near the top of every report card
+ * chosen period. It is printed in large type at the bottom of every report card
  * of that period, so pupils and parents know when to come back.
  */
 export function ResumptionDateControl({
@@ -92,7 +92,7 @@ export function ResumptionDateControl({
                   ? "Choose the report-card period first."
                   : "Choisissez d'abord la période du bulletin."
                 : en
-                  ? `Printed in large type at the top of every ${periodLabel} report card, so pupils and parents know when to come back.`
+                  ? `Printed in large type at the bottom of every ${periodLabel} report card, so pupils and parents know when to come back.`
                   : `Imprimée en gros caractères en haut de chaque bulletin (${periodLabel}), pour que les élèves et les parents sachent quand revenir.`}
             </p>
             {loading ? (

@@ -80,6 +80,10 @@ type Answers = {
   whatsapp: string;
   schoolName: string;
   headName: string;
+  /** Optional official facts, printed in the report card header. */
+  yearFounded: string;
+  openingNumber: string;
+  matriculationNumber: string;
   region: string;
   division: string;
   subDivision: string;
@@ -110,6 +114,9 @@ const EMPTY: Answers = {
   whatsapp: "",
   schoolName: "",
   headName: "",
+  yearFounded: "",
+  openingNumber: "",
+  matriculationNumber: "",
   region: "",
   division: "",
   subDivision: "",
@@ -300,8 +307,12 @@ export default function SchoolAccountRequestPage() {
         if (!EMAIL_RE.test(a.email.trim())) return "errEmail";
         if (digitsIn(a.whatsapp) < 8 || digitsIn(a.whatsapp) > 15 || /[^\d\s+().-]/.test(a.whatsapp)) return "errPhone";
         return null;
-      case "school":
-        return [a.schoolName, a.headName].every((v) => v.trim()) ? null : "errFields";
+      case "school": {
+        if (![a.schoolName, a.headName].every((v) => v.trim())) return "errFields";
+        const year = a.yearFounded.trim();
+        if (year && !(/^\d{4}$/.test(year) && Number(year) >= 1800 && Number(year) <= new Date().getFullYear())) return "errYear";
+        return null;
+      }
       case "location":
         return [a.region, a.division, a.subDivision, a.town, a.address].every((v) => v.trim()) ? null : "errFields";
       case "final":
@@ -447,6 +458,9 @@ export default function SchoolAccountRequestPage() {
         town: a.town.trim(),
         address: a.address.trim(),
         principal_name: a.headName.trim(),
+        year_founded: a.yearFounded.trim() ? Number(a.yearFounded.trim()) : null,
+        opening_number: a.level === "higher" ? "" : a.openingNumber.trim(),
+        matriculation_number: a.level === "higher" ? "" : a.matriculationNumber.trim(),
         education_category: a.level,
         school_type: a.level === "secondary" ? schoolTypeFor(a.sections) : undefined,
         subsystem: a.subsystem,
@@ -858,6 +872,19 @@ export default function SchoolAccountRequestPage() {
                       <Field label={t(headLabel)} htmlFor="head-name">
                         <Input id="head-name" value={answers.headName} placeholder={t("headPh")} onChange={(e) => update("headName", e.target.value)} className={inputClass} />
                       </Field>
+                      <Field label={t("creationYear")} htmlFor="year-founded">
+                        <Input id="year-founded" inputMode="numeric" maxLength={4} value={answers.yearFounded} placeholder={t("creationYearPh")} onChange={(e) => update("yearFounded", e.target.value.replace(/\D/g, "").slice(0, 4))} className={inputClass} />
+                      </Field>
+                      {answers.level !== "higher" ? (
+                        <>
+                          <Field label={t("openingNumber")} htmlFor="opening-number">
+                            <Input id="opening-number" value={answers.openingNumber} placeholder={t("openingNumberPh")} onChange={(e) => update("openingNumber", e.target.value)} className={inputClass} />
+                          </Field>
+                          <Field label={t("matriculationNumber")} htmlFor="matriculation-number" hint={t("officialNumbersHint")}>
+                            <Input id="matriculation-number" value={answers.matriculationNumber} placeholder={t("matriculationNumberPh")} onChange={(e) => update("matriculationNumber", e.target.value)} className={inputClass} />
+                          </Field>
+                        </>
+                      ) : null}
                     </div>
                   ) : null}
 

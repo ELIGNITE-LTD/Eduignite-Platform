@@ -18,6 +18,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { FeatureUnavailable } from "@/components/layout/feature-unavailable";
 import { CreditPill } from "@/components/ai-credits/credit-summary";
 import { NotificationWatcher } from "@/components/notification-watcher";
+import { DocumentStylesLoader } from "@/components/document-styles-loader";
 import { NativeDownloadBridge } from "@/components/native-download-bridge";
 import { SurveyPrompt } from "@/components/surveys/survey-prompt";
 import { CreditPromptHost } from "@/components/ai-credits/credit-prompts";
@@ -90,6 +91,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <NotificationWatcher />
+      <DocumentStylesLoader />
       <NativeDownloadBridge />
       <MobileTopBar />
 

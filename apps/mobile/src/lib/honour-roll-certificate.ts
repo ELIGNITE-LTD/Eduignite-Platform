@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from "@/lib/media";
+import { certificateTemplateCss, getDocumentStyle, type DocumentStyle } from "@/lib/document-styles";
 
 /**
  * Official Honour Roll "Certificate of Excellence".
@@ -24,8 +25,6 @@ type CertificateEntry = {
   principal?: string;
 };
 
-const NAVY = "#17385a";
-const GOLD = "#c9a227";
 
 function escapeHtml(value: unknown) {
   return `${value ?? ""}`
@@ -41,7 +40,15 @@ function clean(value: unknown, fallback = "") {
   return text || fallback;
 }
 
-export function buildHonourRollCertificateHtml(entry: CertificateEntry, school: any) {
+export function buildHonourRollCertificateHtml(
+  entry: CertificateEntry,
+  school: any,
+  opts: { style?: DocumentStyle | null } = {},
+) {
+  // The school's certificate template and colours (Document Settings).
+  const style = getDocumentStyle("certificate", opts.style);
+  const NAVY = style.colors.primary;
+  const GOLD = style.colors.secondary;
   const schoolName = clean(school?.name, "SCHOOL NAME");
   const motto = clean(school?.motto);
   const logo = resolveMediaUrl(clean(school?.logo || school?.logo_url));
@@ -83,10 +90,11 @@ export function buildHonourRollCertificateHtml(entry: CertificateEntry, school: 
       .cert-sign .role{font-size:13px;color:#6b7280;margin-top:2px}
       .cert-seal{width:118px;height:118px;border-radius:50%;border:5px solid ${GOLD};margin:0 auto;display:flex;align-items:center;justify-content:center;background:#fff}
       .cert-seal .in{width:92px;height:92px;border-radius:50%;border:2px dashed ${NAVY};display:flex;align-items:center;justify-content:center;text-align:center;color:${NAVY};font-weight:700;font-size:10.5px;letter-spacing:.6px;line-height:1.5;font-family:Arial,Helvetica,sans-serif}
+      ${certificateTemplateCss(".cert", ".cert-inner", style.template, style.colors)}
       @media print{html,body{background:#fff!important}.cert-wrap{padding:0;background:#fff;overflow:visible}}
     </style>
     <div class="cert-wrap">
-      <section class="cert">
+      <section class="cert" data-template="${style.template}">
         <div class="cert-inner">
           <header class="cert-head">
             <div class="side">
