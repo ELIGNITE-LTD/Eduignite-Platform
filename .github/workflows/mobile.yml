@@ -167,18 +167,23 @@ jobs:
       - name: Sync web assets into Android
         run: npx cap sync android
 
-      # Capacitor 6 scaffolds target SDK 34; Google Play requires 35 or higher for new apps and updates.
+      # Capacitor 6 scaffolds target SDK 34. Since 31 August 2026 Google Play only accepts new apps and updates
+      # that target Android 16 (API 36); raise PLAY_TARGET_SDK when Google raises the floor again (every August).
       - name: Raise Android target SDK for Google Play
         if: ${{ inputs.play_bundle }}
+        env:
+          PLAY_TARGET_SDK: '36'
         run: |
           set -e
           V=android/variables.gradle
           for k in targetSdkVersion compileSdkVersion; do
             cur=$(grep -oE "$k *= *[0-9]+" "$V" | grep -oE "[0-9]+$" || echo 0)
-            if [ "${cur:-0}" -lt 35 ]; then sed -i -E "s/($k *= *)[0-9]+/\135/" "$V"; fi
+            if [ "${cur:-0}" -lt "$PLAY_TARGET_SDK" ]; then sed -i -E "s/($k *= *)[0-9]+/\1$PLAY_TARGET_SDK/" "$V"; fi
           done
-          echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
+          echo "android.suppressUnsupportedCompileSdk=$PLAY_TARGET_SDK" >> android/gradle.properties
           grep -E "SdkVersion" "$V"
+          got=$(grep -oE "targetSdkVersion *= *[0-9]+" "$V" | grep -oE "[0-9]+$")
+          [ "$got" -ge "$PLAY_TARGET_SDK" ] || { echo "FAILED: target SDK is $got, Google Play needs $PLAY_TARGET_SDK"; exit 1; }
 
       - name: Decode release keystore
         run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/eduignite-release.jks
