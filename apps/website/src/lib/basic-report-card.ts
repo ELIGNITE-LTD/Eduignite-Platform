@@ -504,7 +504,7 @@ function styles(m: Model, compact: boolean): string {
   const rowPad = compact ? 0.3 : 0.5;
   return `<style>
     @page{size:${a5 ? "A5" : "A4"} portrait;margin:0}
-    .rc.bx{box-sizing:border-box;width:${width}px;margin:0 auto;background:#fff;color:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:${base}px;line-height:1.3;position:relative;padding:0 2.7em 1.6em}
+    .rc.bx{box-sizing:border-box;width:${width}px;margin:0 auto;background:#fff;color:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:${base}px;line-height:1.3;position:relative;padding:0 2.7em 1.6em;text-transform:uppercase}
     .bx *{box-sizing:border-box}
     .bx .bar{height:.65em;background:${t.accent};margin:0 -2.7em}
     .bx .id{display:flex;gap:1.3em;align-items:center;padding:1.4em 0 .8em;border-bottom:.18em solid ${t.accent}}

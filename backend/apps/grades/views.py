@@ -2512,7 +2512,7 @@ class GradeViewSet(viewsets.ModelViewSet):
         rank = data.get('rank')
         total_students = data.get('total_students')
         html = f"""<!doctype html><html><head><meta charset='utf-8'><style>
-        body{{font-family:'Helvetica','Arial',sans-serif;color:#1d1b33;margin:28px;}}
+        body{{font-family:'Helvetica','Arial',sans-serif;color:#1d1b33;margin:28px;text-transform:uppercase;}}
         .head{{text-align:center;border-bottom:3px solid #6C4CE0;padding-bottom:10px;margin-bottom:16px;}}
         .head h1{{margin:0;font-size:20px;color:#4B2FD1;}}
         .head p{{margin:2px 0;font-size:11px;color:#555;}}
