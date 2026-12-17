@@ -1,7 +1,7 @@
 """When school resumes after a report-card period.
 
 The principal sets the date in the report-card section; it is printed in a
-banner near the top of every report card of that period (see
+banner at the bottom of every report card of that period (see
 ``ReportCardResumption``). A period is a sequence or a term of one academic
 year, keyed like the printed-card records in ``card_verification``.
 """

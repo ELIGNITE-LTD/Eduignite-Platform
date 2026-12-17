@@ -1,4 +1,7 @@
 from django.urls import path, include
+from .document_settings_views import (
+    DocumentSettingDetailView, DocumentSettingResetView, DocumentSettingsLibraryView, DocumentStylesView,
+)
 from rest_framework.routers import DefaultRouter
 from .views import (
     SchoolViewSet,
@@ -121,6 +124,10 @@ urlpatterns = [
     path('hierarchy/classes/bulk/', BulkClassesView.as_view(), name='hierarchy-classes-bulk'),
     path('hierarchy/class-subjects/bulk/', BulkClassSubjectsView.as_view(), name='hierarchy-class-subjects-bulk'),
     path('hierarchy/classes/<uuid:pk>/class-teacher/', SetClassTeacherView.as_view(), name='hierarchy-class-teacher'),
+    path('document-settings/', DocumentSettingsLibraryView.as_view(), name='document-settings'),
+    path('document-settings/styles/', DocumentStylesView.as_view(), name='document-settings-styles'),
+    path('document-settings/<slug:document_type>/', DocumentSettingDetailView.as_view(), name='document-setting'),
+    path('document-settings/<slug:document_type>/reset/', DocumentSettingResetView.as_view(), name='document-setting-reset'),
     path('public-site/mine/', PublicSiteMineView.as_view(), name='public-site-mine'),
     path('public-site/profile/', PublicSiteProfileView.as_view(), name='public-site-profile'),
     path('public-site/publish/', PublicSitePublishView.as_view(), name='public-site-publish'),

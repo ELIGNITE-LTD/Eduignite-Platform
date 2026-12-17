@@ -160,6 +160,17 @@ export const COPY = {
   headSecondary: { en: "Principal name", fr: "Nom du proviseur / principal" },
   headHigher: { en: "Director / Chancellor / Vice-Chancellor name", fr: "Nom du directeur / chancelier / recteur" },
   headPh: { en: "Full name", fr: "Nom complet" },
+  creationYear: { en: "Creation year (optional)", fr: "Année de création (facultatif)" },
+  creationYearPh: { en: "e.g. 2003", fr: "ex. 2003" },
+  openingNumber: { en: "Opening No. (optional)", fr: "N° d'ouverture (facultatif)" },
+  openingNumberPh: { en: "e.g. No. 676/A/501/MINEDUC/CAB of 24th August 2004", fr: "ex. N° 676/A/501/MINEDUC/CAB du 24 août 2004" },
+  matriculationNumber: { en: "Matriculation No. (optional)", fr: "N° de matricule (facultatif)" },
+  matriculationNumberPh: { en: "As issued by the Ministry", fr: "Tel que délivré par le ministère" },
+  officialNumbersHint: {
+    en: "These appear in the official header of your report cards. You can add or change them later in Manage Settings.",
+    fr: "Ils figurent dans l'en-tête officiel de vos bulletins. Vous pourrez les ajouter ou les modifier plus tard dans les paramètres.",
+  },
+  errYear: { en: "Enter the creation year as four digits, e.g. 2003.", fr: "Saisissez l'année de création sur quatre chiffres, ex. 2003." },
 
   // Q7
   locationEyebrow: { en: "Location", fr: "Localisation" },

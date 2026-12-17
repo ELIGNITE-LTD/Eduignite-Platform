@@ -9,7 +9,10 @@
  * current class/level and the current academic year with a fresh 1-year window.
  */
 
+import type { CSSProperties } from "react";
 import { QrCode } from "lucide-react";
+
+import { contrastRatio, getDocumentStyle, type DocumentStyle } from "@/lib/document-styles";
 
 export interface IdCardStudent {
   name: string;
@@ -74,7 +77,7 @@ function Field({ fr, en, value, mono }: { fr: string; en: string; value?: string
       <p className="text-[6px] font-black uppercase leading-none tracking-[0.12em] text-slate-500">
         {fr} <span className="text-slate-400">/ {en}</span>
       </p>
-      <p className={`truncate text-[10px] font-black leading-tight text-[#0b2a5b] ${mono ? "font-mono" : ""}`}>
+      <p className={`truncate text-[10px] font-black leading-tight text-[color:var(--idc-navy)] ${mono ? "font-mono" : ""}`}>
         {value && value.trim() ? value : "—"}
       </p>
     </div>
@@ -100,12 +103,27 @@ export function StudentIdCard({
   school,
   platform,
   issueDate,
+  style,
 }: {
   student: IdCardStudent;
   school: IdCardSchool;
   platform?: IdCardPlatform;
   issueDate?: Date;
+  /** Template and colours; defaults to the school's Document Settings. */
+  style?: DocumentStyle | null;
 }) {
+  // The school's ID card style (Document Settings). The defaults are exactly
+  // the national navy card; "school_colour" drops the flag stripes and uses the
+  // school's colour for the header band and the card badge.
+  const cardStyle = getDocumentStyle("id_card", style);
+  const navy = cardStyle.colors.primary;
+  const schoolColour = cardStyle.template === "school_colour";
+  // White text sits on the header and badge, so a colour too light for it
+  // falls back to the (validated) primary colour.
+  const onWhite = (colour: string) => contrastRatio(colour, "#ffffff") >= 3;
+  const headerBg = schoolColour && onWhite(cardStyle.colors.header_bg) ? cardStyle.colors.header_bg : navy;
+  const badgeBg = schoolColour ? (onWhite(cardStyle.colors.accent) ? cardStyle.colors.accent : navy) : NATIONAL.red;
+  const rootStyle = { "--idc-navy": navy } as CSSProperties;
   const issued = issueDate ?? new Date();
   const expires = addOneYear(issued);
   const academicYear = computeAcademicYear(issued);
@@ -116,14 +134,18 @@ export function StudentIdCard({
   const termsFr = `Cette carte est strictement personnelle et incessible. Toute perte doit être signalée immédiatement à l'administration de ${schoolName}. En cas de découverte, veuillez la retourner à ${schoolName}.`;
 
   return (
-    <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-start print:block print:gap-0">
+    <div
+      className="flex flex-col items-center gap-8 lg:flex-row lg:items-start print:block print:gap-0"
+      style={rootStyle}
+      data-template={cardStyle.template}
+    >
       {/* ============================= FRONT ============================= */}
       <div className="flex flex-col items-center print:break-after-page print:[zoom:0.78]">
         <div data-idcard-side="front" data-idcard-name={student.name} className="relative h-[284px] w-[450px] overflow-hidden rounded-2xl border border-slate-300 bg-white font-sans uppercase shadow-xl print:shadow-none">
           {/* National header */}
-          <div className="px-3 py-1.5 text-center text-white" style={{ background: NATIONAL.navy }}>
+          <div className="px-3 py-1.5 text-center text-white" style={{ background: headerBg }}>
             <div className="flex items-center justify-center gap-2">
-              <FlagStripe />
+              {schoolColour ? null : <FlagStripe />}
               <div className="leading-none">
                 <p className="text-[7.5px] font-black uppercase tracking-[0.08em]">
                   Republic of Cameroon / République du Cameroun
@@ -132,7 +154,7 @@ export function StudentIdCard({
                   Peace – Work – Fatherland / Paix – Travail – Patrie
                 </p>
               </div>
-              <FlagStripe />
+              {schoolColour ? null : <FlagStripe />}
             </div>
             <p className="mt-0.5 text-[6px] font-bold uppercase leading-none tracking-[0.06em] text-white/70">
               {ministry}
@@ -149,14 +171,14 @@ export function StudentIdCard({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="truncate text-[12px] font-black uppercase leading-tight text-[#0b2a5b]">{schoolName}</h3>
+              <h3 className="truncate text-[12px] font-black uppercase leading-tight text-[color:var(--idc-navy)]">{schoolName}</h3>
               {school.motto ? (
                 <p className="truncate text-[7px] font-semibold italic text-slate-500">“{school.motto}”</p>
               ) : null}
             </div>
             <div
               className="shrink-0 rounded px-2 py-1 text-center text-[7px] font-black uppercase leading-tight tracking-[0.08em] text-white"
-              style={{ background: NATIONAL.red }}
+              style={{ background: badgeBg }}
             >
               Carte d'Élève
               <br />
@@ -196,7 +218,7 @@ export function StudentIdCard({
                 <p className="mt-0.5 text-[6px] font-black uppercase leading-none tracking-[0.08em] text-slate-500">
                   Signature du Principal / Principal's Signature
                 </p>
-                <p className="truncate text-[8px] font-black text-[#0b2a5b]">
+                <p className="truncate text-[8px] font-black text-[color:var(--idc-navy)]">
                   Principal: {school.principal || "—"}
                 </p>
               </div>
@@ -206,7 +228,7 @@ export function StudentIdCard({
           {/* Validity footer */}
           <div
             className="absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-1 text-[7px] font-black uppercase tracking-[0.08em] text-white"
-            style={{ background: NATIONAL.navy }}
+            style={{ background: headerBg }}
           >
             <span>Issued: {formatLongDate(issued)}</span>
             <span className={expired ? "rounded bg-red-500 px-1.5 py-0.5" : ""}>
@@ -220,7 +242,7 @@ export function StudentIdCard({
       {/* ============================= BACK ============================= */}
       <div className="flex flex-col items-center print:break-after-page print:[zoom:0.78]">
         <div data-idcard-side="back" data-idcard-name={student.name} className="relative flex h-[284px] w-[450px] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white font-sans uppercase shadow-xl print:shadow-none">
-          <div className="h-1.5 w-full" style={{ background: NATIONAL.navy }} />
+          <div className="h-1.5 w-full" style={{ background: headerBg }} />
 
           <div className="flex gap-3 px-4 pt-3">
             {/* QR */}
@@ -242,7 +264,7 @@ export function StudentIdCard({
             {/* Contacts */}
             <div className="min-w-0 flex-1 space-y-2 border-l border-slate-200 pl-3">
               <div>
-                <p className="text-[7px] font-black uppercase tracking-[0.1em] text-[#0b2a5b]">
+                <p className="text-[7px] font-black uppercase tracking-[0.1em] text-[color:var(--idc-navy)]">
                   Contact d'Urgence / Emergency Contact
                 </p>
                 <div className="mt-1 space-y-1">
@@ -261,7 +283,7 @@ export function StudentIdCard({
 
           {/* Terms */}
           <div className="mt-2 flex-1 border-t border-slate-200 px-4 py-2">
-            <p className="text-[6.5px] font-black uppercase tracking-[0.1em] text-[#0b2a5b]">
+            <p className="text-[6.5px] font-black uppercase tracking-[0.1em] text-[color:var(--idc-navy)]">
               Conditions d'Utilisation / Terms and Conditions
             </p>
             <p className="mt-0.5 text-[6.5px] leading-[1.35] text-slate-600">{terms}</p>

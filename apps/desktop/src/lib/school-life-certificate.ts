@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from "@/lib/media";
+import { certificateTemplateCss, getDocumentStyle, type DocumentStyle } from "@/lib/document-styles";
 
 /**
  * Printable pupil certificate (merit, attendance, good conduct, completion,
@@ -18,8 +19,6 @@ export type CertificateLike = {
   issued_by_name?: string;
 };
 
-const NAVY = "#17385a";
-const GOLD = "#c9a227";
 
 const TITLES: Record<string, { en: string; fr: string }> = {
   merit: { en: "Certificate of Merit", fr: "Certificat de Mérite" },
@@ -53,7 +52,15 @@ function clean(value: unknown, fallback = "") {
   return text || fallback;
 }
 
-export function buildPupilCertificateHtml(cert: CertificateLike, school: any, opts: { fr?: boolean } = {}) {
+export function buildPupilCertificateHtml(
+  cert: CertificateLike,
+  school: any,
+  opts: { fr?: boolean; style?: DocumentStyle | null } = {},
+) {
+  // The school's certificate template and colours (Document Settings).
+  const style = getDocumentStyle("certificate", opts.style);
+  const NAVY = style.colors.primary;
+  const GOLD = style.colors.secondary;
   const fr = Boolean(opts.fr);
   const schoolName = clean(school?.name, "SCHOOL");
   const motto = clean(school?.motto);
@@ -91,10 +98,11 @@ export function buildPupilCertificateHtml(cert: CertificateLike, school: any, op
       .pc-sign .role{font-size:13px;color:#6b7280;margin-top:2px}
       .pc-meta{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7280;line-height:1.6}
       .pc-meta b{color:#111827}
+      ${certificateTemplateCss(".pc", ".pc-in", style.template, style.colors)}
       @media print{html,body{background:#fff!important}.pc-wrap{padding:0;background:#fff;overflow:visible}}
     </style>
     <div class="pc-wrap">
-      <section class="pc">
+      <section class="pc" data-template="${style.template}">
         <div class="pc-in">
           <header class="pc-head">
             <div class="side"><b>REPUBLIC OF CAMEROON</b>Peace - Work - Fatherland<br />Ministry of Basic Education</div>

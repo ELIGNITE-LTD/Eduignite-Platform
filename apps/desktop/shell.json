@@ -13,7 +13,7 @@
     "app/dashboard/system-watch",
     "components/school-site",
     "components/public/sample-documents",
-    "lib/sample-documents",
+    "lib/sample-documents/catalog.tsx",
     "lib/school-site-server.ts",
     "lib/school-site-sitemap.ts",
     "components/public/app-carousel.tsx",

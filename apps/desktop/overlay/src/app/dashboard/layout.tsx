@@ -27,6 +27,7 @@ import { TrainingPortalSpotlight } from "@/components/layout/training-portal-spo
 import { useRoleLabel } from "@/lib/role-labels";
 import { getTutorialLinkForSurface } from "@/lib/tutorial-links";
 import { NotificationWatcher } from "@/components/notification-watcher";
+import { DocumentStylesLoader } from "@/components/document-styles-loader";
 import { HeaderNotifications } from "@/components/header-notifications";
 import { SurveyPrompt } from "@/components/surveys/survey-prompt";
 import { CreditPromptHost } from "@/components/ai-credits/credit-prompts";
@@ -127,6 +128,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-dvh flex-col md:flex-row bg-background">
       <NotificationWatcher />
+      <DocumentStylesLoader />
       <aside className="hidden md:flex w-64 shrink-0 h-full">
         <DashboardSidebar />
       </aside>

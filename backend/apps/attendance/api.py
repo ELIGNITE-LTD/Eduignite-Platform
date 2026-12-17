@@ -25,6 +25,10 @@ def attendance_summary(
     if end:
         records = records.filter(session__date__lte=end)
     return {
+        # How many register entries exist for the learner in the range at all.
+        # 0 means attendance was not taken for them in this period, which is
+        # different from a learner who was marked present (or absent) every day.
+        'recorded': records.count(),
         'present': records.filter(status='present').count(),
         'absent': records.filter(status='absent').count(),
         'excused': records.filter(status='excused').count(),

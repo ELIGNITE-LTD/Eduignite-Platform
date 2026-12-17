@@ -180,3 +180,36 @@ class CreateSchoolFromRequestTests(APITestCase):
         order = _order()
         self.assertIn(self.client.post(self.url(order), {}, format='json').status_code, (403, 404))
         self.assertFalse(School.objects.exists())
+
+
+class OfficialNumbersFromRequestTests(APITestCase):
+    """The request form's creation year, opening number and Matriculation No. reach the school."""
+
+    def setUp(self):
+        cache.clear()
+        self.ceo = _user('CEO002', 'CEO')
+
+    def test_public_form_accepts_the_official_numbers(self):
+        payload = dict(
+            full_name='Grace Mbah', occupation='Principal', school_name='GHS Kedjom Ketinguh',
+            whatsapp_number='+237670000002', email='ghs.kedjom@gmail.com', region='Nord-Ouest',
+            division='Mezam', sub_division='Tubah', education_category='secondary', subsystem='bilingual',
+            year_founded=2003, opening_number='No. 676/A/501/MINEDUC/CAB of 24th August 2004',
+            matriculation_number='JLIGSAD11/842/09',
+        )
+        response = self.client.post('/api/v1/orders/orders/', payload, format='json')
+        self.assertEqual(response.status_code, 201, response.content)
+        order = Order.objects.get(email='ghs.kedjom@gmail.com')
+        self.assertEqual(order.matriculation_number, 'JLIGSAD11/842/09')
+        self.assertEqual(order.year_founded, 2003)
+
+    @patch(SEND, return_value=True)
+    def test_created_school_carries_them(self, send):
+        order = _order(opening_number='No. 1/A/2/MINESEC', matriculation_number='MAT/77')
+        self.client.force_authenticate(self.ceo)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(f'/api/v1/orders/orders/{order.pk}/create-school/', {}, format='json')
+        self.assertEqual(response.status_code, 201, response.content)
+        school = School.objects.get(pk=response.data['school']['id'] if 'school' in response.data else 'GBHSB')
+        self.assertEqual((school.founded_year, school.opening_number, school.matriculation_number),
+                         (1998, 'No. 1/A/2/MINESEC', 'MAT/77'))

@@ -13,6 +13,7 @@
  */
 import { resolveMediaUrl } from "@/lib/media";
 import { formatResumptionDate } from "@/lib/resumption-date";
+import { FAIL_BG, FAIL_RED, getDocumentStyle } from "@/lib/document-styles";
 import type { BasicReportCardPayload, BasicReportLayout } from "@/lib/api/types";
 
 export type BasicReportLanguage = "en" | "fr";
@@ -30,6 +31,8 @@ export interface BasicReportCardOptions {
   paper?: BasicReportPaper;
   /** Hex accent colour (e.g. the school's brand colour). Falls back to the payload branding, then EduIgnite navy. */
   accentColor?: string | null;
+  /** Explicit document style (Document Settings preview). */
+  style?: Record<string, any> | null;
 }
 
 export function isBasicReportLayout(layout: unknown): layout is Extract<BasicReportLayout, "primary" | "nursery"> {
@@ -310,6 +313,13 @@ interface SubjectRow {
   label: string;
 }
 
+/** Was the register really taken for this pupil and period? Old payloads without the flag: a non-zero figure. */
+function attendanceRecorded(report: Record<string, any>, attendance: Record<string, any>): boolean {
+  if (typeof report.attendance_recorded === "boolean") return report.attendance_recorded;
+  if (attendance?.recorded !== undefined) return Boolean(attendance.recorded);
+  return [attendance?.present, attendance?.absent, attendance?.late, attendance?.excused].some((v) => Number(v) > 0);
+}
+
 function normalise(report: BasicReportCardPayload, options: BasicReportCardOptions) {
   const rawStudent: Record<string, any> = { ...(report.student || {}) };
   const optStudent = options.student || {};
@@ -331,7 +341,10 @@ function normalise(report: BasicReportCardPayload, options: BasicReportCardOptio
   const brandingColor = clean(
     (report as any).branding?.accent_color || (report as any).branding?.primary_color || (report as any).branding?.color,
   );
-  const accent = [options.accentColor, brandingColor, school.primary_color, school.brand_color].find(isHex) || DEFAULT_ACCENT;
+  // A colour the school chose in Document Settings wins over the older assessment branding colour.
+  const docStyle = getDocumentStyle("report_card", options.style, (report as any).document_style);
+  const documentColor = docStyle.customized ? docStyle.colors.primary : "";
+  const accent = [options.accentColor, documentColor, brandingColor, school.primary_color, school.brand_color].find(isHex) || DEFAULT_ACCENT;
 
   const termNumber = num(report.term_number) ?? num(report.sequence?.term);
   const academicYear = clean(report.academic_year || report.sequence?.academic_year || school.academic_year).replace(/-/g, "/");
@@ -430,7 +443,8 @@ function normalise(report: BasicReportCardPayload, options: BasicReportCardOptio
       classAverage: flag(report.show_class_average),
       position: flag(report.show_subject_position),
       rank: flag(report.show_rank, flag(assessment.show_rank)),
-      attendance: flag(report.show_attendance),
+      // Hidden when no register entry exists for this pupil and term (never "0 absences" by default).
+      attendance: flag(report.show_attendance) && attendanceRecorded(report, attendance),
       conduct: flag(report.show_conduct),
       promotion: flag(report.show_promotion),
     },
@@ -468,7 +482,7 @@ function normalise(report: BasicReportCardPayload, options: BasicReportCardOptio
       headImg: clean(sig.headmaster?.signature),
     },
     qrCode: clean(options.qrCode || (report as any).qr_code || (report as any).verification_qr),
-    // Set by the principal for this term; printed in a banner under the title.
+    // Set by the principal for this term; printed at the bottom of the card.
     resumesOn: formatResumptionDate((report as any).resumption_date, lang),
     gradeBands: assessment,
     areas: (Array.isArray(report.areas) ? report.areas : [])
@@ -519,7 +533,7 @@ function styles(m: Model, compact: boolean): string {
     .bx .chips{display:flex;gap:.7em;margin-bottom:.9em}
     .bx .chip{background:${t.soft};border-radius:2em;padding:.35em .9em;font-size:.8em;color:#334155}
     .bx .chip b{font-size:1.1em;color:${t.dark};margin-left:.2em}
-    .bx .resume{margin:0 0 .9em;border:.25em solid #d97706;border-radius:.7em;background:#fef3c7;padding:.7em 1em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bx .resume{margin:.9em 0 .4em;break-inside:avoid;border:.25em solid #d97706;border-radius:.7em;background:#fef3c7;padding:.7em 1em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .bx .resume small{display:block;font-size:.85em;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#92400e}
     .bx .resume b{display:block;font-size:1.85em;font-weight:900;color:#7c2d12;margin-top:.1em}
     .bx .pupil{display:flex;gap:1em;background:${t.cream};border:1px solid #cbd5e1;border-radius:.6em;padding:${compact ? ".7em" : ".95em"} 1em;margin-bottom:.9em}
@@ -538,6 +552,8 @@ function styles(m: Model, compact: boolean): string {
     .bx table.t td.g{font-weight:800}
     .bx .ok{color:#15803d;font-weight:800}
     .bx .ko{color:#be123c;font-weight:800}
+    .bx table.t tr.fail td{background:${FAIL_BG};color:${FAIL_RED};font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bx .failv{color:${FAIL_RED}!important}
     .bx table.t tr.tot td{background:${t.soft};font-weight:800;border-top:1px solid #cbd5e1}
     .bx table.t tr.tot td.r{text-align:right;padding-right:.6em}
     .bx .legend{display:flex;justify-content:space-between;gap:.5em;margin:.5em 0 .9em;font-size:.68em;font-style:italic;color:#64748b;flex-wrap:wrap}
@@ -728,7 +744,8 @@ function buildPrimary(m: Model): string {
           if (hasClassAvg) cells.push(`<td class="m">${esc(fmt2(r.classAverage))}</td>`);
           if (hasPos) cells.push(`<td>${r.position ? esc(ordinal(r.position, m.lang)) : "-"}</td>`);
           cells.push(`<td class="${r.average === null && marks ? "m" : bad ? "ko" : "ok"}" style="text-align:left;padding-left:.5em">${esc(r.label || "-")}</td>`);
-          return `<tr>${cells.join("")}</tr>`;
+          // Below the pass mark: the whole subject row in red (exactly the pass mark stays normal).
+          return `<tr${marks && bad ? ' class="fail"' : ""}>${cells.join("")}</tr>`;
         })
         .join("")
     : `<tr><td class="empty" colspan="${colCount}">${esc(L.noMarks)}</td></tr>`;
@@ -759,7 +776,7 @@ function buildPrimary(m: Model): string {
     boxes.push(`
       <div class="card">
         <h5>${esc(L.termAverage)}</h5>
-        <div class="big">${m.termAverage !== null ? `${esc(fmt2(m.termAverage))} / ${esc(fmt(m.maxScore))}` : "-"}</div>
+        <div class="big${ok || m.termAverage === null ? "" : " failv"}">${m.termAverage !== null ? `${esc(fmt2(m.termAverage))} / ${esc(fmt(m.maxScore))}` : "-"}</div>
         <div class="sub"><span>${esc(m.averageLabel)}</span>${pill}</div>
       </div>`);
   } else if (m.averageLabel) {
@@ -772,7 +789,7 @@ function buildPrimary(m: Model): string {
       <div class="card">
         ${
           showRank
-            ? `<h5>${esc(L.rank)}</h5><div class="mid">${m.rank !== null ? `${esc(ordinal(m.rank, m.lang))} ${esc(L.outOf)} ${esc(m.roll ?? "-")}` : "-"}</div>`
+            ? `<h5>${esc(L.rank)}</h5><div class="mid${m.termAverage !== null && m.termAverage < m.passMark ? " failv" : ""}">${m.rank !== null ? `${esc(ordinal(m.rank, m.lang))} ${esc(L.outOf)} ${esc(m.roll ?? "-")}` : "-"}</div>`
             : `<h5>${esc(L.roll)}</h5><div class="mid">${esc(m.roll ?? "-")}</div>`
         }
         ${showClassAvg ? `<div class="kv"><span>${esc(L.classAverage)}</span><b>${esc(fmt2(m.classAverage))}</b></div>` : ""}
@@ -811,7 +828,6 @@ function buildPrimary(m: Model): string {
     <section class="rc bx bx-primary" data-layout="primary">
       ${header(m, L.reportTitle, L.reportSub)}
       ${chips(m)}
-      ${resumes(m)}
       ${pupilBlock(m, [L.roll, m.roll !== null ? String(m.roll) : ""], compact)}
       <table class="t"><thead><tr>${heads.join("")}</tr></thead><tbody>${body}${totals}</tbody></table>
       ${marks ? gradeLegend(m) : '<div style="height:.8em"></div>'}
@@ -819,6 +835,7 @@ function buildPrimary(m: Model): string {
       ${annual}
       ${remarks(m, L.teacherRemark)}
       ${signatures(m)}
+      ${resumes(m)}
       ${footer(m)}
     </section>`;
 }
@@ -874,13 +891,13 @@ function buildNursery(m: Model): string {
     <section class="rc bx bx-nursery" data-layout="nursery">
       ${header(m, L.nurseryTitle, L.nurserySub)}
       ${chips(m)}
-      ${resumes(m)}
       ${pupilBlock(m, [L.term, m.termName], false)}
       <table class="n"><thead>${head}</thead><tbody>${rows}</tbody></table>
       ${attendance}
       ${remarks(m, L.observations)}
       ${outcome}
       ${signatures(m)}
+      ${resumes(m)}
       ${footer(m)}
     </section>`;
 }

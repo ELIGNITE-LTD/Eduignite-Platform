@@ -210,6 +210,12 @@ def _school_payload(school):
         'phone': getattr(school, 'phone', '') or '',
         'email': getattr(school, 'email', '') or '',
         'matricule': school.matricule,
+        # Official identification for the secondary header (Manage Settings).
+        'name_fr': getattr(school, 'name_fr', '') or '',
+        'founded_year': getattr(school, 'founded_year', None),
+        'opening_number': getattr(school, 'opening_number', '') or '',
+        'matriculation_number': getattr(school, 'matriculation_number', '') or '',
+        'subsystem': getattr(school, 'subsystem', '') or '',
         'principal': school.principal,
         'academic_year': getattr(getattr(school, 'settings', None), 'academic_year', ''),
     }
@@ -294,11 +300,17 @@ def _attendance_payload(student, sequences=None):
         end=max(sequence_dates) if sequence_dates else None,
         daily_only=getattr(student.school, 'education_category', None) == 'basic',
     )
+    if not counts.get('recorded'):
+        # No register entry in this reporting period: the school did not take
+        # attendance (online) for it. Return nothing rather than zeros, so the
+        # card hides the attendance section instead of printing "0 days".
+        return {}
     present = counts['present']
     absent = counts['absent']
     excused = counts['excused']
     late = counts['late']
     return {
+        'recorded': True,
         'present': present,
         'present_days': present,
         'days_present': present,
@@ -448,6 +460,77 @@ def _subject_class_averages(sequence_ids, cohort_ids):
     }
 
 
+def _class_subject_types(class_id):
+    """``{subject_id(str): 'mandatory' | 'optional'}`` configured for the class."""
+    if not class_id:
+        return {}
+    from .models import ClassSubject
+
+    return {
+        str(subject_id): subject_type
+        for subject_id, subject_type in ClassSubject.objects.filter(school_class_id=class_id)
+        .values_list('subject_id', 'type')
+    }
+
+
+def _apply_subject_visibility(grades_data, student, class_id, config, lookup, sequence_columns=None):
+    """Student-specific subject visibility on report cards.
+
+    Rows are built from the learner's real ``Grade`` records, so an optional
+    subject the learner has no mark in (in any sequence of the period) never
+    gets a row: it is dropped for this learner only, and stays on the card of
+    every classmate who has a mark. A recorded mark of 0 is a real Grade row
+    and is always kept.
+
+    Compulsory (mandatory) subjects of the class stay visible even with no mark:
+    they are appended as display-only rows (``has_marks`` False, no score). They
+    are not added to totals, coefficients, averages or ranks, so the school's
+    existing calculations are unchanged.
+    """
+    types = _class_subject_types(class_id)
+    present = {row['subject_id'] for row in grades_data}
+    for row in grades_data:
+        row['subject_type'] = types.get(row['subject_id'], 'mandatory')
+        row['is_optional'] = row['subject_type'] == 'optional'
+        row['has_marks'] = True
+    if not types:
+        return grades_data
+    missing_ids = [sid for sid, kind in types.items() if kind != 'optional' and sid not in present]
+    if not missing_ids:
+        return grades_data
+    from .models import ClassSubject
+
+    links = (
+        ClassSubject.objects.filter(school_class_id=class_id, subject_id__in=missing_ids, subject__is_active=True)
+        .select_related('subject', 'teacher')
+        .order_by('subject__name')
+    )
+    for link in links:
+        subject = link.subject
+        grades_data.append({
+            'subject_id': str(subject.id),
+            'subject_name': subject.name,
+            'subject_code': subject.code,
+            'teacher_name': link.teacher.get_full_name() if link.teacher_id else '',
+            'score': None,
+            'average': None,
+            'grade_letter': '',
+            'grade_label': '',
+            'grade_label_fr': '',
+            'coefficient': float(config.coefficient(subject, class_id, lookup=lookup)),
+            'total': None,
+            'comment': '',
+            'remark': '',
+            'position': None,
+            'class_average': None,
+            'sequence_scores': [],
+            'subject_type': 'mandatory',
+            'is_optional': False,
+            'has_marks': False,
+        })
+    return grades_data
+
+
 def _honour_roll_threshold(school):
     """Minimum general average to qualify for the honour roll."""
     try:
@@ -508,6 +591,8 @@ def _apply_display_toggles(data, config):
                 data[key] = ''
     if not config.show_attendance:
         data['attendance'] = {}
+    # True only when real register entries exist for this learner and period.
+    data['attendance_recorded'] = bool((data.get('attendance') or {}).get('recorded'))
     if not config.show_conduct:
         if 'conduct' in data:
             data['conduct'] = ''
@@ -516,6 +601,12 @@ def _apply_display_toggles(data, config):
         if 'is_promoted' in data:
             data['is_promoted'] = None
     return data
+
+
+def _document_style(school, key):
+    from apps.schools.document_settings import style_for
+
+    return style_for(school, key)
 
 
 def _report_extras(student, config, average, total_score, total_coefficient, academic_year, term,
@@ -548,6 +639,8 @@ def _report_extras(student, config, average, total_score, total_coefficient, aca
         'education_category': getattr(school, 'education_category', ''),
         'layout': report_layout(student),
         'branding': {'color': config.brand_color, 'language': config.report_language},
+        # The school's chosen template and colours (Document Settings); defaults when never set.
+        'document_style': _document_style(school, 'report_card'),
         'promotion_decision': None,
         'show_coefficients': config.show_coefficients,
         'show_subject_position': config.show_subject_position,
@@ -608,6 +701,8 @@ def generate_report_card_data(student, sequence, school_class=None, class_name=N
             'position': subject_positions.get(str(grade.subject_id)) if config.show_rank else None,
             'class_average': subject_averages.get(str(grade.subject_id)),
         })
+
+    _apply_subject_visibility(grades_data, student, class_id, config, lookup)
 
     average = Decimal('0.00')
     if total_coefficient > 0:
@@ -740,6 +835,8 @@ def generate_period_report_card_data(student, sequences, period_label, term=None
             for item in row['sequence_scores']:
                 item['score'] = None
         grades_data.append(row)
+
+    _apply_subject_visibility(grades_data, student, class_id, config, lookup)
 
     average = Decimal('0.00')
     if total_coefficient > 0:

@@ -18,6 +18,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 import { resolveMediaUrl } from "@/lib/media";
+import { getDocumentStyle, hexToRgb, type DocumentStyle, type DocumentTypeId } from "@/lib/document-styles";
 
 type RGB = [number, number, number];
 
@@ -33,6 +34,34 @@ export const OFFICIAL = {
   soft: [245, 249, 252] as RGB,
   white: [255, 255, 255] as RGB,
 }
+
+export type OfficialPalette = typeof OFFICIAL & { template: string; title: RGB };
+
+/**
+ * The palette an official document is drawn in: the school's colours from
+ * Document Settings, or exactly the EduIgnite palette when the school has not
+ * customised them.
+ */
+export function officialPalette(
+  style?: DocumentStyle | null,
+  type: DocumentTypeId = "official_list",
+): OfficialPalette {
+  const chosen = getDocumentStyle(type, style);
+  if (!chosen.customized) return { ...OFFICIAL, template: chosen.template, title: OFFICIAL.ink };
+  const c = chosen.colors;
+  return {
+    ...OFFICIAL,
+    template: chosen.template,
+    title: hexToRgb(c.primary),
+    navy: hexToRgb(c.primary),
+    navyDeep: hexToRgb(c.table_header),
+    cyan: hexToRgb(c.accent),
+    cyanText: hexToRgb(c.accent),
+  };
+}
+
+/** The palette of the document being drawn (set by the entry points below). */
+let P: OfficialPalette = { ...OFFICIAL, template: "classic", title: OFFICIAL.ink };
 
 export interface OfficialSchool {
   name?: string | null;
@@ -68,6 +97,8 @@ export interface OfficialDocumentOptions {
   ministry?: "secondary" | "higher";
   /** Put the school's name in the page footer as well. */
   footerSchoolName?: boolean;
+  /** Template and colours to draw with; defaults to the school's Document Settings. */
+  style?: DocumentStyle | null;
 }
 
 export interface OfficialSummary {
@@ -218,7 +249,7 @@ function drawStateHeader(doc: jsPDF, width: number, ministry: "secondary" | "hig
   doc.text("Peace - Work - Fatherland", MARGIN, 23);
   doc.text("Paix - Travail - Patrie", right, 23, { align: "right" });
 
-  doc.setDrawColor(...OFFICIAL.cyan);
+  doc.setDrawColor(...P.cyan);
   doc.setLineWidth(0.6);
   doc.line(MARGIN, 25.6, MARGIN + 22, 25.6);
   doc.line(right - 22, 25.6, right, 25.6);
@@ -310,6 +341,8 @@ export function drawOfficialHeader(
 ): number {
   const width = doc.internal.pageSize.getWidth();
   const schoolName = options.school?.name || options.schoolName || "EduIgnite";
+  P = officialPalette(options.style);
+  const banner = P.template === "banner";
 
   drawStateHeader(doc, width, options.ministry);
   drawCrest(doc, crest, width / 2, 9);
@@ -319,19 +352,27 @@ export function drawOfficialHeader(
   doc.line(MARGIN, 42, width - MARGIN, 42);
 
   // School name, set large; long names wrap onto a second line.
-  setColor(doc, OFFICIAL.ink);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
-  const nameLines = doc.splitTextToSize(schoolName.toUpperCase(), width - MARGIN * 2 - 10) as string[];
+  const nameLines = (doc.splitTextToSize(schoolName.toUpperCase(), width - MARGIN * 2 - 10) as string[]).slice(0, 2);
   let y = 51;
-  for (const line of nameLines.slice(0, 2)) {
+  if (banner) {
+    // Banner template: the school name on a band in the school colour.
+    doc.setFillColor(...P.navy);
+    doc.rect(MARGIN, y - 6.5, width - MARGIN * 2, nameLines.length * 6.5 + 3, "F");
+    setColor(doc, OFFICIAL.white);
+  } else {
+    setColor(doc, P.title);
+  }
+  for (const line of nameLines) {
     doc.text(line, width / 2, y, { align: "center" });
     y += 6.5;
   }
+  if (banner) y += 2.5;
 
   const motto = options.school?.motto?.trim();
   if (motto) {
-    setColor(doc, OFFICIAL.cyanText);
+    setColor(doc, P.cyanText);
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(9.5);
     const mottoLines = doc.splitTextToSize(`"${motto}"`, width - MARGIN * 2 - 20) as string[];
@@ -367,11 +408,11 @@ export function drawOfficialHeader(
   const titleWidth = doc.getTextWidth(title) + charSpace * title.length;
   const pillW = Math.min(titleWidth + 16, width - MARGIN * 2);
   const pillH = 9.5;
-  doc.setFillColor(...OFFICIAL.soft);
-  doc.setDrawColor(...OFFICIAL.line);
+  doc.setFillColor(...P.soft);
+  doc.setDrawColor(...(P.title === OFFICIAL.ink ? OFFICIAL.line : P.navy));
   doc.setLineWidth(0.3);
   doc.roundedRect((width - pillW) / 2, y, pillW, pillH, 2.2, 2.2, "FD");
-  setColor(doc, OFFICIAL.ink);
+  setColor(doc, P.title);
   // jsPDF's centring ignores letter-spacing, so the start is placed by hand.
   doc.text(title, width / 2 - titleWidth / 2, y + pillH / 2 + 1.2, { charSpace });
   y += pillH + 4;
@@ -396,7 +437,7 @@ function drawContinuationHeader(doc: jsPDF, options: OfficialDocumentOptions) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.text(options.title, width - MARGIN, 14, { align: "right" });
-  doc.setDrawColor(...OFFICIAL.cyan);
+  doc.setDrawColor(...P.cyan);
   doc.setLineWidth(0.5);
   doc.line(MARGIN, 17, width - MARGIN, 17);
 }
@@ -474,7 +515,7 @@ function drawSummary(
   let y = top;
   if (y + blockH > height - 20) y = newPage();
 
-  setColor(doc, OFFICIAL.navy);
+  setColor(doc, P.navy);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.text(summary.title.toUpperCase(), MARGIN, y + 4, { charSpace: 0.3 });
@@ -483,7 +524,7 @@ function drawSummary(
   summary.items.forEach((item, index) => {
     const x = MARGIN + (index % columns) * (boxW + gap);
     const boxY = y + Math.floor(index / columns) * (boxH + gap);
-    doc.setFillColor(...OFFICIAL.soft);
+    doc.setFillColor(...P.soft);
     doc.setDrawColor(...OFFICIAL.line);
     doc.setLineWidth(0.3);
     doc.roundedRect(x, boxY, boxW, boxH, 1.8, 1.8, "FD");
@@ -542,7 +583,7 @@ export async function buildOfficialTablePdf(options: OfficialTableOptions): Prom
             {
               content: row.group,
               colSpan: options.columns.length,
-              styles: { fillColor: OFFICIAL.line, textColor: OFFICIAL.navy, fontStyle: "bold", halign: "left" },
+              styles: { fillColor: OFFICIAL.line, textColor: P.navy, fontStyle: "bold", halign: "left" },
             },
           ],
     ),
@@ -555,13 +596,13 @@ export async function buildOfficialTablePdf(options: OfficialTableOptions): Prom
       valign: "middle",
     },
     headStyles: {
-      fillColor: OFFICIAL.navyDeep,
+      fillColor: P.navyDeep,
       textColor: OFFICIAL.white,
       fontStyle: "bold",
       fontSize: 8,
       cellPadding: { top: 4, bottom: 4, left: 3, right: 3 },
     },
-    alternateRowStyles: { fillColor: OFFICIAL.soft },
+    alternateRowStyles: { fillColor: P.soft },
     columnStyles,
     margin: { top: 22, left: MARGIN, right: MARGIN, bottom: 18 },
     didDrawCell: (data) => {

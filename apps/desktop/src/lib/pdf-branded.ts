@@ -14,6 +14,7 @@ function savePdfDoc(doc: jsPDF, rawName: string) {
 import {
   OFFICIAL,
   buildOfficialTablePdf,
+  officialPalette,
   type OfficialChip,
   type OfficialSchool,
   type OfficialTableOptions,
@@ -55,6 +56,8 @@ export interface BrandedTableOptions {
   /** Put the school's name in the page footer. */
   footerSchoolName?: boolean;
   ministry?: "secondary" | "higher";
+  /** Template and colours; defaults to the school's "Official Lists" Document Settings. */
+  style?: OfficialTableOptions["style"];
 }
 
 /**
@@ -90,6 +93,8 @@ function drawReportCard(doc: jsPDF, card: any, fallbackSchool?: string, fallback
   const student = card?.student || {};
   const school = card?.school || {};
   const seq = card?.sequence || {};
+  // The school's report card colour (Document Settings); EduIgnite navy by default.
+  const PRIMARY = officialPalette(null, "report_card").navy;
 
   doc.setFillColor(...PRIMARY);
   doc.rect(0, 0, W, 24, "F");
@@ -201,6 +206,8 @@ export interface ReceiptOptions {
 export function generateReceiptPdf(options: ReceiptOptions) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
   const width = doc.internal.pageSize.getWidth();
+  // The school's receipt colours (Document Settings); EduIgnite navy by default.
+  const { navy: PRIMARY, soft: SOFT } = officialPalette(null, "fee_receipt");
 
   doc.setFillColor(...PRIMARY);
   doc.rect(0, 0, width, 26, "F");

@@ -26,6 +26,7 @@ export const BASIC_ADMIN_MENU: Entry[] = [
   ["/dashboard/certificates", "Certificates", "Certificats"],
   ["/dashboard/statistics", "Statistics", "Statistiques"],
   ["/dashboard/settings", "Settings", "Parametres"],
+  ["/dashboard/document-settings", "Document settings", "Parametres des documents"],
   ["/dashboard/subscription", "Subscription", "Abonnement"],
   ["/dashboard/partner", "Partner", "Partenaire"],
   ["/dashboard/referrals", "Refer & Earn", "Parrainage"],
@@ -50,6 +51,7 @@ export const NURSERY_ADMIN_MENU: Entry[] = [
   ["/dashboard/id-cards", "ID cards", "Cartes scolaires"],
   ["/dashboard/school-website", "School website", "Site web de l'ecole"],
   ["/dashboard/settings", "Settings", "Parametres"],
+  ["/dashboard/document-settings", "Document settings", "Parametres des documents"],
   ["/dashboard/profile", "My profile", "Mon profil"],
 ];
 

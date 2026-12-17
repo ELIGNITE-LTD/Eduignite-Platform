@@ -60,6 +60,9 @@ const orderFacts = (order: any): string[] => {
     label("subsystem"),
     label("internet_access"),
     label("preferred_language"),
+    order?.year_founded ? `Created ${order.year_founded}` : "",
+    order?.opening_number ? `Opening No. ${order.opening_number}` : "",
+    order?.matriculation_number ? `Matriculation No. ${order.matriculation_number}` : "",
   ].filter(Boolean);
 };
 

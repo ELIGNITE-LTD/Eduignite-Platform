@@ -133,6 +133,21 @@ class School(TimeStampedModel):
         default=SchoolStatus.PENDING,
     )
     founded_year = models.IntegerField(null=True, blank=True)
+    # Official identification printed in the header of secondary report cards
+    # and transcripts (set by the school in Manage Settings). ``matricule``
+    # below is EduIgnite's own activation code; these are the government's.
+    opening_number = models.CharField(
+        max_length=255, blank=True, default='',
+        help_text='Opening / authorisation reference, e.g. "No. 676/A/501/MINEDUC/CAB of 24th August 2004".',
+    )
+    matriculation_number = models.CharField(
+        max_length=100, blank=True, default='',
+        help_text='Government-issued Matriculation No. of the school.',
+    )
+    name_fr = models.CharField(
+        max_length=255, blank=True, default='',
+        help_text='Official French name for the French side of bilingual headers (blank: the main name).',
+    )
     student_count = models.IntegerField(default=0)
     teacher_count = models.IntegerField(default=0)
 
@@ -780,3 +795,33 @@ from .admissions_models import (  # noqa: E402,F401
     ApplicationDocument,
     ApplicationStatus,
 )
+
+
+class DocumentSetting(models.Model):
+    """One school's template and colours for one document type.
+
+    No row means the document uses its default (classic) template and default
+    colours. The registry of document types, templates and colour variables is
+    ``apps.schools.document_settings``.
+    """
+
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='document_settings')
+    document_type = models.CharField(max_length=40)
+    template_key = models.CharField(max_length=40)
+    template_version = models.PositiveSmallIntegerField(default=1)
+    #: Only the colours that differ from the registry defaults, e.g. {"primary": "#0f766e"}.
+    colors = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(
+        'users.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'school_document_settings'
+        constraints = [
+            models.UniqueConstraint(fields=['school', 'document_type'], name='uniq_document_setting_per_school_type'),
+        ]
+
+    def __str__(self):
+        return f'{self.school_id} {self.document_type}: {self.template_key}'

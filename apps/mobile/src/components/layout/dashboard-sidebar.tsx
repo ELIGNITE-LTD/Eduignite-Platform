@@ -71,7 +71,7 @@ import {
   Shapes,
   Headset,
   LifeBuoy,
-  ShieldCheck,
+  ShieldCheck, FileCog
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolvePlatformLogoUrl } from "@/lib/platform-brand";
@@ -130,6 +130,7 @@ const HIGHER_SHARED_HREFS = [
   "/dashboard/notifications",
   "/dashboard/subscription",
   "/dashboard/school-website",
+  "/dashboard/document-settings",
 ];
 // Student, bursar and parent have their own short higher menus below.
 const hiddenForHigher = (route: object, role: string | undefined, category: EducationCategory, parentLink = false) => {
@@ -322,6 +323,12 @@ export function useDashboardRoutes() {
       label: language === "en" ? "Manage Settings" : "Gerer les Parametres",
       icon: Settings2,
       href: "/dashboard/settings",
+      roles: ["SCHOOL_ADMIN"],
+    },
+    {
+      label: language === "en" ? "Document Settings" : "Parametres des Documents",
+      icon: FileCog,
+      href: "/dashboard/document-settings",
       roles: ["SCHOOL_ADMIN"],
     },
     {
