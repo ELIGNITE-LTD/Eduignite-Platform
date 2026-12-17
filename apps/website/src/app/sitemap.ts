@@ -54,6 +54,7 @@ const SECTIONS: Entry[] = [
   { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
   { path: "/cookies", priority: 0.3, changeFrequency: "yearly" },
   { path: "/refunds", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/account-deletion", priority: 0.3, changeFrequency: "yearly" },
 ];
 
 function dateOrNow(value: string | null | undefined, now: Date) {

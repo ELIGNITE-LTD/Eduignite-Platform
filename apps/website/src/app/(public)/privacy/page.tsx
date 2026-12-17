@@ -275,6 +275,10 @@ const SECTIONS: LegalSection[] = [
           by your school, we will pass your request to the school and help it reply. You may also complain to
           Cameroon&rsquo;s personal data protection authority.
         </p>
+        <p>
+          To delete your account, or some of its data, follow the steps on{" "}
+          <Link href="/account-deletion">Delete your account</Link>.
+        </p>
       </>
     ),
   },
