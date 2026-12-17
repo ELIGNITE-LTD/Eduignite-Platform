@@ -188,7 +188,10 @@ function mixWhite(hex: string, t: number): string {
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 
-function textWidth(text: string, size: number, bold: boolean): number {
+function textWidth(raw: string, size: number, bold: boolean): number {
+  // The card prints every text in capitals (the side's `uppercase` class), so measure the capitals: they are
+  // wider, and sizing on the lowercase text would let a long name run past its box.
+  const text = raw.toUpperCase();
   if (typeof document !== "undefined") {
     if (measureCtx === undefined) {
       try {
@@ -361,7 +364,7 @@ function CardShell({
       data-idcard-side={side}
       data-idcard-name={name}
       data-idcard-orientation="portrait"
-      className="relative overflow-hidden bg-white font-sans shadow-xl print:shadow-none"
+      className="relative overflow-hidden bg-white font-sans uppercase shadow-xl print:shadow-none"
       style={{ width: px(BASIC_CARD_W), height: px(BASIC_CARD_H), borderRadius: px(R) }}
     >
       {children}

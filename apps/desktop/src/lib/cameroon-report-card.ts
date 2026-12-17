@@ -249,7 +249,7 @@ export function buildCameroonReportCardHtml(report: any, options: ReportCardBuil
     <style>
       @page{size:A4 portrait;margin:8mm}
       .rc-wrap{width:100%;overflow-x:auto;padding:8px;background:#eef1f4}
-      .rc{box-sizing:border-box;width:794px;margin:0 auto;background:#fff;color:#111827;padding:20px 26px 22px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3}
+      .rc{box-sizing:border-box;width:794px;margin:0 auto;background:#fff;color:#111827;padding:20px 26px 22px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;text-transform:uppercase}
       .rc *{box-sizing:border-box}
       .rc-head{display:grid;grid-template-columns:1fr 120px 1fr;gap:8px;align-items:start;padding-bottom:12px;border-bottom:1px solid #dde5ee}
       .rc-head .side{font-size:9.5px;line-height:1.45;color:#64748b}
