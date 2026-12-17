@@ -10,6 +10,7 @@ export const LEGAL_PAGES = [
   { href: "/terms", label: "Terms of Use" },
   { href: "/cookies", label: "Cookie Policy" },
   { href: "/refunds", label: "Refund Policy" },
+  { href: "/account-deletion", label: "Delete your account" },
 ] as const;
 
 /**
