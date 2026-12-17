@@ -118,7 +118,7 @@ export function buildOfficialTranscriptHtml(data: any) {
     <style>
       .transcript-wrap{width:100%;overflow-x:auto;background:#eef1f4;padding:8px}
       .transcript{box-sizing:border-box;width:1123px;margin:0 auto;background:#fff;color:#111827;
-        padding:26px 34px 30px;font-family:Arial,Helvetica,sans-serif;font-size:12px}
+        padding:26px 34px 30px;font-family:Arial,Helvetica,sans-serif;font-size:12px;text-transform:uppercase}
       .transcript *{box-sizing:border-box}
       .tr-head{display:grid;grid-template-columns:1fr 110px 1fr;gap:8px;align-items:start;text-align:center}
       .tr-head .side{font-size:11.5px;line-height:1.6;color:#1f2937;font-family:Georgia,'Times New Roman',serif}
