@@ -388,7 +388,16 @@ function LivePreview({ type, style, level }: { type: DocumentLibraryEntry["key"]
             sandbox="allow-same-origin"
           />
         ) : render.kind === "pdf" ? (
-          <iframe title="Document preview" src={render.url} className="h-[78vh] w-full rounded border bg-white" />
+          <div className="space-y-2">
+            <iframe title="Document preview" src={`${render.url}#toolbar=1&view=FitH`} className="h-[78vh] w-full rounded border bg-white" />
+            <p className="text-xs text-muted-foreground">
+              Preview blank on your device?{" "}
+              <a href={render.url} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
+                Open the sample PDF in a new tab
+              </a>
+              .
+            </p>
+          </div>
         ) : (
           <div className="flex min-h-[50vh] items-start justify-center overflow-auto p-4">{render.node}</div>
         )}
