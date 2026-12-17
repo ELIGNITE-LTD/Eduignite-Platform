@@ -130,12 +130,16 @@ class PublicPlatformStatsView(_PublicView):
         def build():
             from django.contrib.auth import get_user_model
 
+            from apps.schools.demo import HIDDEN_SCHOOL_IDS
             from apps.schools.models import School, SchoolStatus
 
+            # Demonstration schools (the Google Play review school) and their people are not real; never count them.
             schools = School.objects.filter(is_drafted=False).exclude(
                 status=SchoolStatus.SUSPENDED
+            ).exclude(id__in=HIDDEN_SCHOOL_IDS)
+            users = get_user_model().objects.filter(is_drafted=False, is_suspended=False).exclude(
+                school_id__in=HIDDEN_SCHOOL_IDS
             )
-            users = get_user_model().objects.filter(is_drafted=False, is_suspended=False)
 
             return {
                 'schools': schools.count(),
